@@ -151,6 +151,9 @@ tables by itself; see [Personal data](#personal-data).
   or REST errors. It removes authorization headers, secret-named fields and
   key-like strings. It cannot match exact key values, because our code does not have them.
   Provider error text is truncated and treated as untrusted.
+- **No confidentiality against other plugins.** WordPress announces AI Client messages and results
+  through public actions. Users are warned before submitting content, and nothing calls it private
+  from other site code ([AI Control Center](studios/ai-control-center.md#logging-and-secrets)).
 - **Prompts and outputs are not logged.** (Skill test runs are stored results, not logs; see
   [Skills Studio](studios/skills.md#test-data-privacy-and-retention).)
 - WordPress Site Health shows requirements, cron and queue health, provider configuration and migration state.
@@ -181,7 +184,7 @@ pages, and report anything kept and why. The same clean-up runs when a user acco
 | `skill_versions` | Versions the user authored | Remove the author id; the Skill text stays |
 | `skill_test_runs` | Runs with input and output | Delete |
 | Saved test cases | Cases the user wrote | Delete |
-| Plugin user preferences | The user's settings | Delete |
+| Plugin user preferences, including warning acknowledgements | The user's settings | Delete |
 
 - Modules added later must provide the same callbacks before they store personal data.
 - Text typed or imported by users may contain other people's details (for example a customer's). These

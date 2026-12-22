@@ -233,8 +233,8 @@ capability.
 
 ### 2.11 Privacy and retention
 Registers the exporter and eraser callbacks described in
-[Architecture: Personal data](../architecture.md#personal-data) for the milestone tables, plus a daily
-purge. **D** database, jobs. **F** A failed page is reported as not done so WordPress can retry.
+[Architecture: Personal data](../architecture.md#personal-data) for the milestone tables and warning
+acknowledgements, plus a daily purge. **D** database, jobs. **F** A failed page is reported as not done so WordPress can retry.
 **S** Only core's privacy tools call them. **T** Export and erase per table; erase with a pending job
 and an open reservation. **A** No user id remains after erasure except where the architecture keeps an
 anonymous record. Retention periods are settings; their values are **Proposed** (ADR-021) and must be
@@ -263,6 +263,7 @@ interface ProviderAdapter {
     public function id(): string;
     public function isConfigured(): bool;
     public function incursCost(): bool;                                   // false only for the fake adapter
+    public function disclosureId(): ?string;                              // AI Client: 'ai-client'; fake: null
     public function models(): array;                                      // ModelInfo[]
     public function execute(ModelInfo $m, AiRequest $r): ProviderResult;  // throws ProviderError
 }
@@ -289,8 +290,9 @@ Money is stored as whole **micro-units** of the budget currency, never as floati
 | 1 Permission | `aiw_use_ai` for the user id; system requests only from registered maintenance jobs | `aiw_forbidden`, nothing written |
 | 2 Task and policy | Task must exist; policy by task, studio, global | `aiw_no_policy` |
 | 3 Model | Primary then fallbacks; keep those configured and capable | `aiw_no_model` |
-| 4 Reserve | If the adapter incurs cost, require a set monthly site budget; estimate worst cost; per-request maximum; atomic reservation | `aiw_budget_required`, `aiw_budget` or `aiw_rate`; nothing sent |
-| 5 Execute | Mark `sent`, commit, call adapter | Step 6 |
+| 3a Warning | If the adapter has a `disclosureId`, the user has acknowledged its current version | `aiw_disclosure_required` with the text; nothing reserved |
+| 4 Reserve | If the adapter incurs cost, require a set monthly site budget; estimate worst cost; per-request maximum; atomic reservation, overage lock checked | `aiw_budget_required`, `aiw_overage_lock`, `aiw_budget` or `aiw_rate`; nothing sent |
+| 5 Execute | Check the overage lock again, mark `sent`, commit, call adapter | Locked: release, `aiw_overage_lock`. Otherwise step 6 |
 | 6 Classify | `ProviderError` class | Table in [AI Control Center](../studios/ai-control-center.md#errors-retries-and-fallback) |
 | 7 Settle | Guarded `sent` → `settled` | Left for recovery |
 | 8 Record | Usage, latency, manifest; event `aiw_ai_request_completed` or `_failed` | Logged; never changes the result |
@@ -319,13 +321,14 @@ Money is stored as whole **micro-units** of the budget currency, never as floati
 
 | `ai_requests` | `ai_counters` |
 |---|---|
-| id, request_uuid, attempt_no, idempotency_key | scope_type (site, user, rate) |
+| id, request_uuid, attempt_no, idempotency_key | scope_type (site, user, rate, lock) |
 | user_id, module, task, adapter, provider, model | scope_id (0 for site) |
 | state (reserved, sent, settled, released), outcome, error_class, flags | period_key |
 | reserved_micros, cost_micros, cost_source | spent_micros, reserved_micros |
-| input_tokens, output_tokens, thought_tokens, price_snapshot, flags | request_count |
+| input_tokens, output_tokens, thought_tokens, price_snapshot | request_count, open_overages (lock row) |
 | site_period, user_period, context_manifest, latency_ms | updated_at |
 | created_at, sent_at, settled_at, expires_at (UTC) | |
+| overage_resolved_at, overage_resolved_by, overage_resolution, overage_note | |
 
 Indexes: unique `(request_uuid, attempt_no)`; unique `(user_id, idempotency_key, attempt_no)`;
 `(state, expires_at)`; `(user_id, created_at)`; counters unique `(scope_type, scope_id, period_key)`.
@@ -341,15 +344,30 @@ Period keys follow the site's time zone.
 - The fake adapter needs no budget and spends no money. When a budget is set, tests run it through
   the same reservation path.
 
-### Budget overages
-A budget limits admission; it cannot guarantee the invoice.
-- Actual cost can exceed the reservation (estimate too low, price changed, late reply). Settlement adds
-  the **full** actual cost with no limit condition. It is never capped or dropped.
-- The row is flagged `over_reservation`. If spent passes a limit, `aiw_budget_exceeded` is raised and
-  `GET /status` shows it.
-- Admission then refuses new requests while spent plus reserved leaves no room. Raising the limit is an
-  explicit, audited administrator action.
-- Requests already sent are not cancelled, so several can overrun at once.
+### Budget overages and the overage lock
+A budget limits admission; it is not a guaranteed ceiling on the provider's invoice.
+- Actual cost can exceed the reservation (estimate too low, price changed, late reply). Settlement always
+  adds the **full** actual or estimated cost, with no limit condition. It is never capped or dropped.
+- Any excess over `reserved_micros`, however small, flags the attempt `over_reservation`. A late reply on
+  a recovered attempt is treated the same way. The same transaction raises `open_overages` on the lock row
+  (`scope_type` lock, scope 0, empty period), and `aiw_budget_locked` is raised.
+- While `open_overages` is above zero, **every** request to an adapter that incurs cost is refused with
+  `aiw_overage_lock`: all users, providers, fallbacks, retries and background jobs. It is checked when
+  reserving and again when marking `sent`. Fixed lock order: lock row, site row, user row.
+- Remaining budget, a raised limit, a new month, recovery and reconciliation of counters never clear it.
+- It clears only when **each** flagged attempt is resolved by a user with `aiw_manage_ai`:
+  `POST /ai/overages/{id}/resolve` with `resolution` = `reconciled` (checked against the provider's
+  record) or `override` (accepted without that check) and a required note. The change and its audit
+  record are written together; if the audit write fails, the lock stays. Resolving does not alter
+  recorded cost. The last resolution raises `aiw_budget_unlocked`.
+- Nothing resolves an overage automatically. Flagged, unresolved rows are never purged. Erasure removes
+  the resolver's user id.
+- Requests already sent are not cancelled; they settle normally and may add further flagged attempts.
+- `GET /status` shows the lock, its open attempts and, separately, any budget limit passed
+  (`aiw_budget_exceeded`).
+- Limit: if the database cannot commit a settlement even after retries, the lock cannot be written
+  either. The attempt stays `sent` and recovery charges at least the reserved amount and flags it for
+  review.
 
 The transaction is specified in
 [Budget reservation](../studios/ai-control-center.md#budget-reservation). Two implementation rules:
@@ -368,9 +386,26 @@ The transaction is specified in
 
 **Event privacy.** Core's `wp_ai_client_before_generate_result` and `_after_generate_result` actions carry
 messages, and the second also the result, to any active plugin. We do not subscribe to them, store their
-content or remove other plugins' listeners, and we cannot stop others reading them. The setup
-documentation, the privacy policy text the plugin suggests, and the status route state this before a real
-provider is used.
+content or remove other plugins' listeners, and we cannot stop others reading them. This plugin cannot
+guarantee confidentiality against other plugins with equivalent WordPress privileges, and no text, label
+or document of ours calls AI Client prompts or results private from other site code.
+
+### Warning before submission
+- One translatable, versioned text (the wording in
+  [AI Control Center](../studios/ai-control-center.md#logging-and-secrets)), in English and Persian.
+- `GET /ai/disclosure` returns the text, version and whether the caller has acknowledged it.
+  `POST /ai/disclosure/acknowledge` records the caller's own acknowledgement in user meta and the audit
+  log. An acknowledgement cannot be made for another user.
+- The gateway enforces it (step 3a) for every user request to the AI Client, including background jobs,
+  which use the dispatching user's acknowledgement. System requests (user 0) carry no user-submitted
+  content; a task that carries any must run as a user.
+- The text is also in the setup documentation, the suggested privacy policy text and `GET /status`.
+- Screens added later show it next to every input that goes to the AI Client, in addition to the gate.
+
+**Verification:** no acknowledgement means no call to the AI Client and no reservation; after it, the call
+proceeds; a new text version blocks again; one user's acknowledgement does not serve another; the fake
+adapter needs none; the text returns in both languages; a string review finds no claim of privacy from
+other site code; no event content is stored.
 
 4. Map `WP_Error` using the [verified codes](PROD-003-technical-verification.md#error-information);
    also catch `Throwable`.
@@ -408,6 +443,8 @@ callbacks; these routes.
 | `GET /ai/models`, `GET`/`PUT /ai/policy`, `PUT /ai/budgets`, `PUT /ai/prices` | `aiw_manage_ai` |
 | `POST /ai/test-requests` | `aiw_manage_ai` and `aiw_use_ai` |
 | `GET /ai/requests` | `aiw_view_usage` |
+| `POST /ai/overages/{id}/resolve` | `aiw_manage_ai` |
+| `GET /ai/disclosure`, `POST /ai/disclosure/acknowledge` | `aiw_use_ai` |
 | `GET /jobs/{uuid}` | owner of the job or `aiw_manage` |
 
 **Real providers need a budget:** `POST /ai/test-requests` to a real provider fails until

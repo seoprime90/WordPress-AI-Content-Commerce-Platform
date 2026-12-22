@@ -31,6 +31,7 @@ Project-level risks. Implementation risks are in the
 | Core AI Client is young and may not expose enough usage or error detail | Prove it early in stage 4 before building on it |
 | Cost figures can drift from provider invoices | Label as estimates; keep prices updatable |
 | Keys stored in the database are readable by other plugins | Recommend server-level keys |
+| Other plugins can read AI Client prompts and results | Warn users before they submit; never claim privacy from site code |
 | No supported way to retrieve a key outside the AI Client | Direct keyed integrations stay unsupported; prove the AI Client provider route early |
 | Broken or slow cron on shared hosting | Diagnostics and server cron guidance |
 | Podcast audio joining without server processing is unproven | Early test in the Media stage |
@@ -52,3 +53,5 @@ Project-level risks. Implementation risks are in the
 - 2026-12-22: PROD-002 merged; PROD-003 readiness documents drafted.
 - 2026-12-22: D2, D3 and D8 approved; budget overage, AI Client event privacy and Action Scheduler
   startup rules clarified.
+- 2026-12-22: added the overage lock (any over-reservation blocks real-provider requests until resolved)
+  and the warning required before content is sent through the AI Client.

@@ -8,10 +8,11 @@
 | R3 | WordPress reconnects mid-transaction and a query runs outside it | High | Connection check, ledger-based reconciliation, fault test | AIW-603, AIW-604 |
 | R4 | A job acts after permission or approval is gone | High | Explicit checks at run time and before each write; no impersonation | AIW-502 |
 | R5 | A key or private text reaches a log, error or response | High | One redactor, canary tests, field-by-field responses | AIW-203, AIW-902 |
-| R6 | Other active code reads keys, or prompts and results through public AI Client events | High | Cannot be prevented; disclose before real use; store nothing from events; recommend trusted plugins and environment keys | AIW-702, AIW-902 |
+| R6 | Other active code reads keys, or prompts and results through public AI Client events | High | Cannot be prevented and confidentiality cannot be guaranteed; users acknowledge a warning before submitting; never called private; nothing subscribed or stored; recommend trusted plugins and environment keys | AIW-702, AIW-902 |
 | R7 | AI Client behaviour differs from the source reading | High | Prove first with a cost-free provider | AIW-701 |
 | R8 | Coarse provider errors cause wrong retries or double billing | High | Conservative "may be billed" rule; no in-request retry | AIW-605, AIW-702 |
-| R18 | A request costs more than reserved, so spending passes the budget | High | Record in full, flag, stop new admissions, tell the administrator; provider-side spending cap for the manual test | AIW-603, AIW-605 |
+| R18 | A request costs more than reserved, so spending passes the budget | High | Record in full, flag, lock all real-provider requests until an administrator resolves it in an audited action; requests already sent may still add cost; provider-side spending cap for the manual test | AIW-603, AIW-605 |
+| R19 | The overage lock, even for a tiny excess, stops all real AI work until an administrator acts | Medium | Conservative estimate, visible status and event, clear error message | AIW-603, AIW-801 |
 | R9 | Cost figures differ from invoices (estimates, missing usage, changed prices) | Medium | Label estimates, price snapshots, flag unknown usage | AIW-605 |
 | R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks | AIW-502, AIW-903 |
 | R11 | Activation or upgrade fails half way | High | Lock, verify, additive steps, disable the component | AIW-401 |

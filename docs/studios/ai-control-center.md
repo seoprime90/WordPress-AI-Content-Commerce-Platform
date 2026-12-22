@@ -27,6 +27,7 @@ interface ProviderAdapter {
     public function id(): string;
     public function isConfigured(): bool;
     public function incursCost(): bool;                               // false only for the fake test adapter
+    public function disclosureId(): ?string;                          // warning users must see first, or none
     public function models(): array;                                   // ModelInfo[]
     public function execute(ModelInfo $model, AiRequest $r): ProviderResult; // throws ProviderError
 }
@@ -105,15 +106,19 @@ refreshed on request.
 - Warning at 80%; hard stop at 100% unless an administrator raises the limit.
 - While a budget is active, models without a known price are blocked unless explicitly allowed.
 - The limit controls which requests are **admitted**; it is not a guaranteed ceiling on the invoice. A
-  request can cost more than was reserved. The whole cost is then recorded and flagged, and no further
-  request is admitted while spent plus reserved leaves no room.
+  request can cost more than was reserved. The whole actual or estimated cost is still recorded.
+- **Overage lock.** Any amount above the reservation flags the attempt `over_reservation` and, in the
+  same settlement transaction, blocks **all further real-provider requests** on the site. Remaining
+  budget, a raised limit or a new month does not clear it. It stays until every flagged attempt has been
+  reconciled or explicitly resolved by an administrator, each through an audited action. Requests already
+  sent are not cancelled.
 
 ### Budget reservation
 The counter and request tables must use InnoDB. If they cannot, budgeted AI requests are refused.
 
 **Reserve**, in one database transaction on one connection:
 1. Before the transaction, make sure the counter rows exist (insert-if-missing on the unique scope and period).
-2. `START TRANSACTION`.
+2. `START TRANSACTION`. Lock the overage-lock row; if it has open overages, `ROLLBACK` and refuse.
 3. Update the **site** row, then the **user** row, always in that order. Each update adds the amount only
    if it still fits: `SET reserved = reserved + amount WHERE ... AND spent + reserved + amount <= limit`.
    The row lock makes parallel requests wait, so each sees the others' reservations. The per-minute
@@ -128,7 +133,8 @@ another transaction.
 
 **Send and settle.**
 - Before the provider call, the state changes from `reserved` to `sent` and is committed. If the
-  attempt is no longer `reserved` (it expired and was released), nothing is sent.
+  attempt is no longer `reserved` (it expired and was released), nothing is sent. The same transaction
+  checks the overage lock again; if it is set, the attempt is released and not sent.
 - Settlement is one transaction that changes the attempt from `sent` to `settled` only if it is still
   `sent`. On the same counter rows it removes the reservation from `reserved` and adds the actual or
   estimated cost to `spent`, without a limit check (zero only if the request certainly was not billed).
@@ -175,7 +181,20 @@ Requests are recorded without prompt or output text. Secret redaction and troubl
 
 **Other plugins can see AI Client traffic.** WordPress announces each AI Client request through public
 actions that carry the messages, and afterwards the result. Any active plugin can read them, and ours
-cannot prevent it. We never describe prompts or outputs as private from other code on the site.
+cannot prevent it. We never describe AI Client prompts or results as private from other code on the
+site. We do not subscribe to these actions or store their content.
+
+**Warning before submission.** Before a user's content is first sent through the AI Client, they see a
+clear warning, in their language, and acknowledge it:
+
+> Other active plugins on this site can read what you send through the WordPress AI Client and what
+> the AI returns. This plugin cannot keep that content confidential from plugins that have the same
+> WordPress access. Do not submit anything you would not want them to see.
+
+- The gateway refuses the request until the current version of the warning is acknowledged, so no route
+  or screen can skip it.
+- Every screen that accepts content for the AI Client also shows the warning next to the input.
+- A changed warning has a new version and must be acknowledged again.
 
 ## User journeys
 1. Administrator connects a provider in Settings → Connectors, returns, refreshes models, and runs a test request.
@@ -194,6 +213,9 @@ cannot prevent it. We never describe prompts or outputs as private from other co
 - With the primary provider failing as "down", the fallback answers and both attempts are recorded.
 - Twenty parallel requests never reserve more than the budget.
 - A refused content request is not sent to another provider.
+- After any over-reservation, no real-provider request is sent until an administrator has resolved every
+  flagged attempt, even with budget remaining.
+- No content is submitted to the AI Client for a user who has not been shown and acknowledged the warning.
 - Removing all providers leaves the site working, with a clear setup message.
 - Screens work in Persian right-to-left.
 
