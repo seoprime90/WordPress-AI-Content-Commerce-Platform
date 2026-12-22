@@ -2,7 +2,7 @@
 /**
  * One step of the activation smoke test, run in its own PHP process.
  *
- * Usage: php step.php <wordpress dir> <step>. Must parse on PHP 7.4.
+ * Usage: php step.php <site dir> <step>. Must parse on PHP 7.4.
  *
  * @package Aiw
  */
