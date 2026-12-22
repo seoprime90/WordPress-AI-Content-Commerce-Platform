@@ -49,6 +49,8 @@ final class PermissionsTest extends WP_UnitTestCase {
 		}
 
 		parent::tear_down();
+		// The options cache still holds what was rolled back.
+		wp_cache_flush();
 		wp_roles()->for_site();
 		wp_set_current_user( 0 );
 	}

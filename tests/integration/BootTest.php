@@ -20,6 +20,8 @@ final class BootTest extends WP_UnitTestCase {
 	 */
 	public function tear_down(): void {
 		parent::tear_down();
+		// The options cache still holds what was rolled back.
+		wp_cache_flush();
 		wp_roles()->for_site();
 	}
 
