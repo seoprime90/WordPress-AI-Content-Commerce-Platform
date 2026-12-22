@@ -39,3 +39,28 @@ expect_failure php tools/check-dependencies.php
 expect_failure vendor/bin/phpcs --standard=phpcs.xml --sniffs=WordPress.NamingConventions.ValidFunctionName plugin/src/GateProbe/Method.php
 expect_failure vendor/bin/phpcs --standard=phpcs.xml --sniffs=WordPress.NamingConventions.ValidVariableName plugin/src/GateProbe/Variable.php
 expect_failure vendor/bin/phpcs --standard=phpcs.xml --sniffs=WordPress.Security.EscapeOutput plugin/src/GateProbe/Escape.php
+
+# Naming exceptions cover single lines. A file-wide or open-ended one is refused.
+if grep -rn 'phpcs:disable' plugin/src --exclude-dir=GateProbe; then
+	echo "FAIL: plugin code must use single-line phpcs:ignore, not phpcs:disable"; exit 1
+fi
+
+# An unrelated bad name added to a file that has exceptions is still rejected. Each such file is copied,
+# gets a bad variable and method after its approved declarations, and must report both.
+count=0
+for file in $(grep -rl 'phpcs:ignore WordPress.NamingConventions' plugin/src --exclude-dir=GateProbe); do
+	count=$((count + 1))
+	probe=plugin/src/GateProbe/Appended$count.php
+	cp "$file" "$probe"
+	printf '\ninterface Aiw_Gate_Appended {\n\tpublic function unrelatedBadName();\n}\n$unrelatedBadValue = 1;\n' >> "$probe"
+	report=$(vendor/bin/phpcs --standard=phpcs.xml --report=csv --sniffs=WordPress.NamingConventions.ValidFunctionName,WordPress.NamingConventions.ValidVariableName "$probe" || true)
+	for name in unrelatedBadName unrelatedBadValue; do
+		if ! grep -q "$name" <<<"$report"; then
+			echo "FAIL: a new bad name '$name' in a copy of $file was not rejected"; exit 1
+		fi
+	done
+done
+if [ "$count" -eq 0 ]; then
+	echo "FAIL: no files with naming exceptions were probed"; exit 1
+fi
+echo "ok: new bad names are rejected in all $count files that have naming exceptions"

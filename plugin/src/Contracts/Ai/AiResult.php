@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use InvalidArgumentException;
 
 /**
@@ -40,17 +38,17 @@ final class AiResult {
 	 * @throws InvalidArgumentException When a value is out of range.
 	 */
 	public function __construct(
-		public readonly string $requestUuid,
+		public readonly string $requestUuid, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly string $output,
 		public readonly string $provider,
 		public readonly string $model,
 		public readonly ?TokenUsage $usage,
-		public readonly ?int $costMicros,
-		public readonly CostSource $costSource,
+		public readonly ?int $costMicros, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly CostSource $costSource, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly int $attempts,
 		public readonly array $warnings = array(),
 	) {
-		if ( null !== $costMicros && $costMicros < 0 ) {
+		if ( null !== $costMicros && $costMicros < 0 ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'A cost cannot be negative.' );
 		}
 

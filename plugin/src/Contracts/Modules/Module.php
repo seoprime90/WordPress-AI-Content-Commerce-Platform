@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Modules;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Contract names are camelCase.
-
 use Aiw\Contracts\Container;
 use Aiw\Contracts\Database\Migration;
 
@@ -31,7 +29,7 @@ interface Module {
 	 *
 	 * @return int The version.
 	 */
-	public function apiVersion(): int;
+	public function apiVersion(): int; // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 
 	/**
 	 * What must be present before the module can run.

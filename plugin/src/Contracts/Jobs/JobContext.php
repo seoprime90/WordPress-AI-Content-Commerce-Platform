@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Jobs;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use InvalidArgumentException;
 
 /**
@@ -33,7 +31,7 @@ final class JobContext {
 		public readonly string $uuid,
 		public readonly string $type,
 		public readonly array $args,
-		public readonly ?int $userId,
+		public readonly ?int $userId, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly int $attempt,
 		public readonly array $cursor = array(),
 	) {

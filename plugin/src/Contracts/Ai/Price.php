@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use InvalidArgumentException;
 
 /**
@@ -28,12 +26,12 @@ final class Price {
 	 * @throws InvalidArgumentException When a value is out of range.
 	 */
 	public function __construct(
-		public readonly int $inputMicrosPerMillion,
-		public readonly int $outputMicrosPerMillion,
-		public readonly string $asOf,
+		public readonly int $inputMicrosPerMillion, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly int $outputMicrosPerMillion, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly string $asOf, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly string $currency = 'USD',
 	) {
-		if ( $inputMicrosPerMillion < 0 || $outputMicrosPerMillion < 0 ) {
+		if ( $inputMicrosPerMillion < 0 || $outputMicrosPerMillion < 0 ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'A price cannot be negative.' );
 		}
 
@@ -41,7 +39,7 @@ final class Price {
 			throw new InvalidArgumentException( 'V1 prices are in US dollars.' );
 		}
 
-		if ( 1 !== preg_match( '/^\\d{4}-\\d{2}-\\d{2}$/', $asOf ) ) {
+		if ( 1 !== preg_match( '/^\\d{4}-\\d{2}-\\d{2}$/', $asOf ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'A price needs its date.' );
 		}
 	}

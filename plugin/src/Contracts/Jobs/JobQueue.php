@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Jobs;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 /**
  * Background work. Never signs in as the initiating user.
  */
@@ -34,7 +32,7 @@ interface JobQueue {
 	 * @param int                  $delaySeconds Delay.
 	 * @return string Job uuid.
 	 */
-	public function dispatch( string $type, array $args, ?int $userId, int $delaySeconds = 0 ): string;
+	public function dispatch( string $type, array $args, ?int $userId, int $delaySeconds = 0 ): string; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 
 	/**
 	 * Schedules system maintenance.
@@ -43,7 +41,7 @@ interface JobQueue {
 	 * @param int    $intervalSeconds Interval.
 	 * @return void
 	 */
-	public function recurring( string $type, int $intervalSeconds ): void;
+	public function recurring( string $type, int $intervalSeconds ): void; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 
 	/**
 	 * Cancels a job that has not finished.

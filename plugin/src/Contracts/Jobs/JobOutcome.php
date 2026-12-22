@@ -9,9 +9,6 @@ namespace Aiw\Contracts\Jobs;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Contract names are camelCase.
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use InvalidArgumentException;
 
 /**
@@ -30,11 +27,11 @@ final class JobOutcome {
 	 */
 	private function __construct(
 		public readonly JobOutcomeType $type,
-		public readonly int $delaySeconds = 0,
+		public readonly int $delaySeconds = 0, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly array $cursor = array(),
 		public readonly string $reason = '',
 	) {
-		if ( $delaySeconds < 0 ) {
+		if ( $delaySeconds < 0 ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'A delay cannot be negative.' );
 		}
 	}
@@ -54,7 +51,7 @@ final class JobOutcome {
 	 * @param array<string, mixed> $cursor Position reached.
 	 * @return self The outcome.
 	 */
-	public static function continueFrom( array $cursor ): self {
+	public static function continueFrom( array $cursor ): self { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return new self( JobOutcomeType::Continue, 0, $cursor );
 	}
 
@@ -64,7 +61,7 @@ final class JobOutcome {
 	 * @param int $seconds Delay.
 	 * @return self The outcome.
 	 */
-	public static function retryAfter( int $seconds ): self {
+	public static function retryAfter( int $seconds ): self { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return new self( JobOutcomeType::Retry, $seconds );
 	}
 
@@ -74,7 +71,7 @@ final class JobOutcome {
 	 * @param int $seconds Delay.
 	 * @return self The outcome.
 	 */
-	public static function deferFor( int $seconds ): self {
+	public static function deferFor( int $seconds ): self { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return new self( JobOutcomeType::Defer, $seconds );
 	}
 

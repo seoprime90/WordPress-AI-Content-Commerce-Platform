@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use InvalidArgumentException;
 
 /**
@@ -32,16 +30,16 @@ final class TaskDefinition {
 	public function __construct(
 		public readonly string $id,
 		public readonly string $module,
-		public readonly array $requiredCapabilities,
-		public readonly OutputKind $outputKind,
-		public readonly int $defaultMaxOutputTokens,
+		public readonly array $requiredCapabilities, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly OutputKind $outputKind, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly int $defaultMaxOutputTokens, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly bool $background,
 	) {
 		if ( '' === $id || '' === $module ) {
 			throw new InvalidArgumentException( 'A task needs an id and a module.' );
 		}
 
-		if ( $defaultMaxOutputTokens < 1 ) {
+		if ( $defaultMaxOutputTokens < 1 ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'The output limit must be positive.' );
 		}
 	}

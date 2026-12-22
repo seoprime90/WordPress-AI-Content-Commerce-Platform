@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use RuntimeException;
 
 /**
@@ -28,7 +26,7 @@ final class GatewayError extends RuntimeException {
 	public function __construct(
 		public readonly GatewayErrorCode $error,
 		string $message,
-		public readonly ?int $retryAfterSeconds = null,
+		public readonly ?int $retryAfterSeconds = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 	) {
 		parent::__construct( $message );
 	}

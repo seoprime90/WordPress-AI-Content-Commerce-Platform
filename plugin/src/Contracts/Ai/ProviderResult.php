@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 /**
  * What a provider returned.
  */
@@ -27,8 +25,8 @@ final class ProviderResult {
 	public function __construct(
 		public readonly string $output,
 		public readonly ?TokenUsage $usage,
-		public readonly ?string $reportedModel = null,
-		public readonly ?string $providerRequestId = null,
+		public readonly ?string $reportedModel = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly ?string $providerRequestId = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 	) {
 	}
 }

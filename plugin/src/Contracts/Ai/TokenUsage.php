@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use InvalidArgumentException;
 
 /**
@@ -27,15 +25,15 @@ final class TokenUsage {
 	 * @throws InvalidArgumentException When a value is out of range.
 	 */
 	public function __construct(
-		public readonly int $inputTokens,
-		public readonly int $outputTokens,
-		public readonly int $thoughtTokens = 0,
+		public readonly int $inputTokens, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly int $outputTokens, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly int $thoughtTokens = 0, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 	) {
-		if ( $inputTokens < 0 || $outputTokens < 0 || $thoughtTokens < 0 ) {
+		if ( $inputTokens < 0 || $outputTokens < 0 || $thoughtTokens < 0 ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'Token counts cannot be negative.' );
 		}
 
-		if ( $thoughtTokens > $outputTokens ) {
+		if ( $thoughtTokens > $outputTokens ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'Thought tokens are part of output.' );
 		}
 	}

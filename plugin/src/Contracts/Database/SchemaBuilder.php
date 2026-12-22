@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Database;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 /**
  * The only way a migration touches the schema.
  *
@@ -33,7 +31,7 @@ interface SchemaBuilder {
 	 * @param string $createSql A CREATE TABLE statement in the format dbDelta accepts.
 	 * @return void
 	 */
-	public function apply( string $createSql ): void;
+	public function apply( string $createSql ): void; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 
 	/**
 	 * Column names of a table.

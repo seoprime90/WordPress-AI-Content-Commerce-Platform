@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Skills;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 /**
  * What Skill resolution depends on.
  */
@@ -27,12 +25,12 @@ final class SkillContext {
 	 * @param ?int    $brandId            Brand id.
 	 */
 	public function __construct(
-		public readonly string $taskId,
+		public readonly string $taskId, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly string $language,
-		public readonly array $contentTermIds = array(),
-		public readonly ?string $productType = null,
-		public readonly array $productCategoryIds = array(),
-		public readonly ?int $brandId = null,
+		public readonly array $contentTermIds = array(), // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly ?string $productType = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly array $productCategoryIds = array(), // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly ?int $brandId = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 	) {
 	}
 }

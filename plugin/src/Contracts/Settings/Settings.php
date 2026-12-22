@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 /**
  * Schema-checked settings, one option per module. Never holds secrets.
  */
@@ -33,7 +31,7 @@ interface Settings {
 	 * @param int                  $actorId User making the change.
 	 * @return void
 	 */
-	public function update( string $module, array $values, int $actorId ): void;
+	public function update( string $module, array $values, int $actorId ): void; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 
 	/**
 	 * Declares a module's settings.

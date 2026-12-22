@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use RuntimeException;
 
 /**
@@ -27,10 +25,10 @@ final class ProviderError extends RuntimeException {
 	 * @param ?int       $httpStatus        HTTP status, or null.
 	 */
 	public function __construct(
-		public readonly ErrorClass $errorClass,
-		public readonly bool $mayHaveBeenBilled,
+		public readonly ErrorClass $errorClass, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly bool $mayHaveBeenBilled, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		string $message,
-		public readonly ?int $httpStatus = null,
+		public readonly ?int $httpStatus = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 	) {
 		parent::__construct( $message );
 	}

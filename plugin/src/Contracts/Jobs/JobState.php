@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Jobs;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Contract names are camelCase.
-
 /**
  * Job statuses approved by the Product Owner (D2). There are no others.
  */
@@ -46,7 +44,7 @@ enum JobState: string {
 	 *
 	 * @return bool True for final states.
 	 */
-	public function isFinal(): bool {
+	public function isFinal(): bool { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return self::Queued !== $this && self::Running !== $this;
 	}
 }

@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Permissions;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use Aiw\Contracts\Exception\Forbidden;
 
 /**
@@ -26,7 +24,7 @@ interface Permissions {
 	 * @param int|null $objectId   Object the check is about.
 	 * @return bool False for unknown users and capabilities.
 	 */
-	public function allows( int $userId, string $capability, ?int $objectId = null ): bool;
+	public function allows( int $userId, string $capability, ?int $objectId = null ): bool; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 
 	/**
 	 * Fails unless the user has the capability.
@@ -37,5 +35,5 @@ interface Permissions {
 	 * @return void
 	 * @throws Forbidden When the user may not.
 	 */
-	public function require( int $userId, string $capability, ?int $objectId = null ): void;
+	public function require( int $userId, string $capability, ?int $objectId = null ): void; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 }

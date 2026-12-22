@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use InvalidArgumentException;
 
 /**
@@ -32,7 +30,7 @@ final class SettingField {
 	public function __construct(
 		public readonly string $name,
 		public readonly SettingType $type,
-		public readonly mixed $defaultValue,
+		public readonly mixed $defaultValue, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 	) {
 		if ( '' === $name ) {
 			throw new InvalidArgumentException( 'A setting needs a name.' );

@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Contract names are camelCase.
-
 /**
  * Connects the gateway to providers.
  */
@@ -28,21 +26,21 @@ interface ProviderAdapter {
 	 *
 	 * @return bool True when usable.
 	 */
-	public function isConfigured(): bool;
+	public function isConfigured(): bool; // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 
 	/**
 	 * Whether calls cost money. False only for the fake test adapter.
 	 *
 	 * @return bool True for real providers.
 	 */
-	public function incursCost(): bool;
+	public function incursCost(): bool; // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 
 	/**
 	 * Warning users must acknowledge first.
 	 *
 	 * @return string|null Its id, or null.
 	 */
-	public function disclosureId(): ?string;
+	public function disclosureId(): ?string; // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 
 	/**
 	 * Models on offer.

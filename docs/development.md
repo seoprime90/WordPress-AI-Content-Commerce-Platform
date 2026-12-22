@@ -33,12 +33,13 @@ Nothing is disabled in `phpcs.xml` for naming or escaping. Each exception is wri
 
 | Check | Scope | Why |
 |---|---|---|
-| `...ValidVariableName.VariableNotSnakeCase` | From the `phpcs:disable` line to the end of 20 contract files | camelCase parameter and field names |
-| `...ValidFunctionName.MethodNameInvalid` | The same, in 5 contract files | camelCase method names |
+| `...ValidVariableName.VariableNotSnakeCase` | Single lines in contract files, each ending in `phpcs:ignore` | camelCase parameter and field names |
+| `...ValidFunctionName.MethodNameInvalid` | The same, on camelCase method declarations | camelCase method names |
 | `...EscapeOutput.ExceptionNotEscaped` | 4 single `throw` lines in `ServiceContainer.php` | The message is not output, and holds a class name from code |
 
-A new file that needs one adds its own line naming that one check. `tools/verify-gates.sh` proves a new file
-without it is rejected.
+A new line that needs one adds its own `phpcs:ignore` naming that one check. Do not use `phpcs:disable` in
+plugin code. `tools/verify-gates.sh` refuses it, and shows that an unrelated bad name added to a file with
+exceptions is still rejected.
 
 ## Continuous integration
 Every pull request runs standards, static analysis, unit tests on PHP 8.2 to 8.5, activation tests, and an

@@ -9,8 +9,6 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
-
 use InvalidArgumentException;
 
 /**
@@ -35,35 +33,35 @@ final class AiRequest {
 	 * @throws InvalidArgumentException When a value is out of range.
 	 */
 	public function __construct(
-		public readonly string $taskId,
-		public readonly int $userId,
+		public readonly string $taskId, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly int $userId, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly string $instructions,
 		public readonly string $input,
-		public readonly int $maxOutputTokens,
-		public readonly OutputKind $outputKind = OutputKind::Text,
-		public readonly ?array $jsonSchema = null,
+		public readonly int $maxOutputTokens, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly OutputKind $outputKind = OutputKind::Text, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly ?array $jsonSchema = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly ?float $temperature = null,
 		public readonly string $language = '',
-		public readonly ?string $idempotencyKey = null,
+		public readonly ?string $idempotencyKey = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly array $context = array(),
 	) {
-		if ( '' === $taskId ) {
+		if ( '' === $taskId ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'A request needs a task.' );
 		}
 
-		if ( $userId < 0 ) {
+		if ( $userId < 0 ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'A user id cannot be negative.' );
 		}
 
-		if ( $maxOutputTokens < 1 ) {
+		if ( $maxOutputTokens < 1 ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'The output limit must be positive.' );
 		}
 
-		if ( OutputKind::Json === $outputKind && null === $jsonSchema ) {
+		if ( OutputKind::Json === $outputKind && null === $jsonSchema ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'JSON output needs a schema.' );
 		}
 
-		if ( '' === $idempotencyKey ) {
+		if ( '' === $idempotencyKey ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'An idempotency key cannot be empty.' );
 		}
 	}
