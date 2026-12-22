@@ -13,13 +13,18 @@
 		<exclude name="WordPress.Files.FileName"/>
 	</rule>
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<!-- Tests must define constants that WordPress owns. -->
+		<exclude-pattern>tests/*</exclude-pattern>
 		<properties>
 			<property name="prefixes" type="array">
 				<!-- The approved prefix (ADR-012); written with its separator to meet the length rule. -->
 				<element value="aiw_"/>
-				<element value="Aiw\"/>
 			</property>
 		</properties>
+	</rule>
+	<!-- The blueprint's root namespace is "Aiw", which is shorter than this sniff accepts. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedNamespaceFound">
+		<severity>0</severity>
 	</rule>
 	<rule ref="WordPress.WP.I18n">
 		<properties>
