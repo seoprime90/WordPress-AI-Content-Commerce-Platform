@@ -60,3 +60,5 @@ Project-level risks. Implementation risks are in the
 - 2026-12-22: D1 approved; Milestone 1 implementation started with AIW-101 and AIW-102.
 - 2026-12-22: AIW-101 and AIW-102 implemented and in review (PR #3). 28 tasks not started. WooCommerce
   runs begin with AIW-103.
+- 2026-12-22: PR #3 merged. AIW-201 (core contracts and container) implemented and in review (PR #4).
+  27 tasks not started.

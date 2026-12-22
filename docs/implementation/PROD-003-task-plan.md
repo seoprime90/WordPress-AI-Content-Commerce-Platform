@@ -17,7 +17,7 @@ Longest chain (13 tasks): AIW-101 → AIW-102 → AIW-201 → AIW-203 → AIW-40
 ## Stage 1. Plugin skeleton and bootstrap
 
 ### AIW-101 Plugin skeleton and requirement guard
-Owner: Claude Code · Depends on: none · Risk: Medium · Effort: S · Status: In review (PR #3)
+Owner: Claude Code · Depends on: none · Risk: Medium · Effort: S · Status: Done (PR #3, merged)
 
 - **Work:** Layout, header, guard, autoloader, licence, uninstall entry.
 - **Accept:** Activates on WordPress 7.0 with PHP 8.2; refuses older versions with a message and no fatal error.
@@ -25,7 +25,7 @@ Owner: Claude Code · Depends on: none · Risk: Medium · Effort: S · Status: I
 - **Evidence:** activation smoke tests on WordPress 7.0 and latest (supported) and on PHP 7.4, PHP 8.1 and WordPress 6.9 (unsupported).
 
 ### AIW-102 Test harness, static checks and CI
-Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: M · Status: In review (PR #3)
+Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: M · Status: Done (PR #3, merged)
 
 - **Work:** PHPUnit unit and integration suites, non-temporary table support, coding standards, PHPStan, matrix.
 - **Accept:** Pipeline runs green on the full matrix with an empty plugin.
@@ -42,11 +42,16 @@ Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: S · Status
 ## Stage 2. Module lifecycle and contracts
 
 ### AIW-201 Core contracts and container
-Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: In review (PR #4)
 
 - **Work:** Interfaces, data objects and the small container.
 - **Accept:** Core ids cannot be replaced; one instance per id.
 - **Test:** Unit tests; static rule for dependency direction.
+- **Evidence:** `ServiceContainerTest`, `ContractsTest` and `DependencyRuleTest`; `KernelContainerTest` in the
+  integration suite; `composer deps` in CI, proven to fail by `tools/verify-gates.sh`.
+- **Left to later tasks:** `Logger` and `Redactor` (AIW-203). Only the Skill resolver has an implementation.
+- **Provisional (R23, open):** the shapes of `Settings\Schema`, `Settings\SettingField` and
+  `Database\SchemaBuilder` were not in the blueprint. They are not approved; AIW-302 and AIW-401 review them.
 
 ### AIW-202 Module registry and fixture module
 Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: Not started
@@ -77,6 +82,8 @@ Owner: Claude Code · Depends on: AIW-301 · Risk: Low · Effort: M · Status: N
 - **Work:** Schema-checked per-module options.
 - **Accept:** Invalid values never stored; secret fields impossible.
 - **Test:** Sanitizer and default tests.
+- **Review point before building (R23):** confirm or replace the provisional `Settings\Schema`,
+  `Settings\SettingField` and `SettingType`, and get Product Owner approval before they are binding.
 
 ## Stage 4. Database and migrations
 
@@ -86,6 +93,8 @@ Owner: Claude Code · Depends on: AIW-201, AIW-203, AIW-102 · Risk: High · Eff
 - **Work:** Versions, lock, verify, failure handling, downgrade guard.
 - **Accept:** Rerun is a no-op; a failed step disables only its component.
 - **Test:** Fresh, upgrade, rerun, interrupted and locked cases.
+- **Review point before building (R23):** confirm or replace the provisional `Database\SchemaBuilder`, and
+  get Product Owner approval before it is binding.
 
 ### AIW-402 Core tables
 Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status: Not started

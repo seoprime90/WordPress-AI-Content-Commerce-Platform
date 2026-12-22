@@ -26,6 +26,7 @@
 	"scripts": {
 		"phpcs": "phpcs",
 		"phpstan": "phpstan analyse --no-progress --memory-limit=1G",
+		"deps": "@php tools/check-dependencies.php",
 		"test:unit": "phpunit -c phpunit.unit.xml",
 		"test:integration": "phpunit -c phpunit.integration.xml"
 	}
