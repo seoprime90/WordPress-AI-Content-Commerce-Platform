@@ -65,11 +65,15 @@ Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status
   its message. Switches live in `aiw_disabled_modules`; no screen or route changes them yet.
 
 ### AIW-203 Redactor and logger contract
-Owner: Claude Code · Depends on: AIW-201 · Risk: High · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-201 · Risk: High · Effort: S · Status: In review
 
 - **Work:** Redaction rules and a logger that works before tables exist.
 - **Accept:** No canary secret survives redaction.
 - **Test:** Canary unit tests, nested data and URLs.
+- **Evidence:** `SecretRedactorTest`, `ErrorLogLoggerTest` and `LoggingTest`; `Logger` and `Redactor` added to
+  the contracts with the blueprint's signatures.
+- **Limit:** a secret with no telling name that looks like an ordinary word cannot be recognised. Callers
+  still must not pass secrets to logs; AIW-902 reviews this.
 
 ## Stage 3. Permissions and settings
 
