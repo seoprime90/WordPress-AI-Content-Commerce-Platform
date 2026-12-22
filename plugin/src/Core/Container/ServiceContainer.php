@@ -48,6 +48,8 @@ final class ServiceContainer implements Container {
 	 * @param string  $id      Service id.
 	 * @param Closure $factory Factory.
 	 * @return void
+	 * @throws ReservedService     When the id belongs to core.
+	 * @throws ServiceAlreadyBound When the id is taken.
 	 */
 	public function bind( string $id, Closure $factory ): void {
 		// Core contract names are reserved, in any letter case.
@@ -73,6 +75,8 @@ final class ServiceContainer implements Container {
 	 *
 	 * @param string $id Service id.
 	 * @return object The service.
+	 * @throws ServiceNotFound    When nothing is bound.
+	 * @throws CircularDependency When the service needs itself.
 	 */
 	public function get( string $id ): object {
 		if ( isset( $this->instances[ $id ] ) ) {

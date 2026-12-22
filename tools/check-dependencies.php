@@ -7,11 +7,13 @@
  * @package Aiw
  */
 
+namespace Aiw\Tools;
+
 require __DIR__ . '/DependencyRule.php';
 
 $aiw_base       = str_replace( '\\', '/', dirname( __DIR__ ) . '/plugin/src/' );
 $aiw_violations = array();
-$aiw_files      = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $aiw_base, FilesystemIterator::SKIP_DOTS ) );
+$aiw_files      = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $aiw_base, \FilesystemIterator::SKIP_DOTS ) );
 $aiw_count      = 0;
 
 foreach ( $aiw_files as $aiw_file ) {
@@ -21,7 +23,7 @@ foreach ( $aiw_files as $aiw_file ) {
 
 	++$aiw_count;
 	$aiw_path       = str_replace( '\\', '/', $aiw_file->getPathname() );
-	$aiw_violations = array_merge( $aiw_violations, \Aiw\Tools\DependencyRule::check( (string) file_get_contents( $aiw_path ), substr( $aiw_path, strlen( $aiw_base ) ) ) );
+	$aiw_violations = array_merge( $aiw_violations, DependencyRule::check( (string) file_get_contents( $aiw_path ), substr( $aiw_path, strlen( $aiw_base ) ) ) );
 }
 
 if ( 0 === $aiw_count ) {

@@ -26,7 +26,7 @@ final class Schema {
 	/**
 	 * Creates a schema.
 	 *
-	 * @param SettingField $fields The fields.
+	 * @param SettingField ...$fields The fields.
 	 * @throws InvalidArgumentException When a value is out of range.
 	 */
 	public function __construct( SettingField ...$fields ) {
