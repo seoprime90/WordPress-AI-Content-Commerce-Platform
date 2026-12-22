@@ -7,6 +7,7 @@ Development tools only. The shipped plugin (`plugin/`) has no Composer dependenc
 |---|---|
 | `composer install` | PHP 8.2 or newer |
 | `composer phpcs`, `composer phpstan` | the installed tools |
+| `composer deps` | PHP only |
 | `composer test:unit` | no WordPress |
 | `WP_CORE_DIR=<dir> composer test:integration` | a WordPress copy and a **disposable** database |
 | `tools/activation-smoke.sh <wordpress dir> supported` or `unsupported` | a disposable database |
@@ -17,6 +18,14 @@ Database settings come from `AIW_TEST_DB_HOST`, `AIW_TEST_DB_NAME`, `AIW_TEST_DB
 
 `tools/fetch-wordpress.sh <version|latest> <dir>` downloads WordPress. The locked test suite matches
 WordPress 7.0; for a newer WordPress, require the matching `wp-phpunit/wp-phpunit` version first.
+
+## Code layout and naming
+- Code in one component may use only `Aiw\Contracts\*`, a module's own `Contracts`, and itself. The kernel
+  (`plugin/src/Kernel.php`) is the one place that wires implementations together.
+- The WordPress AI Client may be referenced only under `Gateway/Adapters/WpAiClient/`.
+- `composer deps` checks both. It reads class names in source, so it supports review and is not a security
+  boundary.
+- Methods and properties are camelCase, as in the blueprint. Global functions are snake_case.
 
 ## Continuous integration
 Every pull request runs standards, static analysis, unit tests on PHP 8.2 to 8.5, activation tests, and an
