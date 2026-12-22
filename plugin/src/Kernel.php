@@ -8,10 +8,14 @@
 namespace Aiw;
 
 use Aiw\Contracts\Container;
+use Aiw\Contracts\Logging\Logger;
+use Aiw\Contracts\Logging\Redactor;
 use Aiw\Contracts\Modules\Module;
 use Aiw\Contracts\Modules\ModuleRegistry;
 use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Core\Container\ServiceContainer;
+use Aiw\Core\Logging\ErrorLogLogger;
+use Aiw\Core\Logging\SecretRedactor;
 use Aiw\Core\Modules\ModuleRunner;
 use Aiw\Core\Modules\ModuleSwitches;
 use Aiw\Core\Skills\NullSkillResolver;
@@ -70,6 +74,21 @@ final class Kernel {
 		}
 
 		self::$container = new ServiceContainer();
+		self::$container->bindCore(
+			Redactor::class,
+			static function (): Redactor {
+				return new SecretRedactor();
+			}
+		);
+		self::$container->bindCore(
+			Logger::class,
+			static function ( Container $services ): Logger {
+				$redactor = $services->get( Redactor::class );
+				assert( $redactor instanceof Redactor );
+
+				return new ErrorLogLogger( $redactor, defined( 'WP_DEBUG' ) && WP_DEBUG );
+			}
+		);
 		self::$container->bindCore(
 			SkillResolver::class,
 			static function (): SkillResolver {

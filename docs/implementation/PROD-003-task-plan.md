@@ -57,7 +57,7 @@ Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: D
   `Database\SchemaBuilder` were not in the blueprint. They are not approved; AIW-302 and AIW-401 review them.
 
 ### AIW-202 Module registry and fixture module
-Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: In review (PR #6)
+Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: Done (PR #6, merged)
 
 - **Work:** Ordering, two-pass start, isolation, enable and disable, test fixture module.
 - **Accept:** Fixture registers and boots; a throwing or cyclic module is disabled with a reason.
@@ -68,11 +68,15 @@ Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status
   its message. Switches live in `aiw_disabled_modules`; no screen or route changes them yet.
 
 ### AIW-203 Redactor and logger contract
-Owner: Claude Code · Depends on: AIW-201 · Risk: High · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-201 · Risk: High · Effort: S · Status: In review (PR #7)
 
 - **Work:** Redaction rules and a logger that works before tables exist.
 - **Accept:** No canary secret survives redaction.
 - **Test:** Canary unit tests, nested data and URLs.
+- **Evidence:** `SecretRedactorTest`, `ErrorLogLoggerTest` and `LoggingTest`; `Logger` and `Redactor` added to
+  the contracts with the blueprint's signatures.
+- **Limit:** a secret with no telling name that looks like an ordinary word cannot be recognised. Callers
+  still must not pass secrets to logs; AIW-902 reviews this.
 
 ## Stage 3. Permissions and settings
 
