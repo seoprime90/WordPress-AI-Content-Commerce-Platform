@@ -5,7 +5,7 @@
 | Studio | V1 minimum | Later | Needs |
 |---|---|---|---|
 | Content | Research brief with sources, outline, draft, rewrite, SEO checks, save as WordPress draft | Content refresh, internal linking at scale | AI Gateway; Skills optional |
-| Keyword | Import keywords (CSV, or the user's own data-provider account), group by intent, content plan, send to Content | Rank tracking, competitor gaps | CSV; provider APIs need a proven credential route |
+| Keyword | Import keywords from CSV, group by intent, content plan, send to Content | Rank tracking, competitor gaps | CSV. Provider APIs are Proposed and unsupported ([ADR-019](decisions.md)) |
 | Product | Generate product text; bulk import with mapping, duplicate detection, matching, dry run, approval, history, recovery | Scheduled supplier feeds | WooCommerce, background jobs; Skills optional |
 | Media | Image generation, text-to-speech, simple podcast from a script, short video, save to Media Library | Multi-voice podcasts, templates | External media services through a supported provider |
 | Publishing | Editorial calendar, statuses, review and approval, scheduled publishing | Social and newsletter distribution | WordPress scheduling |

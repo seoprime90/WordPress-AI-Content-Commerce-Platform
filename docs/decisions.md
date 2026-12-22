@@ -1,9 +1,8 @@
 # Decision records
 
 **Approved** = approved by the Product Owner (PROD-002 and its review, 22 December 2026).
-**Proposed** = awaiting approval. Not every record is approved: ADR-011 and ADR-021 are Proposed.
-ADR-010, 014, 016, 017 and 022 were not named one by one; they are recorded as Approved under the
-approval of the overall architecture. Capabilities not yet proven are listed as
+**Proposed** = awaiting approval. Still Proposed: ADR-011, ADR-016, ADR-021 and the provider API part
+of ADR-019. Capabilities not yet proven are listed as
 [implementation tests](studios/ai-control-center.md#implementation-tests-not-yet-proven), not decisions.
 
 | ADR | Decision | Why | Status |
@@ -23,10 +22,10 @@ approval of the overall architecture. Capabilities not yet proven are listed as
 | 013 | Our code GPL-2.0-or-later; Action Scheduler bundled in the ZIP | Action Scheduler is GPL-3.0, so the shipped package is GPL-3; buyers may redistribute GPL code | Approved |
 | 014 | Markdown Skills with keyed sections, lockable, fixed precedence | Predictable inheritance in any language | Approved |
 | 015 | Prompt and output logging off by default | Privacy and database size | Approved |
-| 016 | OpenAI-compatible adapter with configurable endpoint in V1 | Market choice without depending on one provider | Approved |
+| 016 | OpenAI-compatible adapter with configurable endpoint | Market choice without depending on one provider. Keyed endpoints are unsupported | Proposed |
 | 017 | Embeddings and streaming are optional, detected at run time | Only in WordPress 7.1+ | Approved |
 | 018 | `product_type` means the WooCommerce product type, built-in or custom; `product_category` is a separate scope | Type and classification are different things | Approved |
-| 019 | Keyword data from CSV and user-owned data-provider accounts | Real figures without reselling data | Approved |
+| 019 | Keyword data: (a) CSV import; (b) direct APIs of user-owned data-provider accounts that need credentials | Real figures without reselling data | (a) Approved. (b) Proposed; unsupported until a supported credential integration is proven |
 | 020 | Direct plugin sales as the initial commercial model | WordPress.org does not allow locked paid features | Approved |
 | 021 | Retention defaults: capture window 1 hour, capture 24 hours, Skill test runs 30 days, job status 30 days, diagnostics 14 days, audit 12 months, AI usage 13 months | Keep data no longer than needed | Proposed |
 | 022 | Seven initial tables; Skills as post type plus version table | Query-heavy and historical data only | Approved |

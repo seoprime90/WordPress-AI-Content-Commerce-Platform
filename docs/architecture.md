@@ -44,6 +44,10 @@ interface Module {
 - The container is deliberately tiny (`bind`, `get`, `has`), not a framework.
 - A module may use core contracts and another module's published `Contracts` namespace, never its internals or tables.
 
+**AI Gateway and providers.** The gateway is independent of the WordPress AI Client, which is its
+primary adapter. Other adapters plug in through the documented contract when credential access and
+provider capabilities are supported ([AI Control Center](studios/ai-control-center.md)).
+
 **Core contracts:** `AiGateway`, `JobQueue`, `Logger`, `AuditLog`, `Settings`, `SkillResolver`.
 `SkillResolver` is implemented by the Skills module; when it is off, core returns an empty result,
 so Content and Product still work.

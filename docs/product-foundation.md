@@ -24,7 +24,8 @@ Content teams, WooCommerce store owners and agencies working in Persian, English
 - All eight studios, each with working features, delivered in stages.
 - Single-site WordPress. WooCommerce as a first-class integration, required only for product features.
 - Persian basics: Jalali calendar display and Persian/Arabic letter normalization.
-- Keyword data from CSV files and the user's own data-provider accounts. AI never invents search volumes.
+- Keyword data from CSV files. AI never invents search volumes. Direct APIs of the user's own data-provider
+  accounts are proposed and unsupported until a credential route is proven ([ADR-019](decisions.md)).
 
 ## Outside V1
 - Hosted managed-AI billing service.

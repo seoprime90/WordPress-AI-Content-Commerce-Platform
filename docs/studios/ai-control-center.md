@@ -2,6 +2,10 @@
 
 The **AI Gateway** is a core service. The AI Control Center is its management module and is always on.
 
+The gateway is independent of the WordPress AI Client. It works through the `ProviderAdapter`
+contract; the AI Client adapter is the primary adapter, not the gateway. Further adapters may be added
+through documented contracts once their credential access and capabilities are supported.
+
 ## Flow
 1. Check the user's permission.
 2. Resolve the policy: task, then studio, then global.
@@ -46,7 +50,7 @@ they are optional features detected at run time.
 ## Provider adapters
 - **WordPress AI Client adapter (primary).** For providers installed as WordPress AI provider add-ons. It must select one exact model, because a "preference" can silently switch model and break policy and cost figures (to be proven, see below). The model in the response is recorded.
 - **Direct adapters** for what the AI Client does not cover, registered through `aiw_register_provider_adapters`. A direct adapter that needs a credential is **unsupported** today (see Credentials).
-- **OpenAI-compatible adapter** with an administrator-set endpoint. Nothing is hard-coded to one service. As a direct adapter it can be used only with endpoints that need no credential, until a supported way to obtain one is proven.
+- **OpenAI-compatible adapter** with an administrator-set endpoint: **Proposed** ([ADR-016](../decisions.md)), not an approved feature. Endpoints that need a key are unsupported.
 
 ## Credentials
 WordPress Connectors is the only credential mechanism ([ADR-009](../decisions.md)). Storing a

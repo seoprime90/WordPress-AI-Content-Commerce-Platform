@@ -1,7 +1,7 @@
 # Status
 
-**22 December 2026:** the overall architecture is approved and published for review. ADR-011
-and ADR-021 remain Proposed. Merging into `main` awaits Product Owner approval. No code.
+**22 December 2026:** the overall architecture is approved and published for review. ADR-011,
+ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed. Merging into `main` awaits Product Owner approval. No code.
 
 ## Roadmap
 1. Foundation (done)
@@ -31,8 +31,9 @@ Studios 5 to 8 are specified just before they are built. No dates yet.
 - Product name and brand.
 - Retention periods in ADR-021.
 - State names in ADR-011.
-- How credentialed services outside the AI Client will work. This affects the keyed OpenAI-compatible
-  adapter (ADR-016), direct media services and keyword data-provider accounts (ADR-019).
+- Whether to adopt the OpenAI-compatible adapter (ADR-016).
+- How credentialed services outside the AI Client will work. Until proven, keyed OpenAI-compatible
+  endpoints, direct keyed media services and keyword data-provider APIs (ADR-019) are unsupported.
 - Legal confirmation that anonymised audit and cost records may be kept after erasure.
 
 ## Change log
