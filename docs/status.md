@@ -1,25 +1,32 @@
 # Status
 
-**22 December 2026:** the overall architecture is approved and published for review. ADR-011,
-ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed. Merging into `main` awaits Product Owner approval. No code.
+**22 December 2026:** the PROD-002 documents are merged into `main` (PR #1). PROD-003
+implementation readiness is in review. No application code exists and implementation is not yet
+authorized. ADR-011, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
 ## Roadmap
 1. Foundation (done)
-2. Core, AI and Skills design (overall architecture approved; documents awaiting merge approval)
-3. Core skeleton and one real AI request end to end (needs implementation approval)
-4. AI Control Center and Skills Studio
-5. Content and Keyword Studios
-6. Product Studio
-7. Media and Publishing Studios
-8. Analytics Studio, hardening and release
+2. Core, AI and Skills design (done, merged)
+3. Implementation readiness (in review): [blueprint](implementation/PROD-003-implementation-blueprint.md),
+   [tasks](implementation/PROD-003-task-plan.md), [risks and decisions](implementation/PROD-003-risk-register.md),
+   [verification](implementation/PROD-003-technical-verification.md)
+4. Core skeleton and one real AI request end to end (needs implementation approval)
+5. AI Control Center and Skills Studio
+6. Content and Keyword Studios
+7. Product Studio
+8. Media and Publishing Studios
+9. Analytics Studio, hardening and release
 
-Studios 5 to 8 are specified just before they are built. No dates yet.
+Studios are specified just before they are built. No dates yet.
 
 ## Risks
+Project-level risks. Implementation risks are in the
+[risk register](implementation/PROD-003-risk-register.md).
+
 | Risk | Response |
 |---|---|
 | Eight studios is a large V1 | Hold each to its minimum |
-| Core AI Client is young and may not expose enough usage or error detail | Prove it in stage 3 before building on it |
+| Core AI Client is young and may not expose enough usage or error detail | Prove it early in stage 4 before building on it |
 | Cost figures can drift from provider invoices | Label as estimates; keep prices updatable |
 | Keys stored in the database are readable by other plugins | Recommend server-level keys |
 | No supported way to retrieve a key outside the AI Client | Direct keyed integrations stay unsupported; prove the AI Client provider route early |
@@ -35,7 +42,9 @@ Studios 5 to 8 are specified just before they are built. No dates yet.
 - How credentialed services outside the AI Client will work. Until proven, keyed OpenAI-compatible
   endpoints, direct keyed media services and keyword data-provider APIs (ADR-019) are unsupported.
 - Legal confirmation that anonymised audit and cost records may be kept after erasure.
+- The implementation decisions D1 to D9 in the PROD-003 risk register.
 
 ## Change log
 - 2026-12-22: PROD-001 foundation; PROD-002 design draft; corrections after Product Owner review; credential,
   budget, privacy and job permission corrections on the pull request.
+- 2026-12-22: PROD-002 merged; PROD-003 readiness documents drafted.
