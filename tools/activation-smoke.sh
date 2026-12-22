@@ -59,6 +59,14 @@ if [ "$mode" = supported ]; then
 	step activate
 	step check-active
 	front "$work/after.html"
+	# WooCommerce changes its own front page over its first requests, so beside it the baseline is
+	# taken again with only this plugin switched off.
+	if [ -n "$woo" ]; then
+		step deactivate
+		front "$work/before.html"
+		step activate
+		front "$work/after.html"
+	fi
 	if cmp -s "$work/before.html" "$work/after.html"; then
 		echo "  ok    front page unchanged"
 	else
