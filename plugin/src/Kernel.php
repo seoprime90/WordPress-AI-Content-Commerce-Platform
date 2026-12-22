@@ -114,7 +114,7 @@ final class Kernel {
 			/**
 			 * Lets add-ons offer modules. Add to this filter before plugins_loaded priority 10.
 			 *
-			 * @param Module[] $offered Modules.
+			 * @param mixed[] $offered Module instances; anything else is ignored.
 			 */
 			$offered = (array) apply_filters( 'aiw_register_modules', array() );
 		} catch ( Throwable $error ) {
