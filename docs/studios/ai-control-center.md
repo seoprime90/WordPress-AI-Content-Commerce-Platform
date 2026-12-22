@@ -1,0 +1,192 @@
+# AI Control Center
+
+The **AI Gateway** is a core service. The AI Control Center is its management module and is always on.
+
+The gateway is independent of the WordPress AI Client. It works through the `ProviderAdapter`
+contract; the AI Client adapter is the primary adapter, not the gateway. Further adapters may be added
+through documented contracts once their credential access and capabilities are supported.
+
+## Flow
+1. Check the user's permission.
+2. Resolve the policy: task, then studio, then global.
+3. Pick candidate models that have the needed capability.
+4. Apply the rate limit and reserve budget.
+5. Call the provider adapter.
+6. On failure, classify, then retry or fall back.
+7. Settle the cost, record the attempt, raise an event, return the result.
+
+## Contracts
+
+```php
+interface AiGateway {
+    public function run(AiRequest $request): AiResult;
+    public function estimate(AiRequest $request): CostEstimate;
+    public function isAvailable(string $taskId): bool;
+}
+interface ProviderAdapter {
+    public function id(): string;
+    public function isConfigured(): bool;
+    public function models(): array;                                   // ModelInfo[]
+    public function execute(ModelInfo $model, AiRequest $r): ProviderResult; // throws ProviderError
+}
+interface AsyncProviderAdapter extends ProviderAdapter {               // video, long audio
+    public function submit(ModelInfo $model, AiRequest $r): RemoteJob;
+    public function poll(RemoteJob $job): RemoteStatus;
+}
+```
+
+| `AiRequest` | `AiResult` |
+|---|---|
+| task id, user, language | status, output parts |
+| instructions and input (text, files) | provider and model actually used |
+| Skill context | units used, cost, cost source (reported, estimated, unknown) |
+| expected output (text, JSON schema, image, audio, video) | attempts and warnings |
+| parameters, idempotency key | Skill versions used; always marked unverified |
+
+A module declares each task: id (`content.draft`), required capabilities, output type and limits.
+Streaming and embeddings are not required in V1. WordPress 7.1 adds both to its AI library, so
+they are optional features detected at run time.
+
+## Provider adapters
+- **WordPress AI Client adapter (primary).** For providers installed as WordPress AI provider add-ons. It must select one exact model, because a "preference" can silently switch model and break policy and cost figures (to be proven, see below). The model in the response is recorded.
+- **Direct adapters** for what the AI Client does not cover, registered through `aiw_register_provider_adapters`. A direct adapter that needs a credential is **unsupported** today (see Credentials).
+- **OpenAI-compatible adapter** with an administrator-set endpoint: **Proposed** ([ADR-016](../decisions.md)), not an approved feature. Endpoints that need a key are unsupported.
+
+## Credentials
+WordPress Connectors is the only credential mechanism ([ADR-009](../decisions.md)). Storing a
+credential and retrieving it are separate things.
+
+| | What WordPress provides | What we do |
+|---|---|---|
+| **Storage** | The Connectors screen, environment variables and constants | Register or rely on a connector; keep no key field, option, table or file of our own |
+| **Retrieval, AI Client providers** | WordPress passes the key to the provider inside the AI Client | Our code never handles the key |
+| **Retrieval, our own code** | No supported public function returning an API key was found (checked 22 December 2026) | Nothing: we do not obtain it |
+
+- `wp_get_connector()` and `wp_get_connectors()` are public but return descriptions, not secret values.
+- We do not call private WordPress functions, and do not read a connector's database option,
+  environment variable or constant ourselves. The username-and-password resolver added in
+  WordPress 7.1 is marked private, so it is not used either.
+- **Supported:** providers that work through the AI Client. This is the primary integration.
+- **Unsupported until proven:** every direct integration that needs a credential. That includes
+  keyed OpenAI-compatible endpoints, direct media services and keyword data-provider APIs.
+- The route to try first for a missing provider is to build it as an AI Client provider, so that
+  WordPress passes the key. It is unproven for our needs, especially long-running media.
+- An unsupported or unconfigured provider is **disabled**: it is left out of model selection and
+  the screen says why. There is no other place to enter a key.
+- A custom endpoint address is an ordinary setting and may not contain a username, password or key.
+- Known limit of Connectors: keys saved in the database are not encrypted and other plugins can
+  read them. The screens recommend an environment variable or constant.
+
+## Model registry and discovery
+Each entry has: provider and model id, adapter, capabilities, size limits, price with unit,
+currency and date, status (active, deprecated, disabled) and source.
+
+Three sources, later ones winning: what the adapter reports, a price and capability list shipped
+with the plugin, and administrator changes. Core's capability checks make no paid calls; results
+are cached and can be refreshed.
+
+## Task-based selection
+- A policy holds a primary model, ordered fallbacks, parameters and a maximum cost per request.
+- Order of precedence: task, studio, global, then automatic (first configured model with the capability, in the administrator's provider order).
+- A fallback must have the same capability and is used only if the policy allows it.
+
+## Usage and cost
+- Cost = units × the price in force at the time; the price is copied into the record so history never changes.
+- Units: input and output tokens, images, seconds or characters.
+- Figures are estimates, not the provider's invoice. Unknown price is shown as unknown, not zero.
+- Only this plugin's requests are counted. Other plugins using the same key are not.
+
+## Limits
+- Monthly site budget, daily per-user budget, maximum per request, requests per minute per user.
+- Warning at 80%; hard stop at 100% unless an administrator raises the limit.
+- While a budget is active, models without a known price are blocked unless explicitly allowed.
+
+### Budget reservation
+The counter and request tables must use InnoDB. If they cannot, budgeted AI requests are refused.
+
+**Reserve**, in one database transaction on one connection:
+1. Before the transaction, make sure the counter rows exist (insert-if-missing on the unique scope and period).
+2. `START TRANSACTION`.
+3. Update the **site** row, then the **user** row, always in that order. Each update adds the amount only
+   if it still fits: `SET reserved = reserved + amount WHERE ... AND spent + reserved + amount <= limit`.
+   The row lock makes parallel requests wait, so each sees the others' reservations. The per-minute
+   request count is checked and raised the same way.
+4. Insert the attempt into `ai_requests` with state `reserved`, amount, both periods and an expiry time.
+5. `COMMIT`.
+
+**Rollback.** If either update changes no row, or any statement or the commit fails, `ROLLBACK`: neither
+budget changes and the provider is not called. A deadlock or lock timeout is retried a few times, then
+refused. The provider is never called inside the transaction. The gateway must not be called from inside
+another transaction.
+
+**Send and settle.**
+- Before the provider call, the state changes from `reserved` to `sent` and is committed. If the
+  attempt is no longer `reserved` (it expired and was released), nothing is sent.
+- Settlement is one transaction that changes the attempt from `sent` to `settled` only if it is still
+  `sent`. On the same counter rows it removes the reservation from `reserved` and adds the actual or
+  estimated cost to `spent` (zero if the provider rejected the request). It cannot be applied twice.
+
+**Recovery** of interrupted work runs on schedule, and again before refusing a request for lack of budget:
+
+| Expired attempt | Meaning | Action |
+|---|---|---|
+| `reserved` | Never sent | Release the reservation |
+| `sent` | Outcome unknown; may be billed | Count the reserved amount as spent and flag it |
+
+A late reply to an already recovered attempt is recorded on it and corrects the spent amount once.
+
+This design is not proven until concurrency and interruption tests pass, including a dropped database
+connection (WordPress can reconnect silently, which would end the transaction).
+
+## Errors, retries and fallback
+
+| Class | Retry same model | Fall back |
+|---|---|---|
+| Sign-in or setup | No | Yes, and notify administrator |
+| Invalid request | No | No |
+| Capability not supported | No | Yes |
+| Rate limited | Yes, later | Yes |
+| Provider quota used up | No | Yes |
+| Network or provider down | Yes, twice with growing delay | Yes |
+| Timeout | Text: once. Media: no | Text only |
+| Content refused by provider | No | No |
+| Output not in the expected format | Once | Yes |
+| Our budget or rate limit | No | No |
+| Unknown | No | No |
+
+A timed-out request may still be billed, so it keeps its reserved cost and is flagged.
+Interactive requests never wait long; background jobs reschedule instead of sleeping.
+A repeatedly failing provider is skipped for a few minutes.
+
+## Logging and secrets
+Requests are recorded without prompt or output text. Secret redaction and troubleshooting capture follow
+[Architecture §9](../architecture.md#9-logging-secrets-and-privacy).
+
+## User journeys
+1. Administrator connects a provider in Settings → Connectors, returns, refreshes models, and runs a test request.
+2. Administrator sets a global model, overrides one task, adds a fallback and a monthly budget.
+3. An editor's request is refused because the budget is used up; the message says why and who can change it.
+4. Administrator reviews cost by studio, task, model and user.
+
+## Acceptance criteria
+- A key never appears in our settings, tables, logs, REST responses or page source.
+- A provider with a missing connector or key, or an unsupported one, is disabled with the reason shown.
+- No code of ours reads a connector's option, environment variable or constant, or calls a private function.
+- If either the site or the user reservation fails, both counters are unchanged and nothing is sent.
+- A process stopped before or after sending is recovered as described, and never settled twice.
+- Capture is off after installation and turns itself off after its window.
+- Policy precedence selects the expected model in every combination.
+- With the primary provider failing as "down", the fallback answers and both attempts are recorded.
+- Twenty parallel requests never reserve more than the budget.
+- A refused content request is not sent to another provider.
+- Removing all providers leaves the site working, with a clear setup message.
+- Screens work in Persian right-to-left.
+
+## Implementation tests (not yet proven)
+Each must pass in the first code. A failure is reported to the Product Owner, not worked around silently.
+- Selecting an exact model and reading token use through the AI Client.
+- How much error detail core returns (rate limit and quota may be hard to tell apart).
+- AI calls inside background jobs with no signed-in user, including other plugins' AI permission filters.
+- A provider built for the AI Client appearing on the Connectors screen and receiving its key from WordPress.
+- Long-running media work through such a provider.
+- Budget reservation under parallel load, interruption and a dropped database connection.
