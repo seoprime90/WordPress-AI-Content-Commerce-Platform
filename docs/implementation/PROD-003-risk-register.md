@@ -29,7 +29,7 @@
 
 | ID | Decision | Status |
 |---|---|---|
-| D1 | Authorize implementation of the milestone. Needed before any task | **Pending** |
+| D1 | Authorize implementation of Milestone 1 (only that milestone) | **Approved**, 22 December 2026 |
 | D2 | Job statuses: exactly `queued`, `running`, `succeeded`, `failed`, `cancelled` | **Approved**, 22 December 2026 |
 | D3 | US dollars; real provider requests blocked until a monthly site budget is explicitly set; fake provider stays available | **Approved**, 22 December 2026 |
 | D4 | Test site and provider account for the manual test (one provider, small spending cap). Needed before AIW-803 | Pending |

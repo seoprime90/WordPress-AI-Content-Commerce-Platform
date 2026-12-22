@@ -1,7 +1,7 @@
 # PROD-003: task plan for the first milestone
 
 Design and rules: [blueprint](PROD-003-implementation-blueprint.md). Risks and decisions:
-[risk register](PROD-003-risk-register.md). No task starts until implementation is authorized (decision D1).
+[risk register](PROD-003-risk-register.md). Implementation of this milestone was authorized on 22 December 2026 (decision D1).
 
 **30 tasks.** Effort is relative: S 12, M 15, L 3. Risk: Critical 3, High 10, Medium 12, Low 5.
 A task's owner is the one party accountable for it. No extra agents are planned.

@@ -1,18 +1,16 @@
 # Status
 
-**22 December 2026:** the PROD-002 documents are merged into `main` (PR #1). PROD-003
-implementation readiness is in review. No application code exists and implementation is not yet
-authorized (D1 pending). On 22 December 2026 the Product Owner approved the job statuses (D2), the US
-dollar budget rule (D3) and the verification changes with a 429 correction (D8). ADR-011's change-approval
-states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
+**22 December 2026:** PROD-002 and PROD-003 are merged (PRs #1 and #2). The Product Owner approved
+implementation of Milestone 1 (D1). Work follows the [task plan](implementation/PROD-003-task-plan.md).
+ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
 ## Roadmap
 1. Foundation (done)
 2. Core, AI and Skills design (done, merged)
-3. Implementation readiness (in review): [blueprint](implementation/PROD-003-implementation-blueprint.md),
+3. Implementation readiness (done, merged): [blueprint](implementation/PROD-003-implementation-blueprint.md),
    [tasks](implementation/PROD-003-task-plan.md), [risks and decisions](implementation/PROD-003-risk-register.md),
    [verification](implementation/PROD-003-technical-verification.md)
-4. Core skeleton and one real AI request end to end (needs implementation approval)
+4. Core skeleton and one real AI request end to end (in progress)
 5. AI Control Center and Skills Studio
 6. Content and Keyword Studios
 7. Product Studio
@@ -45,7 +43,7 @@ Project-level risks. Implementation risks are in the
 - How credentialed services outside the AI Client will work. Until proven, keyed OpenAI-compatible
   endpoints, direct keyed media services and keyword data-provider APIs (ADR-019) are unsupported.
 - Legal confirmation that anonymised audit and cost records may be kept after erasure.
-- Implementation authorization (D1) and decisions D4 to D7 and D9 in the PROD-003 risk register.
+- Decisions D4 to D7 and D9 in the PROD-003 risk register.
 
 ## Change log
 - 2026-12-22: PROD-001 foundation; PROD-002 design draft; corrections after Product Owner review; credential,
@@ -59,3 +57,4 @@ Project-level risks. Implementation risks are in the
   not be recorded, with failure-injection tests F1 to F11.
 - 2026-12-22: D10 and D11 approved: one real AI request at a time, held by a database lock (the marker
   file was removed); recorded may-have-been-billed errors do not block. Tests F1 to F18.
+- 2026-12-22: D1 approved; Milestone 1 implementation started with AIW-101 and AIW-102.
