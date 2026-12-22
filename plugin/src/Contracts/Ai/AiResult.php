@@ -35,7 +35,6 @@ final class AiResult {
 	 * @param CostSource         $costSource    Where the cost comes from.
 	 * @param int                $attempts      Provider attempts.
 	 * @param string[]           $warnings      Warnings.
-	 * @param array<string, int> $skillVersions Skill id mapped to version.
 	 * @throws InvalidArgumentException When a value is out of range.
 	 */
 	public function __construct(
@@ -48,7 +47,6 @@ final class AiResult {
 		public readonly CostSource $costSource,
 		public readonly int $attempts,
 		public readonly array $warnings = array(),
-		public readonly array $skillVersions = array(),
 	) {
 		if ( null !== $costMicros && $costMicros < 0 ) {
 			throw new InvalidArgumentException( 'A cost cannot be negative.' );

@@ -37,8 +37,8 @@ interface Settings {
 	 * Declares a module's settings.
 	 *
 	 * @param string         $module Module id.
-	 * @param SettingsSchema $schema The schema.
+	 * @param Schema $schema The schema.
 	 * @return void
 	 */
-	public function declare( string $module, SettingsSchema $schema ): void;
+	public function declare( string $module, Schema $schema ): void;
 }

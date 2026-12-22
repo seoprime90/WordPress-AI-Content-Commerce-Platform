@@ -23,8 +23,8 @@ use Aiw\Contracts\Jobs\JobOutcome;
 use Aiw\Contracts\Jobs\JobOutcomeType;
 use Aiw\Contracts\Jobs\JobState;
 use Aiw\Contracts\Jobs\JobStatus;
+use Aiw\Contracts\Settings\Schema;
 use Aiw\Contracts\Settings\SettingField;
-use Aiw\Contracts\Settings\SettingsSchema;
 use Aiw\Contracts\Settings\SettingType;
 use Aiw\Contracts\Skills\SkillContext;
 use Aiw\Core\Skills\NullSkillResolver;
@@ -62,7 +62,7 @@ final class ContractsTest extends TestCase {
 			'progress over 100'         => array( static fn() => new JobStatus( 'u', 't', JobState::Running, null, 1, 101 ) ),
 			'object without id'         => array( static fn() => new ObjectRef( 'post', '' ) ),
 			'unnamed setting'           => array( static fn() => new SettingField( '', SettingType::Text, '' ) ),
-			'duplicate setting'         => array( static fn() => new SettingsSchema( new SettingField( 'a', SettingType::Text, '' ), new SettingField( 'a', SettingType::Integer, 1 ) ) ),
+			'duplicate setting'         => array( static fn() => new Schema( new SettingField( 'a', SettingType::Text, '' ), new SettingField( 'a', SettingType::Integer, 1 ) ) ),
 		);
 	}
 

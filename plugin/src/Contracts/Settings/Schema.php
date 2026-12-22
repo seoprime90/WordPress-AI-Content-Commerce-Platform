@@ -14,7 +14,7 @@ use InvalidArgumentException;
 /**
  * The declared settings of one module.
  */
-final class SettingsSchema {
+final class Schema {
 
 	/**
 	 * Fields by name.
