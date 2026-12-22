@@ -1,0 +1,191 @@
+<?php
+/**
+ * Ordering, two passes and isolation.
+ *
+ * @package Aiw
+ */
+
+namespace Aiw\Tests\Unit;
+
+use Aiw\Contracts\Modules\ModuleState;
+use Aiw\Contracts\Modules\Requirements;
+use Aiw\Core\Container\ServiceContainer;
+use Aiw\Core\Modules\ModuleRunner;
+use Aiw\Tests\Fixtures\FixtureModule;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Covers ModuleRunner.
+ */
+final class ModuleRunnerTest extends TestCase {
+
+	/**
+	 * Clears the call log.
+	 */
+	protected function setUp(): void {
+		FixtureModule::$calls = array();
+	}
+
+	/**
+	 * A runner with one present plugin.
+	 *
+	 * @param string[] $disabled Switched-off ids.
+	 * @return ModuleRunner
+	 */
+	private function runner( array $disabled = array() ): ModuleRunner {
+		return new ModuleRunner(
+			new ServiceContainer(),
+			static fn(): array => $disabled,
+			static fn( string $plugin ): bool => 'present/present.php' === $plugin,
+			'7.0.4-alpha'
+		);
+	}
+
+	/**
+	 * Requirements on other modules.
+	 *
+	 * @param string ...$modules Ids.
+	 * @return Requirements
+	 */
+	private static function needs( string ...$modules ): Requirements {
+		return new Requirements( $modules );
+	}
+
+	/**
+	 * Adds the modules and runs both passes.
+	 *
+	 * @param ModuleRunner  $runner     The runner.
+	 * @param FixtureModule ...$modules Modules.
+	 * @return void
+	 */
+	private static function start( ModuleRunner $runner, FixtureModule ...$modules ): void {
+		foreach ( $modules as $module ) {
+			$runner->add( $module );
+		}
+		$runner->register_all();
+		$runner->boot_all();
+	}
+
+	/**
+	 * Every register runs before any boot, in dependency order, once.
+	 */
+	public function test_all_register_before_any_boots_dependencies_first(): void {
+		$runner = $this->runner();
+		self::start( $runner, new FixtureModule( 'c', self::needs( 'b' ) ), new FixtureModule( 'b', self::needs( 'a' ) ), new FixtureModule( 'a' ) );
+
+		$this->assertSame( array( 'register a', 'register b', 'register c', 'boot a', 'boot b', 'boot c' ), FixtureModule::$calls );
+		$this->assertSame( ModuleState::Active, $runner->status( 'c' )->state );
+
+		$runner->register_all();
+		$runner->boot_all();
+		$this->assertCount( 6, FixtureModule::$calls );
+	}
+
+	/**
+	 * Startup steps that can throw.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function steps(): array {
+		return array(
+			'requirements' => array( 'requirements' ),
+			'register'     => array( 'register' ),
+			'boot'         => array( 'boot' ),
+		);
+	}
+
+	/**
+	 * A module that throws fails alone, its dependants are left out, and the message is not kept.
+	 *
+	 * @dataProvider steps
+	 *
+	 * @param string $step Where it throws.
+	 */
+	public function test_a_throwing_module_is_isolated( string $step ): void {
+		$runner = $this->runner();
+		self::start(
+			$runner,
+			new FixtureModule( 'broken', null, $step ),
+			new FixtureModule( 'child', self::needs( 'broken' ) ),
+			new FixtureModule( 'grandchild', self::needs( 'child' ) ),
+			new FixtureModule( 'other' )
+		);
+
+		$this->assertSame( ModuleState::Failed, $runner->status( 'broken' )->state );
+		$this->assertStringContainsString( 'RuntimeException', $runner->status( 'broken' )->reason );
+		$this->assertStringNotContainsString( 'canary', $runner->status( 'broken' )->reason );
+		$this->assertSame( ModuleState::Unavailable, $runner->status( 'child' )->state );
+		$this->assertStringContainsString( '"broken"', $runner->status( 'child' )->reason );
+		$this->assertSame( ModuleState::Unavailable, $runner->status( 'grandchild' )->state );
+		$this->assertSame( ModuleState::Active, $runner->status( 'other' )->state );
+		$this->assertNotContains( 'boot child', FixtureModule::$calls );
+	}
+
+	/**
+	 * Cycle members fail; their dependants are left out.
+	 */
+	public function test_cycles_fail_with_their_path(): void {
+		$runner = $this->runner();
+		self::start(
+			$runner,
+			new FixtureModule( 'uses-cycle', self::needs( 'a' ) ),
+			new FixtureModule( 'a', self::needs( 'b' ) ),
+			new FixtureModule( 'b', self::needs( 'a' ) ),
+			new FixtureModule( 'self', self::needs( 'self' ) ),
+			new FixtureModule( 'other' )
+		);
+
+		foreach ( array( 'a', 'b', 'self' ) as $id ) {
+			$this->assertSame( ModuleState::Failed, $runner->status( $id )->state, $id );
+		}
+		$this->assertStringContainsString( 'a -> b -> a', $runner->status( 'a' )->reason );
+		$this->assertSame( ModuleState::Unavailable, $runner->status( 'uses-cycle' )->state );
+		$this->assertSame( array( 'register other', 'boot other' ), FixtureModule::$calls );
+	}
+
+	/**
+	 * Missing module, plugin, WordPress version or API version.
+	 */
+	public function test_unmet_requirements(): void {
+		$runner = $this->runner();
+		self::start(
+			$runner,
+			new FixtureModule( 'no-module', self::needs( 'absent' ) ),
+			new FixtureModule( 'no-plugin', new Requirements( array(), array( 'absent/absent.php' ) ) ),
+			new FixtureModule( 'new-wp', new Requirements( array(), array(), '7.1' ) ),
+			new FixtureModule( 'old-api', null, '', 2 ),
+			new FixtureModule( 'fine', new Requirements( array(), array( 'present/present.php' ), '7.0' ) )
+		);
+
+		foreach ( array( 'no-module', 'no-plugin', 'new-wp', 'old-api' ) as $id ) {
+			$this->assertSame( ModuleState::Unavailable, $runner->status( $id )->state, $id );
+			$this->assertNotSame( '', $runner->status( $id )->reason );
+		}
+		$this->assertSame( ModuleState::Active, $runner->status( 'fine' )->state );
+	}
+
+	/**
+	 * Disabled modules take their dependants with them.
+	 */
+	public function test_a_disabled_module_and_its_dependants_do_not_run(): void {
+		$runner = $this->runner( array( 'a' ) );
+		self::start( $runner, new FixtureModule( 'a' ), new FixtureModule( 'b', self::needs( 'a' ) ) );
+
+		$this->assertSame( ModuleState::Disabled, $runner->status( 'a' )->state );
+		$this->assertSame( ModuleState::Unavailable, $runner->status( 'b' )->state );
+		$this->assertSame( array(), FixtureModule::$calls );
+	}
+
+	/**
+	 * A later registration cannot take over or take down a module.
+	 */
+	public function test_a_duplicate_or_bad_id_never_replaces_a_module(): void {
+		$runner = $this->runner();
+		self::start( $runner, new FixtureModule( 'a' ), new FixtureModule( 'a', null, 'boot' ), new FixtureModule( 'Bad Id' ) );
+		$runner->add( new FixtureModule( 'late' ) );
+
+		$this->assertSame( ModuleState::Active, $runner->status( 'a' )->state );
+		$this->assertCount( 3, $runner->rejected() );
+		$this->assertSame( 'Unknown module.', $runner->status( 'late' )->reason );
+	}
+}

@@ -24,6 +24,15 @@ tests_add_filter(
 			require $aiw_woocommerce . '/woocommerce.php';
 		}
 		require $aiw_root . '/plugin/aiw-platform.php';
+		// The fixture module joins the way an add-on would.
+		add_filter(
+			'aiw_register_modules',
+			static function ( $modules ) {
+				require_once __DIR__ . '/../fixtures/FixtureModule.php';
+				$modules[] = new Aiw\Tests\Fixtures\FixtureModule();
+				return $modules;
+			}
+		);
 	}
 );
 
