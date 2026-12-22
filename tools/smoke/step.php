@@ -40,6 +40,9 @@ function aiw_smoke_check( $ok, $label ) {
  * @return string
  */
 function aiw_smoke_notices( $login ) {
+	// Other plugins' notices expect a real admin screen.
+	require_once ABSPATH . 'wp-admin/includes/admin.php';
+	set_current_screen( 'dashboard' );
 	wp_set_current_user( get_user_by( 'login', $login )->ID );
 	ob_start();
 	do_action( 'admin_notices' );
@@ -56,6 +59,11 @@ switch ( $aiw_step ) {
 		aiw_smoke_check( is_blog_installed(), 'WordPress ' . $GLOBALS['wp_version'] . ' installed on PHP ' . PHP_VERSION );
 		break;
 
+	case 'activate-woocommerce':
+		$result = activate_plugin( 'woocommerce/woocommerce.php' );
+		aiw_smoke_check( null === $result, 'WooCommerce activation succeeds' );
+		break;
+
 	case 'activate':
 		$result = activate_plugin( $aiw_plugin );
 		aiw_smoke_check( null === $result, 'activation succeeds' );
@@ -65,6 +73,9 @@ switch ( $aiw_step ) {
 		aiw_smoke_check( is_plugin_active( $aiw_plugin ), 'plugin is active' );
 		aiw_smoke_check( class_exists( 'Aiw\\Kernel', false ) && call_user_func( array( 'Aiw\\Kernel', 'is_started' ) ), 'kernel started' );
 		aiw_smoke_check( null !== call_user_func( array( 'Aiw\\Kernel', 'container' ) ), 'container built' );
+		aiw_smoke_check( class_exists( 'ActionScheduler', false ) && ActionScheduler::is_initialized(), 'Action Scheduler ' . ActionScheduler_Versions::instance()->latest_version() . ' ready' );
+		aiw_smoke_check( array_key_exists( '4.2.0', ActionScheduler_Versions::instance()->get_versions() ), 'bundled copy registered' );
+		aiw_smoke_check( as_enqueue_async_action( 'aiw_smoke_action' ) > 0, 'an action can be queued' );
 		aiw_smoke_check( false === strpos( aiw_smoke_notices( 'smokeadmin' ), 'AI Content and Commerce' ), 'no notice' );
 		break;
 

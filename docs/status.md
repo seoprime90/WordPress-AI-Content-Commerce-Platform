@@ -62,3 +62,7 @@ Project-level risks. Implementation risks are in the
   runs begin with AIW-103.
 - 2026-12-22: PR #3 merged. AIW-201 (core contracts and container) implemented and in review (PR #4).
   27 tasks not started.
+- 2026-12-22: PR #4 (AIW-201) merged. AIW-103 (Action Scheduler 4.2.0 bundled) implemented and in review (PR #5).
+  26 tasks not started.
+- 2026-12-22: PR #5 (AIW-103) merged. AIW-202 (module registry, PR #6) and AIW-203 (redactor and logger, PR #7)
+  implemented and in review. 24 tasks not started.
