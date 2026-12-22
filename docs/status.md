@@ -1,27 +1,37 @@
 # Status
 
-**22 December 2026:** the overall architecture is approved and published for review. ADR-011,
-ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed. Merging into `main` awaits Product Owner approval. No code.
+**22 December 2026:** the PROD-002 documents are merged into `main` (PR #1). PROD-003
+implementation readiness is in review. No application code exists and implementation is not yet
+authorized (D1 pending). On 22 December 2026 the Product Owner approved the job statuses (D2), the US
+dollar budget rule (D3) and the verification changes with a 429 correction (D8). ADR-011's change-approval
+states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
 ## Roadmap
 1. Foundation (done)
-2. Core, AI and Skills design (overall architecture approved; documents awaiting merge approval)
-3. Core skeleton and one real AI request end to end (needs implementation approval)
-4. AI Control Center and Skills Studio
-5. Content and Keyword Studios
-6. Product Studio
-7. Media and Publishing Studios
-8. Analytics Studio, hardening and release
+2. Core, AI and Skills design (done, merged)
+3. Implementation readiness (in review): [blueprint](implementation/PROD-003-implementation-blueprint.md),
+   [tasks](implementation/PROD-003-task-plan.md), [risks and decisions](implementation/PROD-003-risk-register.md),
+   [verification](implementation/PROD-003-technical-verification.md)
+4. Core skeleton and one real AI request end to end (needs implementation approval)
+5. AI Control Center and Skills Studio
+6. Content and Keyword Studios
+7. Product Studio
+8. Media and Publishing Studios
+9. Analytics Studio, hardening and release
 
-Studios 5 to 8 are specified just before they are built. No dates yet.
+Studios are specified just before they are built. No dates yet.
 
 ## Risks
+Project-level risks. Implementation risks are in the
+[risk register](implementation/PROD-003-risk-register.md).
+
 | Risk | Response |
 |---|---|
 | Eight studios is a large V1 | Hold each to its minimum |
-| Core AI Client is young and may not expose enough usage or error detail | Prove it in stage 3 before building on it |
+| Core AI Client is young and may not expose enough usage or error detail | Prove it early in stage 4 before building on it |
 | Cost figures can drift from provider invoices | Label as estimates; keep prices updatable |
 | Keys stored in the database are readable by other plugins | Recommend server-level keys |
+| Other plugins can read AI Client prompts and results | Warn users before they submit; never claim privacy from site code |
 | No supported way to retrieve a key outside the AI Client | Direct keyed integrations stay unsupported; prove the AI Client provider route early |
 | Broken or slow cron on shared hosting | Diagnostics and server cron guidance |
 | Podcast audio joining without server processing is unproven | Early test in the Media stage |
@@ -30,12 +40,22 @@ Studios 5 to 8 are specified just before they are built. No dates yet.
 ## Open questions
 - Product name and brand.
 - Retention periods in ADR-021.
-- State names in ADR-011.
+- Change-approval state names in ADR-011 (job statuses are approved).
 - Whether to adopt the OpenAI-compatible adapter (ADR-016).
 - How credentialed services outside the AI Client will work. Until proven, keyed OpenAI-compatible
   endpoints, direct keyed media services and keyword data-provider APIs (ADR-019) are unsupported.
 - Legal confirmation that anonymised audit and cost records may be kept after erasure.
+- Implementation authorization (D1) and decisions D4 to D7 and D9 in the PROD-003 risk register.
 
 ## Change log
 - 2026-12-22: PROD-001 foundation; PROD-002 design draft; corrections after Product Owner review; credential,
   budget, privacy and job permission corrections on the pull request.
+- 2026-12-22: PROD-002 merged; PROD-003 readiness documents drafted.
+- 2026-12-22: D2, D3 and D8 approved; budget overage, AI Client event privacy and Action Scheduler
+  startup rules clarified.
+- 2026-12-22: added the overage lock (any over-reservation blocks real-provider requests until resolved)
+  and the warning required before content is sent through the AI Client.
+- 2026-12-22: the spending lock now also fails closed for any sent attempt whose billing outcome could
+  not be recorded, with failure-injection tests F1 to F11.
+- 2026-12-22: D10 and D11 approved: one real AI request at a time, held by a database lock (the marker
+  file was removed); recorded may-have-been-billed errors do not block. Tests F1 to F18.

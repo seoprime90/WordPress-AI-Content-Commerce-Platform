@@ -26,6 +26,8 @@ interface AiGateway {
 interface ProviderAdapter {
     public function id(): string;
     public function isConfigured(): bool;
+    public function incursCost(): bool;                               // false only for the fake test adapter
+    public function disclosureId(): ?string;                          // warning users must see first, or none
     public function models(): array;                                   // ModelInfo[]
     public function execute(ModelInfo $model, AiRequest $r): ProviderResult; // throws ProviderError
 }
@@ -48,7 +50,7 @@ Streaming and embeddings are not required in V1. WordPress 7.1 adds both to its 
 they are optional features detected at run time.
 
 ## Provider adapters
-- **WordPress AI Client adapter (primary).** For providers installed as WordPress AI provider add-ons. It must select one exact model, because a "preference" can silently switch model and break policy and cost figures (to be proven, see below). The model in the response is recorded.
+- **WordPress AI Client adapter (primary).** For providers installed as WordPress AI provider add-ons. It must select one exact model, because a "preference" can silently switch model and break policy and cost figures (to be proven, see below). The requested model is recorded, because the response normally repeats it; a different name returned by a provider is noted.
 - **Direct adapters** for what the AI Client does not cover, registered through `aiw_register_provider_adapters`. A direct adapter that needs a credential is **unsupported** today (see Credentials).
 - **OpenAI-compatible adapter** with an administrator-set endpoint: **Proposed** ([ADR-016](../decisions.md)), not an approved feature. Endpoints that need a key are unsupported.
 
@@ -82,8 +84,9 @@ Each entry has: provider and model id, adapter, capabilities, size limits, price
 currency and date, status (active, deprecated, disabled) and source.
 
 Three sources, later ones winning: what the adapter reports, a price and capability list shipped
-with the plugin, and administrator changes. Core's capability checks make no paid calls; results
-are cached and can be refreshed.
+with the plugin, and administrator changes. Capability and configuration checks may contact the
+provider, and some can make a paid call. They never run while a page renders; results are cached and
+refreshed on request.
 
 ## Task-based selection
 - A policy holds a primary model, ordered fallbacks, parameters and a maximum cost per request.
@@ -98,15 +101,29 @@ are cached and can be refreshed.
 
 ## Limits
 - Monthly site budget, daily per-user budget, maximum per request, requests per minute per user.
+- Budgets are in US dollars. **No real provider request is made until a monthly site budget is set**; a
+  missing budget never means unlimited. The fake test provider needs no budget and spends nothing.
 - Warning at 80%; hard stop at 100% unless an administrator raises the limit.
 - While a budget is active, models without a known price are blocked unless explicitly allowed.
+- The limit controls which requests are **admitted**; it is not a guaranteed ceiling on the invoice. A
+  request can cost more than was reserved. The whole actual or estimated cost is still recorded.
+- **One real request at a time (V1).** At most one cost-incurring request is in flight on the whole site,
+  held by a lock stored in the database. It is released only when the attempt is settled or moved to
+  unresolved, never just because time passed. Further requests are refused or deferred. This limits
+  throughput and bulk work. The fake provider is not affected.
+- **Fail-closed spending lock.** Two things block **all further real-provider requests** on the site: a
+  cost above the reservation (`over_reservation`), and a sent attempt whose billing outcome could not be
+  recorded (`unresolved`). Remaining budget, a raised limit, a new month or recovery do not clear it.
+  It clears only when an administrator has reconciled or explicitly overridden **every** such attempt,
+  one by one, each with an audit record. Actual provider charges can exceed estimates and reservations.
 
 ### Budget reservation
 The counter and request tables must use InnoDB. If they cannot, budgeted AI requests are refused.
 
 **Reserve**, in one database transaction on one connection:
 1. Before the transaction, make sure the counter rows exist (insert-if-missing on the unique scope and period).
-2. `START TRANSACTION`.
+2. `START TRANSACTION`. Lock the execution-lock row. For a real provider, if the lock is held or any
+   attempt is blocking, `ROLLBACK` and refuse. A failed check also refuses.
 3. Update the **site** row, then the **user** row, always in that order. Each update adds the amount only
    if it still fits: `SET reserved = reserved + amount WHERE ... AND spent + reserved + amount <= limit`.
    The row lock makes parallel requests wait, so each sees the others' reservations. The per-minute
@@ -121,19 +138,26 @@ another transaction.
 
 **Send and settle.**
 - Before the provider call, the state changes from `reserved` to `sent` and is committed. If the
-  attempt is no longer `reserved` (it expired and was released), nothing is sent.
+  attempt is no longer `reserved` (it expired and was released), nothing is sent. For a real provider the same
+  transaction repeats the checks and takes the execution lock, and sets a deadline (the request timeout
+  plus a margin). The lock is read back before the call; if it cannot be verified, nothing is sent.
 - Settlement is one transaction that changes the attempt from `sent` to `settled` only if it is still
   `sent`. On the same counter rows it removes the reservation from `reserved` and adds the actual or
-  estimated cost to `spent` (zero if the provider rejected the request). It cannot be applied twice.
+  estimated cost to `spent`, without a limit check (zero only if the request certainly was not billed).
+  It cannot be applied twice.
+- Settlement frees the execution lock in the same transaction. If it still fails after retries, one small
+  write tries to block the attempt; if that fails too, the lock simply stays held.
 
-**Recovery** of interrupted work runs on schedule, and again before refusing a request for lack of budget:
+**Recovery** of interrupted work runs on schedule, before every real-provider request, and before refusing a request for lack of budget:
 
 | Expired attempt | Meaning | Action |
 |---|---|---|
 | `reserved` | Never sent | Release the reservation |
-| `sent` | Outcome unknown; may be billed | Count the reserved amount as spent and flag it |
+| `sent`, real provider | Outcome never recorded | In one transaction: move to `unresolved`, charge the reserved amount **provisionally**, block real requests and free the execution lock |
+| `sent`, fake provider | Test attempt | Settle at zero |
 
-A late reply to an already recovered attempt is recorded on it and corrects the spent amount once.
+A late reply to an `unresolved` attempt records the reported cost and corrects the spent amount once. It
+does not clear the block; only an administrator does.
 
 This design is not proven until concurrency and interruption tests pass, including a dropped database
 connection (WordPress can reconnect silently, which would end the transaction).
@@ -154,13 +178,35 @@ connection (WordPress can reconnect silently, which would end the transaction).
 | Our budget or rate limit | No | No |
 | Unknown | No | No |
 
-A timed-out request may still be billed, so it keeps its reserved cost and is flagged.
+A timed-out request may still be billed, so it keeps its reserved cost and is flagged. A network
+failure that cannot be clearly classified is treated the same way. A rate-limit reply (HTTP 429) is also
+treated as possibly billed, unless documented evidence for that provider shows otherwise. Through the AI
+Client, a rate limit and a used-up quota cannot be told apart and are handled as rate limited.
 Interactive requests never wait long; background jobs reschedule instead of sleeping.
+Recorded may-have-been-billed errors do not block by themselves, and an ambiguous error is never treated
+as free.
 A repeatedly failing provider is skipped for a few minutes.
 
 ## Logging and secrets
 Requests are recorded without prompt or output text. Secret redaction and troubleshooting capture follow
 [Architecture §9](../architecture.md#9-logging-secrets-and-privacy).
+
+**Other plugins can see AI Client traffic.** WordPress announces each AI Client request through public
+actions that carry the messages, and afterwards the result. Any active plugin can read them, and ours
+cannot prevent it. We never describe AI Client prompts or results as private from other code on the
+site. We do not subscribe to these actions or store their content.
+
+**Warning before submission.** Before a user's content is first sent through the AI Client, they see a
+clear warning, in their language, and acknowledge it:
+
+> Other active plugins on this site can read what you send through the WordPress AI Client and what
+> the AI returns. This plugin cannot keep that content confidential from plugins that have the same
+> WordPress access. Do not submit anything you would not want them to see.
+
+- The gateway refuses the request until the current version of the warning is acknowledged, so no route
+  or screen can skip it.
+- Every screen that accepts content for the AI Client also shows the warning next to the input.
+- A changed warning has a new version and must be acknowledged again.
 
 ## User journeys
 1. Administrator connects a provider in Settings → Connectors, returns, refreshes models, and runs a test request.
@@ -179,6 +225,11 @@ Requests are recorded without prompt or output text. Secret redaction and troubl
 - With the primary provider failing as "down", the fallback answers and both attempts are recorded.
 - Twenty parallel requests never reserve more than the budget.
 - A refused content request is not sent to another provider.
+- After any over-reservation or unrecorded billing outcome, no real-provider request is sent until an
+  administrator has resolved every such attempt, even with budget remaining. The fake provider still works.
+- Never more than one real request is in flight. A killed process or a failed write never lets another
+  start before the attempt is settled or resolved. No file is used for this.
+- No content is submitted to the AI Client for a user who has not been shown and acknowledged the warning.
 - Removing all providers leaves the site working, with a clear setup message.
 - Screens work in Persian right-to-left.
 

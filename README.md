@@ -5,8 +5,8 @@
 A standalone commercial WordPress plugin for AI-assisted content, SEO, WooCommerce products,
 media, publishing and analytics. Persian and English, including right-to-left screens.
 
-**Stage:** requirements and design. There is no plugin code yet. The overall architecture is approved.
-Still Proposed: ADR-011, ADR-016, ADR-021 and the keyword provider APIs in ADR-019
+**Stage:** implementation readiness. There is no plugin code yet. The overall architecture is approved.
+Still Proposed: ADR-011 (except job statuses), ADR-016, ADR-021 and the keyword provider APIs in ADR-019
 ([decisions](docs/decisions.md)).
 
 **Requires:** WordPress 7.0+, PHP 8.2+. WooCommerce only for product features.
@@ -20,6 +20,10 @@ Still Proposed: ADR-011, ADR-016, ADR-021 and the keyword provider APIs in ADR-0
 | [Architecture](docs/architecture.md) | Core, modules, data model, security, performance, testing |
 | [Decisions](docs/decisions.md) | Decision records and their status |
 | [ADR-011](docs/ADRs/ADR-011-workflow-state-and-execution.md) | Workflow state and execution (Proposed) |
+| [Implementation blueprint](docs/implementation/PROD-003-implementation-blueprint.md) | How the first milestone is built |
+| [Task plan](docs/implementation/PROD-003-task-plan.md) | Tasks and dependencies |
+| [Risk register](docs/implementation/PROD-003-risk-register.md) | Risks and Product Owner decisions |
+| [Technical verification](docs/implementation/PROD-003-technical-verification.md) | What WordPress's AI Client does and does not provide |
 | [Status](docs/status.md) | Progress, roadmap, risks, change log |
 | [AI Control Center](docs/studios/ai-control-center.md) | AI Gateway, providers, models, costs |
 | [Skills Studio](docs/studios/skills.md) | Skill format, scopes, versions, testing |

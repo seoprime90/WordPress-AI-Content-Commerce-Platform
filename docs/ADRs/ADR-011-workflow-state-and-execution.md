@@ -1,6 +1,8 @@
 # ADR-011: Workflow state and execution
 
-**Status:** Proposed. The rules it builds on are approved; the state names are new.
+**Status:** Partly approved. The background job statuses below were approved by the Product Owner on
+22 December 2026 (PROD-003, D2) for the first milestone. The states for consequential changes remain
+**Proposed** and will be settled in the Studio specifications.
 
 ## Context
 Imports, publishing and generation need approval and background execution. A general workflow
@@ -24,7 +26,8 @@ the audit log.
 | `applied`, `rejected`, `cancelled` | Final | none |
 
 **Background jobs** have their own status, separate from the change they carry out:
-`queued`, `running`, `succeeded`, `failed`, `cancelled`. A retry returns a job to `queued`.
+`queued`, `running`, `succeeded`, `failed`, `cancelled` (**Approved**, exactly these five). A retry returns
+a job to `queued`.
 
 ## Rules
 - Only the owning module changes a state, and each change is written to the audit log.
