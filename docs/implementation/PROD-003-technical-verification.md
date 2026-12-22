@@ -19,18 +19,18 @@ Source paths are relative to `wp-includes/`. `SDK` means `php-ai-client/src/`.
 | Provider registration | Source | `AiClient::defaultRegistry()->registerProvider( $class )`; the class implements `ProviderInterface` | `SDK Providers/ProviderRegistry.php` `registerProvider`; [reference](https://developer.wordpress.org/?p=181422) |
 | Provider discovery | Source | `getRegisteredProviderIds()`, `isProviderConfigured()`, `findModelsMetadataForSupport()` | same file |
 | Model listing | Source | Each provider exposes `modelMetadataDirectory()->listModelMetadata()`; API-based providers fetch the list over HTTP and cache it for 24 hours when a cache is set | `SDK Providers/ApiBasedImplementation/AbstractApiBasedModelMetadataDirectory.php` |
-| Exact model | Source; Experiment (T701) | `using_model( $model )` with `$model = registry->getProviderModel( $provider, $id )` skips candidate search and fallback | `SDK Builders/PromptBuilder.php` (7.0), `SDK Providers/ModelResolver.php` (7.2); [usingModel](https://developer.wordpress.org/reference/classes/wordpress-aiclient-builders-promptbuilder/usingmodel/) |
+| Exact model | Source; Experiment (AIW-701) | `using_model( $model )` with `$model = registry->getProviderModel( $provider, $id )` skips candidate search and fallback | `SDK Builders/PromptBuilder.php` (7.0), `SDK Providers/ModelResolver.php` (7.2); [usingModel](https://developer.wordpress.org/reference/classes/wordpress-aiclient-builders-promptbuilder/usingmodel/) |
 | Model preference | Source | `using_model_preference()` falls back to the first compatible model when none match. **Not used by the gateway** | same |
 | Request | Source | Text and files, system instruction, max tokens, temperature, JSON schema, output modality | `SDK Builders/PromptBuilder.php` |
 | Result | Source | `GenerativeAiResult`: candidates, `getTokenUsage()`, provider and model metadata | `SDK Results/DTO/GenerativeAiResult.php` |
-| Token usage | Source; Experiment (T701, T803) | Prompt, completion, total and optional thought tokens (thought tokens are part of completion). The OpenAI-compatible base class reports **zeros** when the response has no usage | `SDK Results/DTO/TokenUsage.php`, `SDK Providers/OpenAiCompatibleImplementation/AbstractOpenAiCompatibleTextGenerationModel.php` |
+| Token usage | Source; Experiment (AIW-701, AIW-803) | Prompt, completion, total and optional thought tokens (thought tokens are part of completion). The OpenAI-compatible base class reports **zeros** when the response has no usage | `SDK Results/DTO/TokenUsage.php`, `SDK Providers/OpenAiCompatibleImplementation/AbstractOpenAiCompatibleTextGenerationModel.php` |
 | Reported model | Source | That base class returns the **requested** model's metadata, not a model name from the response | same |
 | Timeout | Source | Default 30 s; filter `wp_ai_client_default_request_timeout`; per request `using_request_options()` | builder constructor; [hook](https://developer.wordpress.org/reference/hooks/wp_ai_client_default_request_timeout/) |
 | Transport | Source | One `wp_safe_remote_request` per call. No retry and no `Retry-After` handling was found in the SDK. Private network addresses are refused | `ai-client/adapters/class-wp-ai-client-http-client.php` |
 | Blocking AI | Source | `wp_supports_ai()`, the `WP_AI_SUPPORT` constant and filter `wp_ai_client_prevent_prompt` can stop any prompt (`prompt_prevented`, 503) | `ai-client.php`, builder |
 | Who may call | Source | The PHP builder checks no user capability. **Our gateway must** | builder; [announcement](https://make.wordpress.org/core/2026/03/24/introducing-the-ai-client-in-wordpress-7-0/) |
-| Background use | Source; Experiment (T701) | No signed-in user is required by the builder. Another plugin's prevent filter may require one | builder |
-| Events | Experiment (T701) | The SDK raises before and after events carrying the **messages**, forwarded as `wp_ai_client_*` actions | `ai-client/adapters/class-wp-ai-client-event-dispatcher.php` |
+| Background use | Source; Experiment (AIW-701) | No signed-in user is required by the builder. Another plugin's prevent filter may require one | builder |
+| Events | Experiment (AIW-701) | The SDK raises before and after events carrying the **messages**, forwarded as `wp_ai_client_*` actions | `ai-client/adapters/class-wp-ai-client-event-dispatcher.php` |
 
 ## Error information
 
@@ -65,7 +65,7 @@ A provider must be an AI Client provider: metadata (id, name, authentication met
 check, model directory, and models implementing a generation interface. Text and image have
 OpenAI-compatible base classes; speech and video have interfaces only. Official provider plugins
 (Anthropic, Google, OpenAI) are separate installs. **Their code was not inspected**, so their usage
-reporting, availability check and error text are Experiment (T803).
+reporting, availability check and error text are Experiment (AIW-803).
 
 ## Not available or not proven
 - **Asynchronous media.** The SDK declares "operation" interfaces for long jobs, but no public builder
@@ -80,7 +80,7 @@ These are proposals. Approved documents were not changed.
 
 | # | Approved text | Finding | Proposed resolution |
 |---|---|---|---|
-| V1 | AI Control Center: "Core's capability checks make no paid calls" | A check can call the provider's model list, and the SDK includes an availability class that sends a **paid** one-token request | Reword to "capability checks may contact the provider"; never check availability while rendering a page; cache results; record which providers do a paid check (T803) |
+| V1 | AI Control Center: "Core's capability checks make no paid calls" | A check can call the provider's model list, and the SDK includes an availability class that sends a **paid** one-token request | Reword to "capability checks may contact the provider"; never check availability while rendering a page; cache results; record which providers do a paid check (AIW-803) |
 | V2 | Error table separates "rate limited" from "quota used up" | Through the AI Client both are 429 | For this adapter treat 429 as rate limited: retry later, then fall back. Keep the class for adapters that can tell |
 | V3 | Error table: timeout and network are separate | Core reports one code | Classify as timeout only when the message shows it; treat every unclear network failure as *possibly billed* |
 | V4 | AI Control Center: the model "in the response" is recorded | It is normally the requested model | Record it as the requested model; note any different name a provider returns |
