@@ -54,11 +54,15 @@ Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: I
   `Database\SchemaBuilder` were not in the blueprint. They are not approved; AIW-302 and AIW-401 review them.
 
 ### AIW-202 Module registry and fixture module
-Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: In review
 
 - **Work:** Ordering, two-pass start, isolation, enable and disable, test fixture module.
 - **Accept:** Fixture registers and boots; a throwing or cyclic module is disabled with a reason.
 - **Test:** Unit and integration tests.
+- **Evidence:** `ModuleRunnerTest` and `ModuleRegistryTest` with `tests/fixtures/FixtureModule.php`.
+- **Choices to check:** a second module using a taken id is refused and the first keeps running. A failed
+  module reports `failed`, one that cannot run `unavailable`; reasons hold the error class and place, never
+  its message. Switches live in `aiw_disabled_modules`; no screen or route changes them yet.
 
 ### AIW-203 Redactor and logger contract
 Owner: Claude Code · Depends on: AIW-201 · Risk: High · Effort: S · Status: Not started
