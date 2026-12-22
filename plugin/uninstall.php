@@ -12,5 +12,6 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 if ( get_option( 'aiw_remove_data_on_uninstall' ) ) {
+	delete_option( 'aiw_disabled_modules' );
 	delete_option( 'aiw_remove_data_on_uninstall' );
 }

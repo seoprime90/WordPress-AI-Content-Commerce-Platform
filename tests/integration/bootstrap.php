@@ -21,5 +21,15 @@ tests_add_filter(
 	}
 );
 
+// The fixture module joins the way an add-on would.
+tests_add_filter(
+	'aiw_register_modules',
+	static function ( $modules ) {
+		require_once __DIR__ . '/../fixtures/FixtureModule.php';
+		$modules[] = new Aiw\Tests\Fixtures\FixtureModule();
+		return $modules;
+	}
+);
+
 require getenv( 'WP_PHPUNIT__DIR' ) . '/includes/bootstrap.php';
 require __DIR__ . '/RealTablesTestCase.php';

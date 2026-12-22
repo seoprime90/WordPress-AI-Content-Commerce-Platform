@@ -11,3 +11,5 @@ require dirname( __DIR__, 2 ) . '/plugin/requirements.php';
 require dirname( __DIR__, 2 ) . '/plugin/src/Autoloader.php';
 
 \Aiw\Autoloader::register( dirname( __DIR__, 2 ) . '/plugin/src/' );
+
+require dirname( __DIR__ ) . '/fixtures/FixtureModule.php';

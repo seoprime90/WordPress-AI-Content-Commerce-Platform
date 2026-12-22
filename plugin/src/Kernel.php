@@ -8,9 +8,14 @@
 namespace Aiw;
 
 use Aiw\Contracts\Container;
+use Aiw\Contracts\Modules\Module;
+use Aiw\Contracts\Modules\ModuleRegistry;
 use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Core\Container\ServiceContainer;
+use Aiw\Core\Modules\ModuleRunner;
+use Aiw\Core\Modules\ModuleSwitches;
 use Aiw\Core\Skills\NullSkillResolver;
+use Throwable;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -55,7 +60,7 @@ final class Kernel {
 	}
 
 	/**
-	 * Builds the container and binds core services.
+	 * Builds the container, binds core services and collects modules.
 	 *
 	 * @return void
 	 */
@@ -71,6 +76,60 @@ final class Kernel {
 				return new NullSkillResolver();
 			}
 		);
+
+		$modules = self::collect_modules( self::$container );
+
+		self::$container->bindCore(
+			ModuleRegistry::class,
+			static function () use ( $modules ): ModuleRegistry {
+				return $modules;
+			}
+		);
+
+		// Activation runs after init, so modules first start on the next request.
+		add_action( 'init', array( $modules, 'register_all' ), 5 );
+		add_action( 'init', array( $modules, 'boot_all' ), 25 );
+	}
+
+	/**
+	 * Builds the registry from the modules add-ons offer. There are no built-in modules yet.
+	 *
+	 * @param Container $services Given to modules.
+	 * @return ModuleRunner
+	 */
+	private static function collect_modules( Container $services ): ModuleRunner {
+		$switches = new ModuleSwitches();
+		$modules  = new ModuleRunner(
+			$services,
+			$switches->disabled( ... ),
+			static function ( string $plugin ): bool {
+				$network = is_multisite() ? (array) get_site_option( 'active_sitewide_plugins', array() ) : array();
+
+				return in_array( $plugin, (array) get_option( 'active_plugins', array() ), true ) || isset( $network[ $plugin ] );
+			},
+			(string) get_bloginfo( 'version' )
+		);
+
+		try {
+			/**
+			 * Lets add-ons offer modules. Add to this filter before plugins_loaded priority 10.
+			 *
+			 * @param Module[] $offered Modules.
+			 */
+			$offered = (array) apply_filters( 'aiw_register_modules', array() );
+		} catch ( Throwable $error ) {
+			// A broken add-on must not stop the kernel. The message could contain sensitive values.
+			error_log( sprintf( 'aiw-platform: aiw_register_modules threw %s at %s:%d', get_class( $error ), $error->getFile(), $error->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			$offered = array();
+		}
+
+		foreach ( $offered as $module ) {
+			if ( $module instanceof Module ) {
+				$modules->add( $module );
+			}
+		}
+
+		return $modules;
 	}
 
 	/**
