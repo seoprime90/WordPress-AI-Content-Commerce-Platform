@@ -67,6 +67,7 @@ switch ( $aiw_step ) {
 	case 'activate':
 		$result = activate_plugin( $aiw_plugin );
 		aiw_smoke_check( null === $result, 'activation succeeds' );
+		aiw_smoke_check( get_role( 'administrator' )->has_cap( 'aiw_manage' ), 'activation grants capabilities' );
 		break;
 
 	case 'check-active':
@@ -90,6 +91,8 @@ switch ( $aiw_step ) {
 		uninstall_plugin( $aiw_plugin );
 		$exists = false !== get_option( 'aiw_remove_data_on_uninstall' );
 		aiw_smoke_check( 'remove-data' === $aiw_step ? ! $exists : $exists, 'uninstall: ' . $aiw_step );
+		$granted = get_role( 'administrator' )->has_cap( 'aiw_manage' );
+		aiw_smoke_check( 'remove-data' === $aiw_step ? ! $granted : $granted, 'uninstall: capabilities follow the data choice' );
 		break;
 
 	case 'activate-unsupported':

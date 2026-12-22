@@ -33,12 +33,14 @@ final class FixtureModule implements Module {
 	 * @param Requirements|null $requirements What it needs.
 	 * @param string            $throws_in    "register", "boot", "requirements" or empty.
 	 * @param int               $api_version  Module API version.
+	 * @param array<string, string[]> $capabilities Declared capabilities.
 	 */
 	public function __construct(
 		private readonly string $id = 'fixture',
 		private readonly ?Requirements $requirements = null,
 		private readonly string $throws_in = '',
-		private readonly int $api_version = 1
+		private readonly int $api_version = 1,
+		private readonly array $capabilities = array()
 	) {
 	}
 
@@ -104,12 +106,14 @@ final class FixtureModule implements Module {
 	}
 
 	/**
-	 * None.
+	 * As configured. "capabilities" can also be told to throw.
 	 *
 	 * @return array<string, string[]>
 	 */
 	public function capabilities(): array {
-		return array();
+		$this->maybe_throw( 'capabilities' );
+
+		return $this->capabilities;
 	}
 
 	/**

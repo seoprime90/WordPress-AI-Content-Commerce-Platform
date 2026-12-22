@@ -12,12 +12,16 @@ use Aiw\Contracts\Logging\Logger;
 use Aiw\Contracts\Logging\Redactor;
 use Aiw\Contracts\Modules\Module;
 use Aiw\Contracts\Modules\ModuleRegistry;
+use Aiw\Contracts\Permissions\Permissions;
 use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Core\Container\ServiceContainer;
 use Aiw\Core\Logging\ErrorLogLogger;
 use Aiw\Core\Logging\SecretRedactor;
 use Aiw\Core\Modules\ModuleRunner;
 use Aiw\Core\Modules\ModuleSwitches;
+use Aiw\Core\Permissions\CapabilityGrants;
+use Aiw\Core\Permissions\CapabilityMap;
+use Aiw\Core\Permissions\UserPermissions;
 use Aiw\Core\Skills\NullSkillResolver;
 use Throwable;
 
@@ -41,6 +45,13 @@ final class Kernel {
 	 * @var ServiceContainer|null
 	 */
 	private static $container = null;
+
+	/**
+	 * The role matrix, built at plugins_loaded.
+	 *
+	 * @var CapabilityMap|null
+	 */
+	private static $capabilities = null;
 
 	/**
 	 * Starts the plugin once per request.
@@ -105,9 +116,40 @@ final class Kernel {
 			}
 		);
 
+		$capabilities       = new CapabilityMap( $modules->declared_capabilities( ... ) );
+		self::$capabilities = $capabilities;
+		self::$container->bindCore(
+			Permissions::class,
+			static function () use ( $capabilities ): Permissions {
+				return new UserPermissions( $capabilities );
+			}
+		);
+
 		// Activation runs after init, so modules first start on the next request.
 		add_action( 'init', array( $modules, 'register_all' ), 5 );
 		add_action( 'init', array( $modules, 'boot_all' ), 25 );
+		add_action( 'init', array( self::class, 'grant_capabilities' ), 30 );
+	}
+
+	/**
+	 * Grants what has not been granted before. Activation alone would miss updates, other sites of a
+	 * network, newly enabled modules and roles that appear later, such as WooCommerce's.
+	 *
+	 * @return void
+	 */
+	public static function grant_capabilities(): void {
+		if ( null !== self::$capabilities ) {
+			( new CapabilityGrants() )->apply( self::$capabilities->all() );
+		}
+	}
+
+	/**
+	 * Grants the core capabilities when the plugin is activated.
+	 *
+	 * @return void
+	 */
+	public static function activate(): void {
+		( new CapabilityGrants() )->apply( CapabilityMap::CORE );
 	}
 
 	/**

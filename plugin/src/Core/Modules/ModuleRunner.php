@@ -139,6 +139,30 @@ final class ModuleRunner implements ModuleRegistry {
 	}
 
 	/**
+	 * Capabilities declared by the modules that are running.
+	 *
+	 * @return mixed[] One declaration per module.
+	 */
+	public function declared_capabilities(): array {
+		$declared = array();
+
+		foreach ( $this->statuses as $id => $status ) {
+			if ( ModuleState::Active !== $status->state ) {
+				continue;
+			}
+
+			try {
+				$declared[] = $this->modules[ $id ]->capabilities();
+			} catch ( Throwable $error ) {
+				// The module keeps running; it just adds no capabilities.
+				continue;
+			}
+		}
+
+		return $declared;
+	}
+
+	/**
 	 * Registrations that were refused, for diagnostics.
 	 *
 	 * @return string[]
