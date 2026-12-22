@@ -149,7 +149,7 @@ interface Settings {
 }
 ```
 **D** permissions, audit log. **F** Invalid values are rejected whole; a corrupt stored value reads as
-the default and is logged. **S** No secrets; a schema field may not be secret-typed. Writes need
+the default and is logged. Schema shape and storage: [ADR-023](../ADRs/ADR-023-settings-contract.md). **S** No secrets; a schema field may not be secret-typed. Writes need
 `aiw_manage` or `aiw_manage_ai` and are audited. **T** Sanitizing, defaults, autoload flags.
 **A** Invalid input never reaches storage.
 

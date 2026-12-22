@@ -70,3 +70,5 @@ Project-level risks. Implementation risks are in the
   24 tasks not started.
 - 2026-12-22: PR #7 (AIW-203) merged. AIW-301 (capabilities and permission service) implemented and in
   review. 23 tasks not started.
+- 2026-12-22: PR #8 (AIW-301) merged. AIW-302 (settings service) implemented and in review; ADR-023
+  awaits approval. 22 tasks not started.
