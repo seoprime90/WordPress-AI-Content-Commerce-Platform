@@ -43,11 +43,11 @@ final class SecretRedactor implements Redactor {
 		'/\b((?:proxy-)?authorization|(?:set-)?cookie|x-(?:goog-)?api-key|x-auth-token|x-wp-nonce)(\s*[:=]\s*)[^\r\n]+/i' => '$1$2' . self::MASK,
 		'/\b(bearer|basic)\s+[A-Za-z0-9._~+\/=-]{8,}/i' => '$1 ' . self::MASK,
 		// URL user names and passwords.
-		'~\b([a-z][a-z0-9+.-]*://)[^\s/?#"\'<>]*@~i' => '$1' . self::MASK . '@',
+		'~\b([a-z][a-z0-9+.-]*://)[^\s/?#"\'<>]*@~i'    => '$1' . self::MASK . '@',
 		// URL query strings and fragments, absolute or relative.
-		'~\?[^\s"\'<>=&?#]+=[^\s"\'<>#]*~' => '?' . self::MASK,
+		'~\?[^\s"\'<>=&?#]+=[^\s"\'<>#]*~'              => '?' . self::MASK,
 		'~\b([a-z][a-z0-9+.-]*://[^\s"\'<>#]*)#[^\s"\'<>]+~i' => '$1#' . self::MASK,
-		// name=value, name: value and "name":"value".
+		// A secret name followed by its value, as in query text, YAML or JSON.
 		'/((?:' . self::NAMES . ')[A-Za-z0-9_-]*["\']?\s*(?:=>|[:=])\s*)("(?:[^"\\\\]|\\\\.)*"|\'[^\']*\'|[^\s,;&}\]]+)/i' => '$1' . self::MASK,
 		// Well known key formats.
 		'/\b(?:sk|pk|rk)[-_][A-Za-z0-9_-]{8,}|\bAIza[0-9A-Za-z_-]{20,}|\bgh[pousr]_[A-Za-z0-9]{16,}|\bgithub_pat_[A-Za-z0-9_]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAKIA[0-9A-Z]{16}/' => self::MASK,
