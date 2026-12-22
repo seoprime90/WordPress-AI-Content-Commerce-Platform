@@ -95,7 +95,7 @@ Owner: Claude Code · Depends on: AIW-301 · Risk: Low · Effort: M · Status: I
 - **Test:** Sanitizer and default tests.
 - **Review point before building (R23):** confirm or replace the provisional `Settings\Schema`,
   `Settings\SettingField` and `SettingType`, and get Product Owner approval before they are binding.
-  Proposed in [ADR-023](../ADRs/ADR-023-settings-contract.md).
+  Decided and approved in [ADR-023](../ADRs/ADR-023-settings-contract.md).
 
 ## Stage 4. Database and migrations
 
