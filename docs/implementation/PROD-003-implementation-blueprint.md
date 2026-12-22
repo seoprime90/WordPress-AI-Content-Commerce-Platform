@@ -131,7 +131,13 @@ interface Permissions {
 **D** none. **F** Unknown user or capability means no. **S** Services never read the current user; the
 caller passes the id (REST passes `get_current_user_id()`). Object writes also check the WordPress
 capability. Grants happen on activation and when a module is first enabled, and are not re-added after
-an owner removes them. **T** Role matrix for every capability; user 0; deleted user. **A** Each route
+an owner removes them. Each role and capability
+pair is recorded as pending, added to the role, then marked granted once the saved role holds it; a later
+check on normal requests only finishes pending pairs and grants unrecorded ones (updates, other sites of a
+network, new modules, roles added later). Object checks accept only `edit_post`, `publish_post` and
+`edit_product` on an existing object (`publish_post` also needs `edit_post`); a plugin capability is never combined with an object id. The two options cannot be written atomically: if a
+run stops after saving the role and the capability is removed before the plugin loads again, it is granted
+once more. Multisite: super admins pass every known capability, and uninstall cleans only the current site. **T** Role matrix for every capability; user 0; deleted user. **A** Each route
 and job refuses a user without the capability.
 
 ### 2.5 Settings

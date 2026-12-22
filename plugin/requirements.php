@@ -109,6 +109,9 @@ function aiw_platform_activate() {
 	$unmet = aiw_platform_site_unmet_requirements();
 
 	if ( ! $unmet ) {
+		if ( class_exists( 'Aiw\\Kernel' ) ) {
+			call_user_func( array( 'Aiw\\Kernel', 'activate' ) );
+		}
 		return;
 	}
 

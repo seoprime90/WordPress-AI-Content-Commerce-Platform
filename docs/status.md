@@ -68,3 +68,5 @@ Project-level risks. Implementation risks are in the
   implemented and in review. 24 tasks not started.
 - 2026-12-22: PR #6 (AIW-202) merged. AIW-203 (redactor and logger, PR #7) implemented and in review.
   24 tasks not started.
+- 2026-12-22: PR #7 (AIW-203) merged. AIW-301 (capabilities and permission service) implemented and in
+  review. 23 tasks not started.
