@@ -63,7 +63,8 @@ switch ( $aiw_step ) {
 
 	case 'check-active':
 		aiw_smoke_check( is_plugin_active( $aiw_plugin ), 'plugin is active' );
-		aiw_smoke_check( class_exists( 'Aiw\\Kernel', false ) && call_user_func( array( 'Aiw\\Kernel', 'is_started' ) ), 'kernel started' );
+		aiw_smoke_check( class_exists( 'Aiw\\Kernel', false ) && call_user_func( array( 'Aiw\\Kernel', 'isStarted' ) ), 'kernel started' );
+		aiw_smoke_check( null !== call_user_func( array( 'Aiw\\Kernel', 'container' ) ), 'container built' );
 		aiw_smoke_check( false === strpos( aiw_smoke_notices( 'smokeadmin' ), 'AI Content and Commerce' ), 'no notice' );
 		break;
 

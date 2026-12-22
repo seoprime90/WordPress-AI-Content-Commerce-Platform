@@ -11,6 +11,12 @@
 	<rule ref="WordPress">
 		<!-- PSR-4 file names. -->
 		<exclude name="WordPress.Files.FileName"/>
+		<!-- Contract names follow the approved design documents, which use camelCase (for example
+		     incursCost). Global functions keep snake_case by convention. -->
+		<exclude name="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid"/>
+		<exclude name="WordPress.NamingConventions.ValidVariableName"/>
+		<!-- Exception messages are not output; the REST layer maps errors to its own messages. -->
+		<exclude name="WordPress.Security.EscapeOutput.ExceptionNotEscaped"/>
 	</rule>
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<!-- Tests and command-line steps use WordPress' own constants, hooks and script variables. -->

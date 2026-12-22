@@ -23,7 +23,7 @@ final class Autoloader {
 	public static function register( string $base_dir ): void {
 		spl_autoload_register(
 			static function ( string $class_name ) use ( $base_dir ): void {
-				$file = self::file_for( $class_name, $base_dir );
+				$file = self::fileFor( $class_name, $base_dir );
 
 				if ( null !== $file && is_readable( $file ) ) {
 					require_once $file;
@@ -39,7 +39,7 @@ final class Autoloader {
 	 * @param string $base_dir   Directory that holds the Aiw namespace, with a trailing slash.
 	 * @return string|null Null when the class is not ours or the name is not a valid class name.
 	 */
-	public static function file_for( string $class_name, string $base_dir ): ?string {
+	public static function fileFor( string $class_name, string $base_dir ): ?string {
 		if ( 1 !== preg_match( '/^Aiw(\\\\[A-Za-z_][A-Za-z0-9_]*)+$/', $class_name ) ) {
 			return null;
 		}
