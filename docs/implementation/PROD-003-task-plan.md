@@ -57,7 +57,7 @@ Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: D
   `Database\SchemaBuilder` were not in the blueprint. They are not approved; AIW-302 and AIW-401 review them.
 
 ### AIW-202 Module registry and fixture module
-Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: In review (PR #6)
+Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: Done (PR #6, merged)
 
 - **Work:** Ordering, two-pass start, isolation, enable and disable, test fixture module.
 - **Accept:** Fixture registers and boots; a throwing or cyclic module is disabled with a reason.
