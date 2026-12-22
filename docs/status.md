@@ -55,3 +55,5 @@ Project-level risks. Implementation risks are in the
   startup rules clarified.
 - 2026-12-22: added the overage lock (any over-reservation blocks real-provider requests until resolved)
   and the warning required before content is sent through the AI Client.
+- 2026-12-22: the spending lock now also fails closed for any sent attempt whose billing outcome could
+  not be recorded, with failure-injection tests F1 to F11.

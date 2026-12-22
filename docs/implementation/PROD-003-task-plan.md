@@ -95,7 +95,7 @@ Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status
 ### AIW-403 Ledger tables
 Owner: Claude Code · Depends on: AIW-401 · Risk: High · Effort: S · Status: Not started
 
-- **Work:** ai_requests and ai_counters, including overage fields and the lock row.
+- **Work:** ai_requests and ai_counters, including the unresolved state, blocking fields and the lock row.
 - **Accept:** Unique indexes and InnoDB verified.
 - **Test:** Migration and constraint tests.
 
@@ -155,16 +155,16 @@ Owner: Claude Code · Depends on: AIW-601, AIW-302 · Risk: Medium · Effort: M 
 ### AIW-603 Budget reservation and settlement
 Owner: Claude Code · Depends on: AIW-403, AIW-201 · Risk: Critical · Effort: L · Status: Not started
 
-- **Work:** Transaction, fixed lock order, guarded states, rate limit, idempotency, connection check, required budget for costed adapters, overage settlement, overage lock and audited resolution.
-- **Accept:** Never admits above budget; costed requests are refused with no budget set; actual cost above reservation is recorded in full once and locks all costed requests despite remaining budget, until each flagged attempt is resolved with an audit record.
+- **Work:** Transaction, fixed lock order, guarded states, rate limit, idempotency, connection check, required budget for costed adapters, overage settlement, spending lock and audited resolution.
+- **Accept:** Never admits above budget; costed requests are refused with no budget set; actual cost above reservation is recorded in full once and locks all costed requests despite remaining budget, until each blocking attempt is resolved with a note and audit record (F6 to F8).
 - **Test:** Parallel processes, rollback, duplicate, missing-budget, overage, lock-before-send, month rollover, raised limit and failed-audit tests.
 
 ### AIW-604 Recovery and reconciliation
 Owner: Claude Code · Depends on: AIW-603, AIW-502 · Risk: Critical · Effort: M · Status: Not started
 
-- **Work:** Expired attempts, late replies, counter reconciliation.
-- **Accept:** Every crash point ends in a correct ledger; a late overage sets the lock; recovery never clears it.
-- **Test:** Crash-point and dropped-connection tests.
+- **Work:** Failed settlement handling, markers, shutdown handler, unresolved state, recovery before admission, late replies, counter reconciliation.
+- **Accept:** Every crash point ends in a correct ledger; no costed request is admitted once a failure is recorded or the deadline has passed; provisional charge applied once; recovery never clears a block (F1 to F5, F9, F11).
+- **Test:** Failure injection F1 to F5, F9 and F11, crash points, dropped connection.
 
 ### AIW-605 Gateway pipeline and error handling
 Owner: Claude Code · Depends on: AIW-602, AIW-603, AIW-301, AIW-501 · Risk: High · Effort: L · Status: Not started
@@ -194,8 +194,8 @@ Owner: Claude Code · Depends on: AIW-605, AIW-701 · Risk: High · Effort: M ·
 ### AIW-801 Milestone REST routes
 Owner: Claude Code · Depends on: AIW-503, AIW-605, AIW-702 · Risk: Medium · Effort: M · Status: Not started
 
-- **Work:** Models, policy, budgets, prices, test request, usage, overage resolution, warning and acknowledgement.
-- **Accept:** Administrator can configure and run a request; others cannot; a real adapter is refused until a budget is set and the warning acknowledged; only aiw_manage_ai can resolve an overage.
+- **Work:** Models, policy, budgets, prices, test request, usage, reconciliation resolution, warning and acknowledgement.
+- **Accept:** Administrator can configure and run a request; others cannot; a real adapter is refused until a budget is set and the warning acknowledged; only aiw_manage_ai can resolve a blocking attempt, with a note.
 - **Test:** REST tests.
 
 ### AIW-802 End-to-end automated scenario
@@ -218,7 +218,7 @@ Owner: Product Owner · Depends on: AIW-802 · Risk: Medium · Effort: S · Stat
 Owner: Claude Code · Depends on: AIW-802 · Risk: Critical · Effort: M · Status: Not started
 
 - **Work:** Sustained parallel and fault runs on both databases.
-- **Accept:** No admission above the budget, overages recorded in full, zero double settlement.
+- **Accept:** No admission above the budget, overages recorded in full, zero double settlement, F1 to F11 pass on both databases, fake provider usable while locked.
 - **Test:** Repeated stress runs.
 
 ### AIW-902 Security gate

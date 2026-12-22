@@ -107,18 +107,20 @@ refreshed on request.
 - While a budget is active, models without a known price are blocked unless explicitly allowed.
 - The limit controls which requests are **admitted**; it is not a guaranteed ceiling on the invoice. A
   request can cost more than was reserved. The whole actual or estimated cost is still recorded.
-- **Overage lock.** Any amount above the reservation flags the attempt `over_reservation` and, in the
-  same settlement transaction, blocks **all further real-provider requests** on the site. Remaining
-  budget, a raised limit or a new month does not clear it. It stays until every flagged attempt has been
-  reconciled or explicitly resolved by an administrator, each through an audited action. Requests already
-  sent are not cancelled.
+- **Fail-closed spending lock.** Two things block **all further real-provider requests** on the site: a
+  cost above the reservation (`over_reservation`), and a sent attempt whose billing outcome could not be
+  recorded (`unresolved`). Remaining budget, a raised limit, a new month or recovery do not clear it.
+  It clears only when an administrator has reconciled or explicitly overridden **every** such attempt,
+  one by one, each with an audit record. Requests already sent are not cancelled. The fake provider
+  keeps working.
 
 ### Budget reservation
 The counter and request tables must use InnoDB. If they cannot, budgeted AI requests are refused.
 
 **Reserve**, in one database transaction on one connection:
 1. Before the transaction, make sure the counter rows exist (insert-if-missing on the unique scope and period).
-2. `START TRANSACTION`. Lock the overage-lock row; if it has open overages, `ROLLBACK` and refuse.
+2. `START TRANSACTION`. Lock the spending-lock row. If any attempt is blocking, or any real `sent` attempt
+   is past its deadline, `ROLLBACK` and refuse. A failed check also refuses.
 3. Update the **site** row, then the **user** row, always in that order. Each update adds the amount only
    if it still fits: `SET reserved = reserved + amount WHERE ... AND spent + reserved + amount <= limit`.
    The row lock makes parallel requests wait, so each sees the others' reservations. The per-minute
@@ -134,20 +136,25 @@ another transaction.
 **Send and settle.**
 - Before the provider call, the state changes from `reserved` to `sent` and is committed. If the
   attempt is no longer `reserved` (it expired and was released), nothing is sent. The same transaction
-  checks the overage lock again; if it is set, the attempt is released and not sent.
+  repeats the spending-lock check; if it blocks, the attempt is released and not sent. Marking `sent` also
+  sets a deadline: the request timeout plus a margin.
 - Settlement is one transaction that changes the attempt from `sent` to `settled` only if it is still
   `sent`. On the same counter rows it removes the reservation from `reserved` and adds the actual or
   estimated cost to `spent`, without a limit check (zero only if the request certainly was not billed).
   It cannot be applied twice.
+- If settlement still fails after retries, the attempt is marked blocking by the smallest possible
+  separate write, and a marker is left outside the database in case that write fails too.
 
 **Recovery** of interrupted work runs on schedule, and again before refusing a request for lack of budget:
 
 | Expired attempt | Meaning | Action |
 |---|---|---|
 | `reserved` | Never sent | Release the reservation |
-| `sent` | Outcome unknown; may be billed | Count the reserved amount as spent and flag it |
+| `sent`, real provider | Outcome never recorded | Move to `unresolved`: charge the reserved amount **provisionally** and block real requests |
+| `sent`, fake provider | Test attempt | Settle at zero |
 
-A late reply to an already recovered attempt is recorded on it and corrects the spent amount once.
+A late reply to an `unresolved` attempt records the reported cost and corrects the spent amount once. It
+does not clear the block; only an administrator does.
 
 This design is not proven until concurrency and interruption tests pass, including a dropped database
 connection (WordPress can reconnect silently, which would end the transaction).
@@ -213,8 +220,10 @@ clear warning, in their language, and acknowledge it:
 - With the primary provider failing as "down", the fallback answers and both attempts are recorded.
 - Twenty parallel requests never reserve more than the budget.
 - A refused content request is not sent to another provider.
-- After any over-reservation, no real-provider request is sent until an administrator has resolved every
-  flagged attempt, even with budget remaining.
+- After any over-reservation or unrecorded billing outcome, no real-provider request is sent until an
+  administrator has resolved every such attempt, even with budget remaining. The fake provider still works.
+- If the database fails during settlement, the first real request after it recovers is refused once the
+  attempt is marked, or at the latest once its deadline has passed.
 - No content is submitted to the AI Client for a user who has not been shown and acknowledged the warning.
 - Removing all providers leaves the site working, with a clear setup message.
 - Screens work in Persian right-to-left.

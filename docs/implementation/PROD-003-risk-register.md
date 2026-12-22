@@ -4,7 +4,7 @@
 | ID | Risk | Level | Response | Tasks |
 |---|---|---|---|---|
 | R1 | Parallel requests overspend a budget or settle twice | Critical | Conditional updates in one transaction, guarded states, unique keys, parallel tests | AIW-603, AIW-901 |
-| R2 | A call is interrupted and money or state is lost | Critical | `sent` marker, expiry, conservative charge, reconciliation | AIW-604 |
+| R2 | A call is interrupted and money or state is lost | Critical | `sent` marker, deadline, provisional charge, spending lock until an administrator resolves it | AIW-604 |
 | R3 | WordPress reconnects mid-transaction and a query runs outside it | High | Connection check, ledger-based reconciliation, fault test | AIW-603, AIW-604 |
 | R4 | A job acts after permission or approval is gone | High | Explicit checks at run time and before each write; no impersonation | AIW-502 |
 | R5 | A key or private text reaches a log, error or response | High | One redactor, canary tests, field-by-field responses | AIW-203, AIW-902 |
@@ -12,7 +12,8 @@
 | R7 | AI Client behaviour differs from the source reading | High | Prove first with a cost-free provider | AIW-701 |
 | R8 | Coarse provider errors cause wrong retries or double billing | High | Conservative "may be billed" rule; no in-request retry | AIW-605, AIW-702 |
 | R18 | A request costs more than reserved, so spending passes the budget | High | Record in full, flag, lock all real-provider requests until an administrator resolves it in an audited action; requests already sent may still add cost; provider-side spending cap for the manual test | AIW-603, AIW-605 |
-| R19 | The overage lock, even for a tiny excess, stops all real AI work until an administrator acts | Medium | Conservative estimate, visible status and event, clear error message | AIW-603, AIW-801 |
+| R19 | The spending lock (a tiny excess or one unrecorded call) stops all real AI work until an administrator acts | Medium | Conservative estimate, visible status and event, clear error message | AIW-603, AIW-801 |
+| R20 | A request is admitted before a stranded attempt can be detected (killed process or double write failure) | Medium | Fallback write, marker file, shutdown handler, short deadline; window stated; serialising real requests would remove it | AIW-604, AIW-901 |
 | R9 | Cost figures differ from invoices (estimates, missing usage, changed prices) | Medium | Label estimates, price snapshots, flag unknown usage | AIW-605 |
 | R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks | AIW-502, AIW-903 |
 | R11 | Activation or upgrade fails half way | High | Lock, verify, additive steps, disable the component | AIW-401 |

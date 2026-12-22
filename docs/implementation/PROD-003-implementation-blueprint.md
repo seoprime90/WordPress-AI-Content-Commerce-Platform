@@ -291,10 +291,10 @@ Money is stored as whole **micro-units** of the budget currency, never as floati
 | 2 Task and policy | Task must exist; policy by task, studio, global | `aiw_no_policy` |
 | 3 Model | Primary then fallbacks; keep those configured and capable | `aiw_no_model` |
 | 3a Warning | If the adapter has a `disclosureId`, the user has acknowledged its current version | `aiw_disclosure_required` with the text; nothing reserved |
-| 4 Reserve | If the adapter incurs cost, require a set monthly site budget; estimate worst cost; per-request maximum; atomic reservation, overage lock checked | `aiw_budget_required`, `aiw_overage_lock`, `aiw_budget` or `aiw_rate`; nothing sent |
-| 5 Execute | Check the overage lock again, mark `sent`, commit, call adapter | Locked: release, `aiw_overage_lock`. Otherwise step 6 |
+| 4 Reserve | If the adapter incurs cost, require a set monthly site budget; estimate worst cost; per-request maximum; atomic reservation, spending lock checked | `aiw_budget_required`, `aiw_spending_lock`, `aiw_budget` or `aiw_rate`; nothing sent |
+| 5 Execute | Check the spending lock again, mark `sent` with its deadline, commit, call adapter | Locked: release, `aiw_spending_lock`. Otherwise step 6 |
 | 6 Classify | `ProviderError` class | Table in [AI Control Center](../studios/ai-control-center.md#errors-retries-and-fallback) |
-| 7 Settle | Guarded `sent` → `settled` | Left for recovery |
+| 7 Settle | Guarded `sent` → `settled` | Retry, then fail closed ([spending lock](#overages-unresolved-attempts-and-the-spending-lock)) |
 | 8 Record | Usage, latency, manifest; event `aiw_ai_request_completed` or `_failed` | Logged; never changes the result |
 | 9 Deliver | Return `AiResult` | |
 
@@ -323,15 +323,15 @@ Money is stored as whole **micro-units** of the budget currency, never as floati
 |---|---|
 | id, request_uuid, attempt_no, idempotency_key | scope_type (site, user, rate, lock) |
 | user_id, module, task, adapter, provider, model | scope_id (0 for site) |
-| state (reserved, sent, settled, released), outcome, error_class, flags | period_key |
+| state (reserved, sent, unresolved, settled, released), outcome, error_class, flags | period_key |
 | reserved_micros, cost_micros, cost_source | spent_micros, reserved_micros |
-| input_tokens, output_tokens, thought_tokens, price_snapshot | request_count, open_overages (lock row) |
+| input_tokens, output_tokens, thought_tokens, price_snapshot | request_count |
 | site_period, user_period, context_manifest, latency_ms | updated_at |
 | created_at, sent_at, settled_at, expires_at (UTC) | |
-| overage_resolved_at, overage_resolved_by, overage_resolution, overage_note | |
+| costed, blocking, block_reason, resolved_at, resolved_by, resolution, resolution_note | |
 
 Indexes: unique `(request_uuid, attempt_no)`; unique `(user_id, idempotency_key, attempt_no)`;
-`(state, expires_at)`; `(user_id, created_at)`; counters unique `(scope_type, scope_id, period_key)`.
+`(state, expires_at)`; `(blocking)`; `(user_id, created_at)`; counters unique `(scope_type, scope_id, period_key)`.
 Period keys follow the site's time zone.
 
 ### Budget currency and missing budget (D3, approved)
@@ -344,30 +344,62 @@ Period keys follow the site's time zone.
 - The fake adapter needs no budget and spends no money. When a budget is set, tests run it through
   the same reservation path.
 
-### Budget overages and the overage lock
+### Overages, unresolved attempts and the spending lock
 A budget limits admission; it is not a guaranteed ceiling on the provider's invoice.
-- Actual cost can exceed the reservation (estimate too low, price changed, late reply). Settlement always
-  adds the **full** actual or estimated cost, with no limit condition. It is never capped or dropped.
-- Any excess over `reserved_micros`, however small, flags the attempt `over_reservation`. A late reply on
-  a recovered attempt is treated the same way. The same transaction raises `open_overages` on the lock row
-  (`scope_type` lock, scope 0, empty period), and `aiw_budget_locked` is raised.
-- While `open_overages` is above zero, **every** request to an adapter that incurs cost is refused with
-  `aiw_overage_lock`: all users, providers, fallbacks, retries and background jobs. It is checked when
-  reserving and again when marking `sent`. Fixed lock order: lock row, site row, user row.
-- Remaining budget, a raised limit, a new month, recovery and reconciliation of counters never clear it.
-- It clears only when **each** flagged attempt is resolved by a user with `aiw_manage_ai`:
-  `POST /ai/overages/{id}/resolve` with `resolution` = `reconciled` (checked against the provider's
-  record) or `override` (accepted without that check) and a required note. The change and its audit
-  record are written together; if the audit write fails, the lock stays. Resolving does not alter
-  recorded cost. The last resolution raises `aiw_budget_unlocked`.
-- Nothing resolves an overage automatically. Flagged, unresolved rows are never purged. Erasure removes
-  the resolver's user id.
-- Requests already sent are not cancelled; they settle normally and may add further flagged attempts.
-- `GET /status` shows the lock, its open attempts and, separately, any budget limit passed
-  (`aiw_budget_exceeded`).
-- Limit: if the database cannot commit a settlement even after retries, the lock cannot be written
-  either. The attempt stays `sent` and recovery charges at least the reserved amount and flags it for
-  review.
+
+**Two blocking conditions** (`costed` = the adapter incurs cost):
+
+| `block_reason` | When | Money |
+|---|---|---|
+| `over_reservation` | Actual or estimated cost exceeds `reserved_micros` by any amount, including on a late reply | Full cost added to `spent`, never capped or dropped |
+| `unrecorded_outcome` | A costed `sent` attempt was never settled: settlement failed, the process died, or its deadline passed | State `unresolved`; reserved amount charged **provisionally** (`cost_source` = `provisional`), which is not evidence of the real cost |
+
+An attempt settled normally as "may be billed" (timeout, 5xx, 429) has a recorded outcome and does **not**
+block.
+
+**Admission.** One row in `ai_counters` (`scope_type` lock, scope 0, empty period) serialises the check;
+the ledger is the source of truth. Inside the reservation transaction and again when marking `sent`, a
+costed request is refused with `aiw_spending_lock` if any of these is true: a row has `blocking = 1`; a
+costed `sent` row is past `expires_at`; an unsettled marker exists (below); or the check itself fails.
+Lock order: lock row, site row, user row. This applies to all users, providers, fallbacks, retries and
+jobs. It does not depend on cron.
+
+**When settlement fails**, in this order:
+1. Retry the settlement transaction.
+2. Set `blocking = 1` on the attempt with a single separate statement.
+3. Write an empty marker file named by the ledger id in `uploads/aiw-platform/unsettled/`. A shutdown
+   handler does the same if the process ends between sending and settling. An existing marker directory
+   that cannot be read blocks.
+4. Return the provider's output to the caller with a warning; log without content.
+
+**Recovery** runs on schedule and before every costed admission. For each overdue, marked or blocking
+`sent` row it charges the provisional amount once, sets `unresolved`, `blocking = 1` and the reason, then
+removes the marker. So once the database is back, the block is established before anything is admitted,
+even though the original write failed. If recovery cannot write, admission is refused.
+
+**Late reply** on an `unresolved` attempt: records the reported cost and corrects `spent` once; the row
+stays blocking. A late reply after resolution that raises the cost above the reservation blocks again.
+
+**Resolution**, one attempt at a time, by a user with `aiw_manage_ai`:
+`POST /ai/reconciliations/{id}/resolve` with a required note and either
+- `resolution` = `reconciled` and `final_cost_micros` from the provider's record (required for
+  `unrecorded_outcome`, optional for `over_reservation`); `spent` is adjusted by the difference once; or
+- `resolution` = `override`: accept the recorded or provisional amount without provider proof.
+
+The state becomes `settled`, `blocking = 0`, and the audit record (old and new cost, reason, resolution,
+note, actor) is written in the same transaction; if it fails, the block stays. The lock is open only when
+**no** row is blocking and none is overdue. Remaining budget, raised limits, new months, counter
+reconciliation and recovery never clear it. Blocking rows are never purged; erasure removes the
+resolver's user id. Events: `aiw_budget_locked`, `aiw_budget_unlocked`; a passed limit raises
+`aiw_budget_exceeded`. `GET /status` lists blocking attempts.
+
+**Fake provider:** bypasses the lock, never creates blocking rows, and its stale attempts settle at zero.
+
+**Limit of the guarantee.** Until a failure is written somewhere or the deadline passes, a stranded attempt
+looks like one still in flight. A request admitted in that window is possible only if the process is
+killed with no handler running, or both the database write and the marker write fail (or web servers do
+not share uploads). The window ends at the deadline. Closing it completely would mean allowing only one
+real request at a time.
 
 The transaction is specified in
 [Budget reservation](../studios/ai-control-center.md#budget-reservation). Two implementation rules:
@@ -375,7 +407,7 @@ The transaction is specified in
   transaction (`class-wpdb.php`). Read `CONNECTION_ID()` after `START TRANSACTION` and compare before
   `COMMIT`; if it changed, treat the reservation as failed.
 - **Reconciliation.** Recovery recomputes each open period's `reserved_micros` from the ledger rows in
-  `reserved` or `sent`, under a row lock, so a stray counter update cannot persist.
+  `reserved` or `sent` (moving an attempt to `unresolved` takes its amount out of `reserved`), under a row lock, so a stray counter update cannot persist.
 
 ### WordPress AI Client adapter
 1. `isConfigured`: at least one registered provider reports configured; cached, never on page render.
@@ -428,7 +460,9 @@ the verification document. A retry after a 429 takes its own reservation, so rep
 
 ### Fake adapter
 Script per test: success with given usage, no usage, each error class, delay, invalid JSON, and a
-**crash point** (stop after reserve, after `sent`, after the provider returns). A second fixture is a
+**crash point** (stop after reserve, after `sent`, after the provider returns). Test-only database fault
+injection can fail the settlement commit, the fallback write and the marker write independently. A costed
+variant of the script runs through the fake AI Client provider, so lock tests spend nothing. A second fixture is a
 fake *AI Client provider* registered with the SDK, so the real adapter is tested without cost.
 
 ## 4. First milestone: core and one AI request
@@ -443,7 +477,7 @@ callbacks; these routes.
 | `GET /ai/models`, `GET`/`PUT /ai/policy`, `PUT /ai/budgets`, `PUT /ai/prices` | `aiw_manage_ai` |
 | `POST /ai/test-requests` | `aiw_manage_ai` and `aiw_use_ai` |
 | `GET /ai/requests` | `aiw_view_usage` |
-| `POST /ai/overages/{id}/resolve` | `aiw_manage_ai` |
+| `POST /ai/reconciliations/{id}/resolve` | `aiw_manage_ai` |
 | `GET /ai/disclosure`, `POST /ai/disclosure/acknowledge` | `aiw_use_ai` |
 | `GET /jobs/{uuid}` | owner of the job or `aiw_manage` |
 
@@ -471,8 +505,24 @@ records; safe errors; and a manual request through a real provider when one is c
 | Permissions | Role matrix for every route and job; capability removed between dispatch and run |
 | Secrets | Canary keys in environment, constants, options, provider errors and URLs; scan database, logs and responses |
 | REST | Schema, errors, pagination, nonce and application password |
+| Spending lock | See [failure-injection tests](#failure-injection-tests-for-the-spending-lock) |
 | Persian and RTL | Catalogue completeness, mirrored layout check on any screen, Persian round trips |
 | Static checks | PHPStan with WordPress stubs; WordPress Coding Standards |
+
+### Failure-injection tests for the spending lock
+| # | Injected failure | Must be true |
+|---|---|---|
+| F1 | Database unavailable during settlement | Output returned with warning; marker written; no new real request admitted (the check fails) |
+| F2 | Database restored after F1, cron not run | The first costed request is refused; attempt is `unresolved`, reserved amount charged once as provisional |
+| F3 | Settlement transaction fails, database otherwise up | Attempt is blocking at once; the next costed request is refused although budget remains |
+| F4 | Process killed after `sent`, no handler | After the deadline the first costed request is refused; before it, documented window |
+| F5 | Settlement, fallback write and marker write all fail | Refused from the deadline on |
+| F6 | New requests before reconciliation: other user, fallback, retry, queued job, reserved-not-sent, raised budget, new month | All refused; nothing sent |
+| F7 | Two blocking attempts, resolve one | Still locked; resolving the last unlocks |
+| F8 | Resolution without note or capability, or with a failing audit write | Rejected; still locked |
+| F9 | Late reply before and after resolution | Cost corrected once; block kept or restored |
+| F10 | Fake provider while locked | Works, spends nothing |
+| F11 | Recovery run twice or concurrently | Charged once |
 
 **Matrix:** PHP 8.2, 8.3, 8.4, 8.5; WordPress 7.0 and latest; MySQL 8.4 and MariaDB 10.11 and 11.4;
 with and without WooCommerce (including its Action Scheduler copy). Containers in CI are fine; the
