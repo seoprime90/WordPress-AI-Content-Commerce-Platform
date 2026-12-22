@@ -4,6 +4,9 @@
 implementation of Milestone 1 (D1). Work follows the [task plan](implementation/PROD-003-task-plan.md).
 ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
+**Progress (30 tasks):** 7 done (AIW-101, 102, 103, 201, 202, 203 and 301), 1 ready for merge and not yet
+merged (AIW-302, PR #9), 22 not started.
+
 ## Roadmap
 1. Foundation (done)
 2. Core, AI and Skills design (done, merged)
@@ -70,5 +73,5 @@ Project-level risks. Implementation risks are in the
   24 tasks not started.
 - 2026-12-22: PR #7 (AIW-203) merged. AIW-301 (capabilities and permission service) implemented and in
   review. 23 tasks not started.
-- 2026-12-22: PR #8 (AIW-301) merged. AIW-302 (settings service) implemented and in review; ADR-023
-  approved. 22 tasks not started.
+- 2026-12-22: PR #8 (AIW-301) merged. AIW-302 (settings service, PR #9) implemented and ready for
+  merge; ADR-023 approved. 22 tasks not started.
