@@ -107,20 +107,23 @@ refreshed on request.
 - While a budget is active, models without a known price are blocked unless explicitly allowed.
 - The limit controls which requests are **admitted**; it is not a guaranteed ceiling on the invoice. A
   request can cost more than was reserved. The whole actual or estimated cost is still recorded.
+- **One real request at a time (V1).** At most one cost-incurring request is in flight on the whole site,
+  held by a lock stored in the database. It is released only when the attempt is settled or moved to
+  unresolved, never just because time passed. Further requests are refused or deferred. This limits
+  throughput and bulk work. The fake provider is not affected.
 - **Fail-closed spending lock.** Two things block **all further real-provider requests** on the site: a
   cost above the reservation (`over_reservation`), and a sent attempt whose billing outcome could not be
   recorded (`unresolved`). Remaining budget, a raised limit, a new month or recovery do not clear it.
   It clears only when an administrator has reconciled or explicitly overridden **every** such attempt,
-  one by one, each with an audit record. Requests already sent are not cancelled. The fake provider
-  keeps working.
+  one by one, each with an audit record. Actual provider charges can exceed estimates and reservations.
 
 ### Budget reservation
 The counter and request tables must use InnoDB. If they cannot, budgeted AI requests are refused.
 
 **Reserve**, in one database transaction on one connection:
 1. Before the transaction, make sure the counter rows exist (insert-if-missing on the unique scope and period).
-2. `START TRANSACTION`. Lock the spending-lock row. If any attempt is blocking, or any real `sent` attempt
-   is past its deadline, `ROLLBACK` and refuse. A failed check also refuses.
+2. `START TRANSACTION`. Lock the execution-lock row. For a real provider, if the lock is held or any
+   attempt is blocking, `ROLLBACK` and refuse. A failed check also refuses.
 3. Update the **site** row, then the **user** row, always in that order. Each update adds the amount only
    if it still fits: `SET reserved = reserved + amount WHERE ... AND spent + reserved + amount <= limit`.
    The row lock makes parallel requests wait, so each sees the others' reservations. The per-minute
@@ -135,22 +138,22 @@ another transaction.
 
 **Send and settle.**
 - Before the provider call, the state changes from `reserved` to `sent` and is committed. If the
-  attempt is no longer `reserved` (it expired and was released), nothing is sent. The same transaction
-  repeats the spending-lock check; if it blocks, the attempt is released and not sent. Marking `sent` also
-  sets a deadline: the request timeout plus a margin.
+  attempt is no longer `reserved` (it expired and was released), nothing is sent. For a real provider the same
+  transaction repeats the checks and takes the execution lock, and sets a deadline (the request timeout
+  plus a margin). The lock is read back before the call; if it cannot be verified, nothing is sent.
 - Settlement is one transaction that changes the attempt from `sent` to `settled` only if it is still
   `sent`. On the same counter rows it removes the reservation from `reserved` and adds the actual or
   estimated cost to `spent`, without a limit check (zero only if the request certainly was not billed).
   It cannot be applied twice.
-- If settlement still fails after retries, the attempt is marked blocking by the smallest possible
-  separate write, and a marker is left outside the database in case that write fails too.
+- Settlement frees the execution lock in the same transaction. If it still fails after retries, one small
+  write tries to block the attempt; if that fails too, the lock simply stays held.
 
-**Recovery** of interrupted work runs on schedule, and again before refusing a request for lack of budget:
+**Recovery** of interrupted work runs on schedule, before every real-provider request, and before refusing a request for lack of budget:
 
 | Expired attempt | Meaning | Action |
 |---|---|---|
 | `reserved` | Never sent | Release the reservation |
-| `sent`, real provider | Outcome never recorded | Move to `unresolved`: charge the reserved amount **provisionally** and block real requests |
+| `sent`, real provider | Outcome never recorded | In one transaction: move to `unresolved`, charge the reserved amount **provisionally**, block real requests and free the execution lock |
 | `sent`, fake provider | Test attempt | Settle at zero |
 
 A late reply to an `unresolved` attempt records the reported cost and corrects the spent amount once. It
@@ -180,6 +183,8 @@ failure that cannot be clearly classified is treated the same way. A rate-limit 
 treated as possibly billed, unless documented evidence for that provider shows otherwise. Through the AI
 Client, a rate limit and a used-up quota cannot be told apart and are handled as rate limited.
 Interactive requests never wait long; background jobs reschedule instead of sleeping.
+Recorded may-have-been-billed errors do not block by themselves, and an ambiguous error is never treated
+as free.
 A repeatedly failing provider is skipped for a few minutes.
 
 ## Logging and secrets
@@ -222,8 +227,8 @@ clear warning, in their language, and acknowledge it:
 - A refused content request is not sent to another provider.
 - After any over-reservation or unrecorded billing outcome, no real-provider request is sent until an
   administrator has resolved every such attempt, even with budget remaining. The fake provider still works.
-- If the database fails during settlement, the first real request after it recovers is refused once the
-  attempt is marked, or at the latest once its deadline has passed.
+- Never more than one real request is in flight. A killed process or a failed write never lets another
+  start before the attempt is settled or resolved. No file is used for this.
 - No content is submitted to the AI Client for a user who has not been shown and acknowledged the warning.
 - Removing all providers leaves the site working, with a clear setup message.
 - Screens work in Persian right-to-left.

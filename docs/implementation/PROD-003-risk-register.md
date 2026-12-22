@@ -12,8 +12,9 @@
 | R7 | AI Client behaviour differs from the source reading | High | Prove first with a cost-free provider | AIW-701 |
 | R8 | Coarse provider errors cause wrong retries or double billing | High | Conservative "may be billed" rule; no in-request retry | AIW-605, AIW-702 |
 | R18 | A request costs more than reserved, so spending passes the budget | High | Record in full, flag, lock all real-provider requests until an administrator resolves it in an audited action; requests already sent may still add cost; provider-side spending cap for the manual test | AIW-603, AIW-605 |
-| R19 | The spending lock (a tiny excess or one unrecorded call) stops all real AI work until an administrator acts | Medium | Conservative estimate, visible status and event, clear error message | AIW-603, AIW-801 |
-| R20 | A request is admitted before a stranded attempt can be detected (killed process or double write failure) | Medium | Fallback write, marker file, shutdown handler, short deadline; window stated; serialising real requests would remove it | AIW-604, AIW-901 |
+| R19 | A block (a tiny excess or one unrecorded call) stops all real AI work until an administrator acts | Medium | Conservative estimate, visible status and event, clear error message | AIW-603, AIW-801 |
+| R20 | One request at a time limits throughput, delays bulk work and lets one slow call hold up everyone | High | Accepted for V1 (D10): deferral without losing attempts, clear busy message; revisit before bulk and Media features | AIW-603, AIW-502 |
+| R21 | The database loses a committed lock (crash with relaxed durability, restore from backup) or a provider plugin retries internally | Medium | Warn on the durability setting, check provider usage after a restore, verify provider behaviour | AIW-701, AIW-801 |
 | R9 | Cost figures differ from invoices (estimates, missing usage, changed prices) | Medium | Label estimates, price snapshots, flag unknown usage | AIW-605 |
 | R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks | AIW-502, AIW-903 |
 | R11 | Activation or upgrade fails half way | High | Lock, verify, additive steps, disable the component | AIW-401 |
@@ -37,6 +38,8 @@
 | D7 | Credentialed services and short video in V1. Needed before the Media and Keyword stages | Pending |
 | D8 | [Verification changes](PROD-003-technical-verification.md#differences-from-the-prod-002-text-and-their-resolution) V1, V3, V4; V2 with 429 treated as possibly billed | **Approved with correction**, 22 December 2026 |
 | D9 | Legal view on keeping anonymised audit and cost records. Needed before any release | Pending |
+| D10 | V1 allows one in-flight cost-incurring request per site, fail-closed | **Approved**, 22 December 2026 |
+| D11 | Recorded may-have-been-billed errors (429 by default, timeouts, unclear network, 5xx) do not by themselves block | **Approved**, 22 December 2026 |
 
 ADR-016 and the provider API part of ADR-019 stay Proposed and are not part of this milestone.
 

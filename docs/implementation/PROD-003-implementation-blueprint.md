@@ -155,7 +155,7 @@ interface JobQueue {
     public function cancel(string $uuid): void;
     public function find(string $uuid): ?JobStatus;
 }
-interface JobHandler { public function handle(JobContext $job): JobOutcome; } // done | continue(cursor) | retry(delay) | fail
+interface JobHandler { public function handle(JobContext $job): JobOutcome; } // done | continue(cursor) | retry(delay) | defer(delay) | fail
 ```
 **D** database, logger, permissions; Action Scheduler. **Flow:** write the `jobs` row, then schedule
 with the uuid as the only argument, following
@@ -169,7 +169,7 @@ start, the WP-Cron driver schedules the same uuid.
 **A** Each job runs to one final status; a duplicate trigger has no effect.
 Job statuses are exactly `queued`, `running`, `succeeded`, `failed`, `cancelled` (**Approved**, D2; see
 [ADR-011](../ADRs/ADR-011-workflow-state-and-execution.md)). Handler outcomes map to them: `done` to
-`succeeded`, `continue` and `retry` to `queued`, `fail` to `failed`. Approval states for Studio changes
+`succeeded`, `continue`, `retry` and `defer` to `queued`, `fail` to `failed`. Approval states for Studio changes
 are not part of this milestone.
 
 ### 2.7 Audit and logging
@@ -291,8 +291,8 @@ Money is stored as whole **micro-units** of the budget currency, never as floati
 | 2 Task and policy | Task must exist; policy by task, studio, global | `aiw_no_policy` |
 | 3 Model | Primary then fallbacks; keep those configured and capable | `aiw_no_model` |
 | 3a Warning | If the adapter has a `disclosureId`, the user has acknowledged its current version | `aiw_disclosure_required` with the text; nothing reserved |
-| 4 Reserve | If the adapter incurs cost, require a set monthly site budget; estimate worst cost; per-request maximum; atomic reservation, spending lock checked | `aiw_budget_required`, `aiw_spending_lock`, `aiw_budget` or `aiw_rate`; nothing sent |
-| 5 Execute | Check the spending lock again, mark `sent` with its deadline, commit, call adapter | Locked: release, `aiw_spending_lock`. Otherwise step 6 |
+| 4 Reserve | If the adapter incurs cost, refuse early when the execution lock is held; require a set monthly site budget; estimate worst cost; per-request maximum; atomic reservation, spending lock checked | `aiw_busy`, `aiw_budget_required`, `aiw_spending_lock`, `aiw_budget` or `aiw_rate`; nothing sent |
+| 5 Execute | Costed: acquire the [execution lock](#one-real-request-at-a-time), mark `sent` with its deadline, commit, verify, call adapter | Not acquired or not verified: release the reservation, `aiw_busy` or `aiw_spending_lock`; nothing sent. Otherwise step 6 |
 | 6 Classify | `ProviderError` class | Table in [AI Control Center](../studios/ai-control-center.md#errors-retries-and-fallback) |
 | 7 Settle | Guarded `sent` → `settled` | Retry, then fail closed ([spending lock](#overages-unresolved-attempts-and-the-spending-lock)) |
 | 8 Record | Usage, latency, manifest; event `aiw_ai_request_completed` or `_failed` | Logged; never changes the result |
@@ -325,7 +325,7 @@ Money is stored as whole **micro-units** of the budget currency, never as floati
 | user_id, module, task, adapter, provider, model | scope_id (0 for site) |
 | state (reserved, sent, unresolved, settled, released), outcome, error_class, flags | period_key |
 | reserved_micros, cost_micros, cost_source | spent_micros, reserved_micros |
-| input_tokens, output_tokens, thought_tokens, price_snapshot | request_count |
+| input_tokens, output_tokens, thought_tokens, price_snapshot | request_count, holder_attempt_id, holder_token, held_since (lock row) |
 | site_period, user_period, context_manifest, latency_ms | updated_at |
 | created_at, sent_at, settled_at, expires_at (UTC) | |
 | costed, blocking, block_reason, resolved_at, resolved_by, resolution, resolution_note | |
@@ -344,38 +344,71 @@ Period keys follow the site's time zone.
 - The fake adapter needs no budget and spends no money. When a budget is set, tests run it through
   the same reservation path.
 
-### Overages, unresolved attempts and the spending lock
-A budget limits admission; it is not a guaranteed ceiling on the provider's invoice.
+### One real request at a time
+**Product Owner decision (D10).** For V1, at most **one** cost-incurring request is in flight on the whole
+site. It applies to every user, module, provider, fallback, retry and job. The fake adapter never takes
+the lock.
 
-**Two blocking conditions** (`costed` = the adapter incurs cost):
+**Mechanism.** One row in `ai_counters` (`scope_type` lock, scope 0, empty period) is the execution lock.
+It is data in InnoDB, so it survives a killed process or a lost connection. No `GET_LOCK` (released when
+a connection dies), no file, transient or object cache. It needs only a conditional `UPDATE` and row
+locks, available on every supported MySQL and MariaDB.
+
+- **Created** by the migration only. A missing or unreadable row refuses all costed requests. A repair
+  recreates it only while no costed attempt is `sent`.
+- **Acquire**, in the transaction that marks the attempt `sent`: lock the row, confirm nothing is
+  blocking, then `SET holder_attempt_id, holder_token, held_since WHERE holder_attempt_id = 0` (exactly one
+  row must change), and set the attempt `sent` with its deadline (request timeout plus 60 s).
+- **Verify** after `COMMIT`: read the row again. Call the provider only if the token is ours, the
+  connection did not change and the send-by time (10 s after acquisition) has not passed. Otherwise do
+  not call; an owner that knows it never sent releases the attempt at zero cost.
+- **Ownership:** the attempt id plus a random token held only by the sending process.
+- **Release** only in the same transaction that either settles the attempt or moves it to `unresolved`
+  (or blocks it). There is no expiry, no timeout release and no "steal".
+- **Busy:** the request is refused with `aiw_busy` (HTTP 503 with `Retry-After`), its reservation is
+  released and nothing is sent. No process sleeps or waits holding a request open.
+- **Potentially paid checks:** a provider availability check that may cost money runs only while holding
+  the lock. A provider is assumed to have one until shown otherwise (AIW-701, AIW-803).
+
+**Stale lock and crash recovery.** A lock is stale when its attempt is past the deadline and still `sent`.
+Recovery (scheduled, and before every costed admission) then, **in one transaction**, moves the attempt to
+`unresolved`, charges the reserved amount provisionally, sets `blocking = 1` and clears the holder. The
+site stays closed because of the blocking row, until an administrator resolves it. If that transaction
+fails, the lock is still held. A holder pointing to a missing or already finished attempt also refuses;
+it is turned into a blocking item and resolved the same way, with a note.
+
+**Throughput trade-off.** Real requests run one after another, so the site's ceiling is about
+3600 ÷ average seconds per request, per hour. At 20 s that is under 180 an hour, and 500 bulk items take
+close to three hours or more. Order is not guaranteed, interactive users can be told to try again, one
+slow call delays everyone, and one stranded call stops all real AI work until an administrator acts.
+Long media generation would block text work; this must be revisited before the Media and bulk features.
+
+**Queueing.** A job that gets `aiw_busy` returns `defer`: back to `queued` with a random delay of 5 to 60
+seconds, without using up an attempt. A job still waiting after 24 hours (configurable) fails with that
+reason. A job refused by the spending lock fails, since it needs an administrator. WP-Cron granularity can
+lower job throughput further.
+
+### Overages, unresolved attempts and the spending lock
+A budget limits admission. **Actual provider charges can exceed our estimates and reservations**, and the
+invoice is the provider's.
 
 | `block_reason` | When | Money |
 |---|---|---|
 | `over_reservation` | Actual or estimated cost exceeds `reserved_micros` by any amount, including on a late reply | Full cost added to `spent`, never capped or dropped |
 | `unrecorded_outcome` | A costed `sent` attempt was never settled: settlement failed, the process died, or its deadline passed | State `unresolved`; reserved amount charged **provisionally** (`cost_source` = `provisional`), which is not evidence of the real cost |
 
-An attempt settled normally as "may be billed" (timeout, 5xx, 429) has a recorded outcome and does **not**
-block.
+**Recorded "may have been billed" outcomes** (429 by default, timeouts, unclear network failures, server
+errors) settle at the reserved amount, are never treated as free, and release the execution lock. They do
+**not** block by themselves. A retry or fallback makes its own reservation and takes the lock again. The
+provider may still be working on a request we have stopped waiting for.
 
-**Admission.** One row in `ai_counters` (`scope_type` lock, scope 0, empty period) serialises the check;
-the ledger is the source of truth. Inside the reservation transaction and again when marking `sent`, a
-costed request is refused with `aiw_spending_lock` if any of these is true: a row has `blocking = 1`; a
-costed `sent` row is past `expires_at`; an unsettled marker exists (below); or the check itself fails.
-Lock order: lock row, site row, user row. This applies to all users, providers, fallbacks, retries and
-jobs. It does not depend on cron.
+**Admission.** Recovery runs first. A costed request is then refused with `aiw_spending_lock` if any row
+has `blocking = 1` or a check fails, and with `aiw_busy` if the execution lock is held. Both are checked
+when reserving and again when acquiring. Lock order: lock row, site row, user row.
 
-**When settlement fails**, in this order:
-1. Retry the settlement transaction.
-2. Set `blocking = 1` on the attempt with a single separate statement.
-3. Write an empty marker file named by the ledger id in `uploads/aiw-platform/unsettled/`. A shutdown
-   handler does the same if the process ends between sending and settling. An existing marker directory
-   that cannot be read blocks.
-4. Return the provider's output to the caller with a warning; log without content.
-
-**Recovery** runs on schedule and before every costed admission. For each overdue, marked or blocking
-`sent` row it charges the provisional amount once, sets `unresolved`, `blocking = 1` and the reason, then
-removes the marker. So once the database is back, the block is established before anything is admitted,
-even though the original write failed. If recovery cannot write, admission is refused.
+**When settlement fails:** retry the transaction; then try one small statement setting `blocking = 1`. If
+both fail, nothing else needs to be written: the execution lock was committed before the call and stays
+held, so no other real request can start. Return the output to the caller with a warning.
 
 **Late reply** on an `unresolved` attempt: records the reported cost and corrects `spent` once; the row
 stays blocking. A late reply after resolution that raises the cost above the reservation blocks again.
@@ -386,20 +419,23 @@ stays blocking. A late reply after resolution that raises the cost above the res
   `unrecorded_outcome`, optional for `over_reservation`); `spent` is adjusted by the difference once; or
 - `resolution` = `override`: accept the recorded or provisional amount without provider proof.
 
-The state becomes `settled`, `blocking = 0`, and the audit record (old and new cost, reason, resolution,
-note, actor) is written in the same transaction; if it fails, the block stays. The lock is open only when
-**no** row is blocking and none is overdue. Remaining budget, raised limits, new months, counter
-reconciliation and recovery never clear it. Blocking rows are never purged; erasure removes the
-resolver's user id. Events: `aiw_budget_locked`, `aiw_budget_unlocked`; a passed limit raises
-`aiw_budget_exceeded`. `GET /status` lists blocking attempts.
+An `unrecorded_outcome` cannot be resolved until five minutes after its deadline, so a slow process is not
+still calling. The state becomes `settled`, `blocking = 0`, and the audit record (old and new cost, reason,
+resolution, note, actor) is written in the same transaction; if it fails, the block stays. Real requests
+resume only when **no** row is blocking and the execution lock is free. Remaining budget, raised limits,
+new months, counter reconciliation and recovery never clear a block. Blocking rows are never purged;
+erasure removes the resolver's user id. Events: `aiw_budget_locked`, `aiw_budget_unlocked`; a passed limit
+raises `aiw_budget_exceeded`. `GET /status` shows the lock holder, its age and all blocking attempts.
 
-**Fake provider:** bypasses the lock, never creates blocking rows, and its stale attempts settle at zero.
+**No marker file.** An earlier draft wrote a file in `uploads` when the database write failed. The held
+lock makes it unnecessary, so it was removed: nothing is stored in the web root, and file permissions,
+symlinks, `.htaccess` and shared storage do not affect this guarantee.
 
-**Limit of the guarantee.** Until a failure is written somewhere or the deadline passes, a stranded attempt
-looks like one still in flight. A request admitted in that window is possible only if the process is
-killed with no handler running, or both the database write and the marker write fail (or web servers do
-not share uploads). The window ends at the deadline. Closing it completely would mean allowing only one
-real request at a time.
+**What the guarantee covers.** It covers requests this plugin sends, on one primary database. It does not
+cover other plugins using the same keys, or retries inside a provider plugin (to be checked, AIW-701). It
+relies on the database keeping committed data: a database crash with relaxed durability settings
+(`innodb_flush_log_at_trx_commit` not 1) or a restore from backup can lose the record of a call. The status
+route warns about the setting; after a restore an administrator should check the provider's usage.
 
 The transaction is specified in
 [Budget reservation](../studios/ai-control-center.md#budget-reservation). Two implementation rules:
@@ -461,7 +497,7 @@ the verification document. A retry after a 429 takes its own reservation, so rep
 ### Fake adapter
 Script per test: success with given usage, no usage, each error class, delay, invalid JSON, and a
 **crash point** (stop after reserve, after `sent`, after the provider returns). Test-only database fault
-injection can fail the settlement commit, the fallback write and the marker write independently. A costed
+injection can fail the lock acquisition, settlement commit, block write and recovery independently. A costed
 variant of the script runs through the fake AI Client provider, so lock tests spend nothing. A second fixture is a
 fake *AI Client provider* registered with the SDK, so the real adapter is tested without cost.
 
@@ -505,24 +541,31 @@ records; safe errors; and a manual request through a real provider when one is c
 | Permissions | Role matrix for every route and job; capability removed between dispatch and run |
 | Secrets | Canary keys in environment, constants, options, provider errors and URLs; scan database, logs and responses |
 | REST | Schema, errors, pagination, nonce and application password |
-| Spending lock | See [failure-injection tests](#failure-injection-tests-for-the-spending-lock) |
+| Spending lock | See [failure-injection tests](#failure-injection-tests-for-the-execution-and-spending-locks) |
 | Persian and RTL | Catalogue completeness, mirrored layout check on any screen, Persian round trips |
 | Static checks | PHPStan with WordPress stubs; WordPress Coding Standards |
 
-### Failure-injection tests for the spending lock
-| # | Injected failure | Must be true |
+### Failure-injection tests for the execution and spending locks
+| # | Scenario | Must be true |
 |---|---|---|
-| F1 | Database unavailable during settlement | Output returned with warning; marker written; no new real request admitted (the check fails) |
-| F2 | Database restored after F1, cron not run | The first costed request is refused; attempt is `unresolved`, reserved amount charged once as provisional |
-| F3 | Settlement transaction fails, database otherwise up | Attempt is blocking at once; the next costed request is refused although budget remains |
-| F4 | Process killed after `sent`, no handler | After the deadline the first costed request is refused; before it, documented window |
-| F5 | Settlement, fallback write and marker write all fail | Refused from the deadline on |
-| F6 | New requests before reconciliation: other user, fallback, retry, queued job, reserved-not-sent, raised budget, new month | All refused; nothing sent |
-| F7 | Two blocking attempts, resolve one | Still locked; resolving the last unlocks |
-| F8 | Resolution without note or capability, or with a failing audit write | Rejected; still locked |
-| F9 | Late reply before and after resolution | Cost corrected once; block kept or restored |
-| F10 | Fake provider while locked | Works, spends nothing |
-| F11 | Recovery run twice or concurrently | Charged once |
+| F1 | 20 processes send costed requests at once | Never more than one `sent`; the others get `aiw_busy` with nothing sent or left reserved |
+| F2 | Release or settle with another attempt's id or token | Lock and attempt unchanged |
+| F3 | Lock row missing, unreadable, or verification read fails | No provider call |
+| F4 | Process killed after acquisition, before and after the call | Lock stays; no second call before, at or after the deadline |
+| F5 | F4, then recovery | Attempt `unresolved`, provisional charge once, lock freed only together with the block; still refused |
+| F6 | Database unavailable during settlement, then restored | Lock still held or block set; no call admitted until resolution |
+| F7 | Settlement and block write fail, database otherwise up | Lock stays held; every costed request refused |
+| F8 | Recovery transaction fails part way, runs twice or concurrently | Lock held or block set, never neither; charged once |
+| F9 | Uploads directory missing or read-only | No effect on either lock; no file written |
+| F10 | Other user, fallback, retry, job, raised budget or new month while locked | All refused or deferred; nothing sent |
+| F11 | Recorded 429, timeout and 5xx | Settled as may be billed, lock released, no block; next attempt reserves and acquires again |
+| F12 | Fake requests while the lock is held or blocked | Work in parallel, never touch the lock, spend nothing |
+| F13 | Two blocking attempts, resolve one | Still refused; resolving the last reopens |
+| F14 | Resolution without note or capability, too early, or with a failing audit write | Rejected; still blocked |
+| F15 | Late reply before and after resolution | Cost corrected once; block kept or restored |
+| F16 | Busy job deferred repeatedly | Attempts not consumed; fails after the maximum wait |
+| F17 | Paid availability check while a request is in flight | Not run |
+| F18 | Connection replaced during acquisition | No provider call; lock free or held, never a call without it |
 
 **Matrix:** PHP 8.2, 8.3, 8.4, 8.5; WordPress 7.0 and latest; MySQL 8.4 and MariaDB 10.11 and 11.4;
 with and without WooCommerce (including its Action Scheduler copy). Containers in CI are fine; the

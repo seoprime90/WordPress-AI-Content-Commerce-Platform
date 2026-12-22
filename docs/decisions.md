@@ -39,5 +39,7 @@ the [risk register](implementation/PROD-003-risk-register.md#product-owner-decis
 | D2 | Job statuses are exactly `queued`, `running`, `succeeded`, `failed`, `cancelled` |
 | D3 | V1 budgets are in US dollars. Real provider requests are blocked until a monthly site budget is explicitly set. The fake provider stays available without spending |
 | D8 | Accept verification changes V1, V3 and V4, and V2 with a correction: an HTTP 429 may have been billed unless documented evidence for that provider shows otherwise |
+| D10 | V1 allows one in-flight cost-incurring real request per site; no other may start until it is settled or resolved |
+| D11 | Recorded may-have-been-billed errors do not by themselves block further requests |
 
 Authorization to implement (D1) is **not** given.

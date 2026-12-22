@@ -57,3 +57,5 @@ Project-level risks. Implementation risks are in the
   and the warning required before content is sent through the AI Client.
 - 2026-12-22: the spending lock now also fails closed for any sent attempt whose billing outcome could
   not be recorded, with failure-injection tests F1 to F11.
+- 2026-12-22: D10 and D11 approved: one real AI request at a time, held by a database lock (the marker
+  file was removed); recorded may-have-been-billed errors do not block. Tests F1 to F18.
