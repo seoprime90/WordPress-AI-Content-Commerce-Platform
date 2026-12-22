@@ -43,13 +43,12 @@ final class ServiceContainer implements Container {
 	private array $building = array();
 
 	/**
-	 * Binds a service. Core ids are refused.
+	 * Binds a service. Core ids and ids already bound are refused.
 	 *
 	 * @param string  $id      Service id.
 	 * @param Closure $factory Factory.
 	 * @return void
-	 * @throws ReservedService     When the id belongs to core.
-	 * @throws ServiceAlreadyBound When the id is taken.
+	 * @throws ReservedService When the id belongs to core.
 	 */
 	public function bind( string $id, Closure $factory ): void {
 		// Core contract names are reserved, in any letter case.
