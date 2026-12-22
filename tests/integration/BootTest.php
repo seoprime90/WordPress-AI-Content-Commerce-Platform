@@ -16,6 +16,14 @@ use WP_UnitTestCase;
 final class BootTest extends WP_UnitTestCase {
 
 	/**
+	 * Uninstalling changes roles in memory too; reload them once the database is rolled back.
+	 */
+	public function tear_down(): void {
+		parent::tear_down();
+		wp_roles()->for_site();
+	}
+
+	/**
 	 * The kernel started and no requirement is unmet.
 	 */
 	public function test_kernel_starts(): void {

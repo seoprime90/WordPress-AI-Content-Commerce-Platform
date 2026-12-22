@@ -134,7 +134,7 @@ capability. Grants happen on activation and when a module is first enabled, and 
 an owner removes them. Each granted role and capability
 pair is recorded; a later check on normal requests grants only unrecorded pairs (updates, other sites of a
 network, new modules, roles added later). Object checks accept only `edit_post`, `publish_post` and
-`edit_product` on an existing object; a plugin capability is never combined with an object id. **T** Role matrix for every capability; user 0; deleted user. **A** Each route
+`edit_product` on an existing object (`publish_post` also needs `edit_post`); a plugin capability is never combined with an object id. **T** Role matrix for every capability; user 0; deleted user. **A** Each route
 and job refuses a user without the capability.
 
 ### 2.5 Settings

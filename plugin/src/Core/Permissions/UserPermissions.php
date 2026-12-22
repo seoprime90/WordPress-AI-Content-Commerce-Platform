@@ -78,6 +78,11 @@ final class UserPermissions implements Permissions {
 			return false;
 		}
 
+		// WordPress answers publish_post from the post type alone, so also require access to this post.
+		if ( 'publish_post' === $capability && ! user_can( $user_id, 'edit_post', $object_id ) ) {
+			return false;
+		}
+
 		return user_can( $user_id, $capability, $object_id );
 	}
 

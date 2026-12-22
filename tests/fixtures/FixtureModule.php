@@ -29,10 +29,10 @@ final class FixtureModule implements Module {
 	/**
 	 * Creates a fixture.
 	 *
-	 * @param string            $id           Module id.
-	 * @param Requirements|null $requirements What it needs.
-	 * @param string            $throws_in    "register", "boot", "requirements" or empty.
-	 * @param int               $api_version  Module API version.
+	 * @param string                  $id           Module id.
+	 * @param Requirements|null       $requirements What it needs.
+	 * @param string                  $throws_in    "register", "boot", "requirements", "capabilities" or empty.
+	 * @param int                     $api_version  Module API version.
 	 * @param array<string, string[]> $capabilities Declared capabilities.
 	 */
 	public function __construct(
