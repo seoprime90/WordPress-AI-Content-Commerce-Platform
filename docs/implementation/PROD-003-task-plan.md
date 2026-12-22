@@ -65,7 +65,7 @@ Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status
   its message. Switches live in `aiw_disabled_modules`; no screen or route changes them yet.
 
 ### AIW-203 Redactor and logger contract
-Owner: Claude Code · Depends on: AIW-201 · Risk: High · Effort: S · Status: In review
+Owner: Claude Code · Depends on: AIW-201 · Risk: High · Effort: S · Status: In review (PR #7)
 
 - **Work:** Redaction rules and a logger that works before tables exist.
 - **Accept:** No canary secret survives redaction.
