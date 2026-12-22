@@ -40,6 +40,9 @@ function aiw_smoke_check( $ok, $label ) {
  * @return string
  */
 function aiw_smoke_notices( $login ) {
+	// Other plugins' notices expect a real admin screen.
+	require_once ABSPATH . 'wp-admin/includes/admin.php';
+	set_current_screen( 'dashboard' );
 	wp_set_current_user( get_user_by( 'login', $login )->ID );
 	ob_start();
 	do_action( 'admin_notices' );
