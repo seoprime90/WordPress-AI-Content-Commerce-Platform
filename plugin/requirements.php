@@ -44,7 +44,7 @@ function aiw_platform_unmet_requirements( $php_version, $wp_version ) {
 function aiw_platform_site_unmet_requirements() {
 	global $wp_version;
 
-	return aiw_platform_unmet_requirements( PHP_VERSION, $wp_version );
+	return aiw_platform_unmet_requirements( PHP_VERSION, (string) $wp_version );
 }
 
 /**
