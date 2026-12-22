@@ -143,3 +143,42 @@ jobs:
       - run: tools/fetch-wordpress.sh "${{ matrix.wp }}" "$RUNNER_TEMP/wordpress"
       - run: tools/wait-for-database.sh
       - run: tools/activation-smoke.sh "$RUNNER_TEMP/wordpress" "${{ matrix.mode }}"
+
+  woocommerce:
+    name: With WooCommerce ${{ matrix.woocommerce }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # 10.8 carries an older Action Scheduler than ours; 11.4 is the current release.
+        woocommerce: ['10.8.0', '11.4.0']
+    services:
+      db:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: aiw_test_only
+          MYSQL_DATABASE: aiw_test
+        ports:
+          - 3306:3306
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: tools/fetch-wordpress.sh latest "$RUNNER_TEMP/wordpress"
+      - name: Match the test suite to the WordPress version
+        run: |
+          branch=$(php -r 'include $argv[1] . "/wp-includes/version.php"; echo implode(".", array_slice(explode(".", preg_replace("/-.*/", "", $wp_version)), 0, 2));' "$RUNNER_TEMP/wordpress")
+          composer require --dev "wp-phpunit/wp-phpunit:~$branch.0" --with-all-dependencies --no-interaction --no-progress
+      - run: tools/wait-for-database.sh
+      - run: tools/fetch-woocommerce.sh "${{ matrix.woocommerce }}" "$RUNNER_TEMP/woo"
+      - name: Activate beside WooCommerce
+        run: AIW_SMOKE_WOOCOMMERCE_DIR="$RUNNER_TEMP/woo/woocommerce" tools/activation-smoke.sh "$RUNNER_TEMP/wordpress" supported
+      - name: Integration tests with WooCommerce loaded
+        run: |
+          cp -r "$RUNNER_TEMP/woo/woocommerce" "$RUNNER_TEMP/wordpress/wp-content/plugins/"
+          WP_CORE_DIR="$RUNNER_TEMP/wordpress" AIW_WOOCOMMERCE_DIR="$RUNNER_TEMP/wordpress/wp-content/plugins/woocommerce" composer test:integration
+

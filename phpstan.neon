@@ -7,3 +7,9 @@ parameters:
 		- tools/phpstan-constants.php
 	paths:
 		- plugin
+	# Bundled third-party code: read for its symbols, not analysed.
+	excludePaths:
+		analyse:
+			- plugin/libraries
+	scanDirectories:
+		- plugin/libraries/action-scheduler

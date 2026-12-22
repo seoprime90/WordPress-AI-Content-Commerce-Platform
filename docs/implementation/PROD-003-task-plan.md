@@ -33,16 +33,19 @@ Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: M · Status
 - **Evidence:** all 24 integration combinations passed at commit 595c06c; `tools/verify-gates.sh` shows each gate failing on bad input.
 
 ### AIW-103 Bundle Action Scheduler
-Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: S · Status: In review (PR #5)
 
 - **Work:** Vendor a tagged release, require it from the main file, include licences, record version, readiness check on action_scheduler_init.
 - **Accept:** Initialises alone and beside WooCommerce's copy; no as_ call happens before it is ready, including on activation.
 - **Test:** Integration tests with and without WooCommerce, early dispatch and activation.
+- **Evidence:** Action Scheduler 4.2.0 in `plugin/libraries/`, checksum held by `BundledLibraryTest`;
+  `ActionSchedulerTest` (early work waits, newest copy runs); activation smoke alone and in the two
+  WooCommerce CI jobs (10.8.0 and 11.4.0).
 
 ## Stage 2. Module lifecycle and contracts
 
 ### AIW-201 Core contracts and container
-Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: In review (PR #4)
+Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: Done (PR #4, merged)
 
 - **Work:** Interfaces, data objects and the small container.
 - **Accept:** Core ids cannot be replaced; one instance per id.

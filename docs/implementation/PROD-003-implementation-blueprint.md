@@ -49,11 +49,12 @@ docs/
 | `rest_api_init` | Register routes |
 
 Activation does the requirement check, core migrations and capability grants, and nothing that needs
-`init` or Action Scheduler: on the activation request the bundled copy is loaded too late to
-initialise. Recurring jobs are scheduled on the first normal request afterwards.
+`init` or Action Scheduler. On the activation request the bundled copy loads after `plugins_loaded`
+and, if no other copy is present, initialises at once; we still call nothing then. Recurring jobs are
+scheduled on the first normal request afterwards.
 
 ### Action Scheduler initialization
-- Ready means `action_scheduler_init` has fired (`Action_Scheduler::is_initialized()` confirms it). No
+- Ready means `action_scheduler_init` has fired (`ActionScheduler::is_initialized()` confirms it). No
   `as_*` call is made before that. A dispatch that happens earlier writes the job row and schedules it
   from that hook.
 - Recurring actions are registered on each normal request from `action_scheduler_init`, only if
