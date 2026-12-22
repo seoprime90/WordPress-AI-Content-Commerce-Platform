@@ -10,18 +10,36 @@ namespace Aiw\Core\Permissions;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Each role and capability pair is granted at most once and then recorded, so a grant the site
- * owner removes is never put back.
+ * Each role and capability pair is granted once. A grant the site owner removes afterwards is not
+ * put back.
+ *
+ * The record and the roles live in two options that cannot be written together, so a pair is first
+ * recorded as pending, then added to the role, then confirmed once the stored role holds it. A run
+ * that stops part way leaves the pair pending and a later run finishes it.
+ *
+ * One case cannot be told apart: the role was saved, the confirmation was not, and the capability
+ * was removed before any later run loaded the plugin. That pair is granted once more.
  */
 final class CapabilityGrants {
 
 	/**
-	 * Option recording what was granted: capability mapped to role slugs.
+	 * Option recording the pairs: capability mapped to role slug mapped to state.
 	 */
 	public const OPTION = 'aiw_capability_grants';
 
 	/**
-	 * Grants the pairs not granted before. A role that does not exist yet is left for later.
+	 * Intended, not yet seen on the stored role.
+	 */
+	public const PENDING = 'pending';
+
+	/**
+	 * Seen on the stored role. Never granted again.
+	 */
+	public const GRANTED = 'granted';
+
+	/**
+	 * Grants or finishes what is outstanding. With nothing outstanding it writes nothing. A role
+	 * that does not exist yet is left for later.
 	 *
 	 * @param array<string, string[]> $matrix Capability mapped to default roles.
 	 * @return void
@@ -34,38 +52,71 @@ final class CapabilityGrants {
 			return;
 		}
 
-		$new = array();
+		$outstanding = array();
+		$unrecorded  = false;
 
 		foreach ( $matrix as $capability => $roles ) {
+			$entry = $record[ $capability ] ?? array();
+
+			if ( ! is_array( $entry ) ) {
+				continue;
+			}
+
 			foreach ( $roles as $slug ) {
-				$granted = $record[ $capability ] ?? array();
-
-				if ( ! is_array( $granted ) || in_array( $slug, $granted, true ) ) {
+				if ( self::PENDING !== ( $entry[ $slug ] ?? self::PENDING ) || null === get_role( $slug ) ) {
 					continue;
 				}
 
-				$role = get_role( $slug );
-
-				if ( null === $role ) {
-					continue;
+				if ( ! isset( $entry[ $slug ] ) ) {
+					$entry[ $slug ]        = self::PENDING;
+					$record[ $capability ] = $entry;
+					$unrecorded            = true;
 				}
 
-				$granted[]             = $slug;
-				$record[ $capability ] = $granted;
-				$new[]                 = array( $role, $capability );
+				$outstanding[] = array( $slug, $capability );
 			}
 		}
 
-		// Recorded first: a failure here leaves a grant missing rather than one that can come back.
-		if ( array() === $new || ! update_option( self::OPTION, $record ) ) {
+		// Nothing is added to a role unless the intention is on record.
+		if ( array() === $outstanding || ( $unrecorded && ! update_option( self::OPTION, $record, true ) ) ) {
 			return;
 		}
 
-		foreach ( $new as list( $role, $capability ) ) {
+		foreach ( $outstanding as list( $slug, $capability ) ) {
 			// A role that already says yes or no to this capability keeps its answer.
-			if ( ! isset( $role->capabilities[ $capability ] ) ) {
-				$role->add_cap( $capability );
+			if ( ! $this->is_stored( $slug, $capability ) ) {
+				get_role( $slug )?->add_cap( $capability );
 			}
 		}
+
+		$confirmed = false;
+
+		foreach ( $outstanding as list( $slug, $capability ) ) {
+			if ( $this->is_stored( $slug, $capability ) ) {
+				$record[ $capability ][ $slug ] = self::GRANTED;
+				$confirmed                      = true;
+			}
+		}
+
+		if ( $confirmed ) {
+			update_option( self::OPTION, $record, true );
+		}
+	}
+
+	/**
+	 * Whether the saved role has an answer for the capability. The role object in memory is not
+	 * enough: it changes even when saving fails.
+	 *
+	 * @param string $slug       Role slug.
+	 * @param string $capability Capability.
+	 * @return bool
+	 */
+	private function is_stored( string $slug, string $capability ): bool {
+		$roles = wp_roles();
+
+		// Roles defined in code are never saved; memory is all there is.
+		$stored = $roles->use_db ? get_option( $roles->role_key ) : $roles->roles;
+
+		return isset( $stored[ $slug ]['capabilities'][ $capability ] );
 	}
 }

@@ -9,15 +9,25 @@ namespace Aiw\Tests\Integration;
 
 use Aiw\Contracts\Exception\Forbidden;
 use Aiw\Contracts\Permissions\Permissions;
+use Aiw\Core\Container\ServiceContainer;
+use Aiw\Core\Modules\ModuleRunner;
 use Aiw\Core\Permissions\CapabilityGrants;
 use Aiw\Core\Permissions\CapabilityMap;
+use Aiw\Core\Permissions\UserPermissions;
 use Aiw\Kernel;
+use Aiw\Tests\Fixtures\FixtureModule;
+use RuntimeException;
 use WP_UnitTestCase;
 
 /**
  * Covers the role matrix, removed grants and object checks.
  */
 final class PermissionsTest extends WP_UnitTestCase {
+
+	/**
+	 * A grant that no real role has, so each test starts it from nothing.
+	 */
+	private const EXTRA = array( 'aiw_extra' => array( 'aiw_late' ) );
 
 	/**
 	 * Whether this test added the role WooCommerce would provide.
@@ -144,7 +154,13 @@ final class PermissionsTest extends WP_UnitTestCase {
 		$grants->apply( array( 'aiw_extra' => array( 'aiw_missing', 'aiw_late', 'aiw_denied' ) ) );
 		$this->assertTrue( get_role( 'aiw_late' )->has_cap( 'aiw_extra' ) );
 		$this->assertFalse( get_role( 'aiw_denied' )->has_cap( 'aiw_extra' ) );
-		$this->assertSame( array( 'aiw_late', 'aiw_denied' ), get_option( CapabilityGrants::OPTION )['aiw_extra'] );
+		$this->assertSame(
+			array(
+				'aiw_late'   => 'granted',
+				'aiw_denied' => 'granted',
+			),
+			get_option( CapabilityGrants::OPTION )['aiw_extra']
+		);
 
 		add_role( 'aiw_missing', 'Missing', array() );
 		$grants->apply( array( 'aiw_extra' => array( 'aiw_missing' ) ) );
@@ -161,6 +177,241 @@ final class PermissionsTest extends WP_UnitTestCase {
 		( new CapabilityGrants() )->apply( CapabilityMap::CORE );
 
 		$this->assertFalse( get_role( 'editor' )->has_cap( 'aiw_use_ai' ) );
+	}
+
+	/**
+	 * A capability that could not be saved on the role stays pending and is finished later.
+	 */
+	public function test_failed_role_write_is_retried(): void {
+		add_role( 'aiw_late', 'Late', array() );
+		$refuse = static fn( $value, $old ) => $old;
+		add_filter( 'pre_update_option_' . wp_roles()->role_key, $refuse, 10, 2 );
+
+		( new CapabilityGrants() )->apply( self::EXTRA );
+		$this->assertSame( 'pending', $this->state() );
+
+		remove_filter( 'pre_update_option_' . wp_roles()->role_key, $refuse );
+		$this->next_request();
+		$this->assertFalse( get_role( 'aiw_late' )->has_cap( 'aiw_extra' ) );
+
+		( new CapabilityGrants() )->apply( self::EXTRA );
+		$this->assertTrue( get_role( 'aiw_late' )->has_cap( 'aiw_extra' ) );
+		$this->assertSame( 'granted', $this->state() );
+	}
+
+	/**
+	 * A run that dies between recording and saving the role is finished by the next one.
+	 */
+	public function test_interrupted_before_role_write(): void {
+		add_role( 'aiw_late', 'Late', array() );
+		$this->interrupt( wp_roles()->role_key, 1 );
+		$this->assertSame( 'pending', $this->state() );
+		$this->assertFalse( get_role( 'aiw_late' )->has_cap( 'aiw_extra' ) );
+
+		( new CapabilityGrants() )->apply( self::EXTRA );
+		$this->assertTrue( get_role( 'aiw_late' )->has_cap( 'aiw_extra' ) );
+		$this->assertSame( 'granted', $this->state() );
+	}
+
+	/**
+	 * A run that dies after saving the role is confirmed by the next one, and a removal then sticks.
+	 */
+	public function test_interrupted_before_confirmation(): void {
+		add_role( 'aiw_late', 'Late', array() );
+		$this->interrupt( CapabilityGrants::OPTION, 2 );
+		$this->assertSame( 'pending', $this->state() );
+		$this->assertTrue( get_role( 'aiw_late' )->has_cap( 'aiw_extra' ) );
+
+		( new CapabilityGrants() )->apply( self::EXTRA );
+		$this->assertSame( 'granted', $this->state() );
+
+		get_role( 'aiw_late' )->remove_cap( 'aiw_extra' );
+		( new CapabilityGrants() )->apply( self::EXTRA );
+		( new CapabilityGrants() )->apply( self::EXTRA );
+		$this->assertFalse( get_role( 'aiw_late' )->has_cap( 'aiw_extra' ) );
+	}
+
+	/**
+	 * If the intention cannot be recorded, the role is left alone until it can.
+	 */
+	public function test_failed_record_write_grants_nothing(): void {
+		add_role( 'aiw_late', 'Late', array() );
+		$refuse = static fn( $value, $old ) => $old;
+		add_filter( 'pre_update_option_' . CapabilityGrants::OPTION, $refuse, 10, 2 );
+
+		( new CapabilityGrants() )->apply( self::EXTRA );
+		$this->assertFalse( get_role( 'aiw_late' )->has_cap( 'aiw_extra' ) );
+
+		remove_filter( 'pre_update_option_' . CapabilityGrants::OPTION, $refuse );
+		( new CapabilityGrants() )->apply( self::EXTRA );
+		$this->assertTrue( get_role( 'aiw_late' )->has_cap( 'aiw_extra' ) );
+	}
+
+	/**
+	 * With nothing outstanding a normal request runs no query and writes nothing.
+	 */
+	public function test_settled_grants_cost_nothing(): void {
+		global $wpdb;
+
+		Kernel::grant_capabilities();
+		$queries = $wpdb->num_queries;
+
+		Kernel::grant_capabilities();
+
+		$this->assertSame( $queries, $wpdb->num_queries );
+	}
+
+	/**
+	 * The kernel's request hook grants a role that appears after activation, such as WooCommerce's.
+	 */
+	public function test_role_available_later(): void {
+		delete_option( CapabilityGrants::OPTION );
+		remove_role( 'shop_manager' );
+		Kernel::grant_capabilities();
+		$this->assertArrayNotHasKey( 'shop_manager', get_option( CapabilityGrants::OPTION )['aiw_use_ai'] );
+
+		add_role( 'shop_manager', 'Shop manager', array() );
+		Kernel::grant_capabilities();
+
+		foreach ( array( 'aiw_use_ai', 'aiw_import_products', 'aiw_approve_product_changes' ) as $capability ) {
+			$this->assertTrue( get_role( 'shop_manager' )->has_cap( $capability ), $capability );
+		}
+		$this->assertFalse( get_role( 'shop_manager' )->has_cap( 'aiw_manage' ) );
+	}
+
+	/**
+	 * A module's capability is granted when the module first runs, and a removal survives
+	 * disabling and enabling it.
+	 */
+	public function test_module_grants(): void {
+		$disabled = array( 'extra' );
+		$start    = static function () use ( &$disabled ): CapabilityMap {
+			$runner = new ModuleRunner( new ServiceContainer(), static fn() => $disabled, static fn() => true, '7.0' );
+			$runner->add( new FixtureModule( 'extra', null, '', 1, array( 'aiw_extra' => array( 'editor' ) ) ) );
+			$runner->register_all();
+			$runner->boot_all();
+
+			$map = new CapabilityMap( $runner->declared_capabilities( ... ) );
+			( new CapabilityGrants() )->apply( $map->all() );
+			return $map;
+		};
+		$editor   = $this->user( 'editor' );
+
+		$start();
+		$this->assertFalse( get_role( 'editor' )->has_cap( 'aiw_extra' ) );
+
+		$disabled = array();
+		$this->assertTrue( ( new UserPermissions( $start() ) )->allows( $editor, 'aiw_extra' ) );
+
+		get_role( 'editor' )->remove_cap( 'aiw_extra' );
+		$disabled = array( 'extra' );
+		$start();
+		$disabled = array();
+		$start();
+		$this->assertFalse( get_role( 'editor' )->has_cap( 'aiw_extra' ) );
+	}
+
+	/**
+	 * Publishing needs both access to the post and the right to publish, as WordPress maps them.
+	 */
+	public function test_publishing(): void {
+		$author      = $this->user( 'author' );
+		$other       = $this->user( 'author' );
+		$contributor = $this->user( 'contributor' );
+		$own         = self::factory()->post->create(
+			array(
+				'post_author' => $author,
+				'post_status' => 'draft',
+			)
+		);
+		$contributed = self::factory()->post->create(
+			array(
+				'post_author' => $contributor,
+				'post_status' => 'draft',
+			)
+		);
+
+		$this->assertTrue( $this->permissions()->allows( $author, 'publish_post', $own ) );
+		// WordPress alone would allow this one.
+		$this->assertTrue( user_can( $other, 'publish_post', $own ) );
+		$this->assertFalse( $this->permissions()->allows( $other, 'publish_post', $own ) );
+		$this->assertTrue( $this->permissions()->allows( $contributor, 'edit_post', $contributed ) );
+		$this->assertFalse( $this->permissions()->allows( $contributor, 'publish_post', $contributed ) );
+	}
+
+	/**
+	 * A post type with its own capabilities is judged by those, for editors and administrators too.
+	 */
+	public function test_publishing_follows_the_post_type(): void {
+		register_post_type(
+			'aiw_book',
+			array(
+				'capability_type' => 'aiw_book',
+				'map_meta_cap'    => true,
+			)
+		);
+		$editor = $this->user( 'editor' );
+		$admin  = $this->user( 'administrator' );
+		$book   = self::factory()->post->create(
+			array(
+				'post_type'   => 'aiw_book',
+				'post_status' => 'draft',
+			)
+		);
+
+		$this->assertFalse( $this->permissions()->allows( $editor, 'publish_post', $book ) );
+		$this->assertFalse( $this->permissions()->allows( $admin, 'publish_post', $book ) );
+
+		get_role( 'editor' )->add_cap( 'edit_others_aiw_books' );
+		$editor = $this->user( 'editor' );
+		$this->assertFalse( $this->permissions()->allows( $editor, 'publish_post', $book ) );
+
+		get_role( 'editor' )->add_cap( 'publish_aiw_books' );
+		$editor = $this->user( 'editor' );
+		$this->assertTrue( $this->permissions()->allows( $editor, 'publish_post', $book ) );
+
+		unregister_post_type( 'aiw_book' );
+	}
+
+	/**
+	 * Recorded state of the extra grant.
+	 */
+	private function state(): ?string {
+		return get_option( CapabilityGrants::OPTION )['aiw_extra']['aiw_late'] ?? null;
+	}
+
+	/**
+	 * Reloads roles from what was saved, as a new request does.
+	 */
+	private function next_request(): void {
+		wp_roles()->for_site();
+	}
+
+	/**
+	 * Runs a grant that dies just before the given write of an option.
+	 *
+	 * @param string $option Option name.
+	 * @param int    $write  Which write of it fails, counting from one.
+	 */
+	private function interrupt( string $option, int $write ): void {
+		$count = 0;
+		$die   = static function ( $value ) use ( &$count, $write ) {
+			if ( ++$count === $write ) {
+				throw new RuntimeException( 'interrupted' );
+			}
+			return $value;
+		};
+		add_filter( 'pre_update_option_' . $option, $die );
+
+		try {
+			( new CapabilityGrants() )->apply( self::EXTRA );
+			$this->fail( 'The run was not interrupted.' );
+		} catch ( RuntimeException $error ) {
+			$this->assertSame( 'interrupted', $error->getMessage() );
+		}
+
+		remove_filter( 'pre_update_option_' . $option, $die );
+		$this->next_request();
 	}
 
 	/**
