@@ -40,10 +40,23 @@ expect_failure vendor/bin/phpcs --standard=phpcs.xml --sniffs=WordPress.NamingCo
 expect_failure vendor/bin/phpcs --standard=phpcs.xml --sniffs=WordPress.NamingConventions.ValidVariableName plugin/src/GateProbe/Variable.php
 expect_failure vendor/bin/phpcs --standard=phpcs.xml --sniffs=WordPress.Security.EscapeOutput plugin/src/GateProbe/Escape.php
 
-# Naming exceptions cover single lines. A file-wide or open-ended one is refused.
-if grep -rn 'phpcs:disable' plugin/src --exclude-dir=GateProbe; then
-	echo "FAIL: plugin code must use single-line phpcs:ignore, not phpcs:disable"; exit 1
+# Exceptions cover single lines only. File-wide and open-ended suppressions are refused anywhere in plugin/src.
+require_single_line_suppressions() {
+	if grep -rniE 'phpcs:(disable|ignoreFile)' plugin/src; then
+		echo "FAIL: only narrowly scoped, single-line phpcs:ignore exceptions are permitted in plugin/src;" \
+			"phpcs:disable and phpcs:ignoreFile are not"
+		return 1
+	fi
+}
+require_single_line_suppressions
+
+# Proof that a file which switches checking off is refused. The trap above removes it on any exit.
+printf '<?php\n// phpcs:ignoreFile\n$aiw_probe = 1;\n' > plugin/src/GateProbe/IgnoreFile.php
+if report=$(require_single_line_suppressions) || ! grep -q 'GateProbe/IgnoreFile.php' <<<"$report"; then
+	echo "FAIL: a file containing phpcs:ignoreFile was not rejected"; exit 1
 fi
+rm plugin/src/GateProbe/IgnoreFile.php
+echo "ok: phpcs:ignoreFile is rejected"
 
 # An unrelated bad name added to a file that has exceptions is still rejected. Each such file is copied,
 # gets a bad variable and method after its approved declarations, and must report both.
