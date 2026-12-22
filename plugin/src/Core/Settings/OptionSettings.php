@@ -84,16 +84,16 @@ final class OptionSettings implements Settings {
 
 		if ( ! is_array( $stored ) ) {
 			$this->report( $module, $field );
-			return $field->defaultValue;
+			return $field->defaultValue; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		}
 
 		if ( ! array_key_exists( $key, $stored ) ) {
-			return $field->defaultValue;
+			return $field->defaultValue; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		}
 
 		if ( ! $field->accepts( $stored[ $key ] ) ) {
 			$this->report( $module, $field );
-			return $field->defaultValue;
+			return $field->defaultValue; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		}
 
 		return $stored[ $key ];
@@ -130,7 +130,7 @@ final class OptionSettings implements Settings {
 		}
 
 		if ( array() !== $refused ) {
-			throw new InvalidSetting( 'Invalid value.', $refused );
+			throw new InvalidSetting( 'Invalid value.', $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output; declared names from code.
 		}
 
 		$option = self::option( $module );
