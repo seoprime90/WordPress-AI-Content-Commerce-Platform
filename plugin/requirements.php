@@ -86,6 +86,8 @@ function aiw_platform_run() {
 	}
 
 	try {
+		// Registers itself on plugins_loaded priority 0, so it cannot be loaded from a later hook.
+		require_once AIW_PLUGIN_DIR . 'libraries/action-scheduler/action-scheduler.php';
 		require_once AIW_PLUGIN_DIR . 'src/Autoloader.php';
 		call_user_func( array( 'Aiw\\Autoloader', 'register' ), AIW_PLUGIN_DIR . 'src/' );
 		call_user_func( array( 'Aiw\\Kernel', 'start' ) );

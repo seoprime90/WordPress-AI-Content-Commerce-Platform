@@ -6,6 +6,9 @@
 	<arg name="extensions" value="php"/>
 	<arg value="ps"/>
 
+	<!-- Bundled third-party code is kept unmodified. -->
+	<exclude-pattern>plugin/libraries/*</exclude-pattern>
+
 	<config name="minimum_wp_version" value="7.0"/>
 
 	<rule ref="WordPress">

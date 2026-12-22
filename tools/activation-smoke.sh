@@ -4,6 +4,7 @@
 #
 # Usage: tools/activation-smoke.sh <wordpress source dir> <supported|unsupported>
 # Environment: AIW_TEST_DB_HOST, _NAME, _USER, _PASSWORD (a disposable database).
+# AIW_SMOKE_WOOCOMMERCE_DIR, if set, is a WooCommerce copy to activate first (supported mode).
 set -euo pipefail
 
 src=$1
@@ -22,6 +23,8 @@ trap cleanup EXIT
 cp -r "$src/." "$work/wp"
 mkdir -p "$work/wp/wp-content/plugins"
 cp -r "$root/plugin" "$work/wp/wp-content/plugins/aiw-platform"
+woo=${AIW_SMOKE_WOOCOMMERCE_DIR:-}
+if [ -n "$woo" ]; then cp -r "$woo" "$work/wp/wp-content/plugins/woocommerce"; fi
 
 cat > "$work/wp/wp-config.php" <<PHP
 <?php
@@ -46,6 +49,7 @@ step() { php "$root/tools/smoke/step.php" "$work/wp" "$1"; }
 front() { curl --noproxy '*' -sS --fail "http://127.0.0.1:${port}/" -o "$1"; }
 
 step install
+if [ -n "$woo" ]; then step activate-woocommerce; fi
 php -S "127.0.0.1:${port}" -t "$work/wp" >"$work/server.log" 2>&1 &
 server=$!
 for _ in $(seq 1 30); do front "$work/before.html" 2>/dev/null && break; sleep 1; done
@@ -55,6 +59,14 @@ if [ "$mode" = supported ]; then
 	step activate
 	step check-active
 	front "$work/after.html"
+	# WooCommerce changes its own front page over its first requests, so beside it the baseline is
+	# taken again with only this plugin switched off.
+	if [ -n "$woo" ]; then
+		step deactivate
+		front "$work/before.html"
+		step activate
+		front "$work/after.html"
+	fi
 	if cmp -s "$work/before.html" "$work/after.html"; then
 		echo "  ok    front page unchanged"
 	else
@@ -73,7 +85,7 @@ else
 	echo "  ok    front page still loads"
 fi
 
-if [ -f "$work/debug.log" ] && grep -E "Fatal error|aiw[-_]" "$work/debug.log"; then
+if [ -f "$work/debug.log" ] && grep -E "Fatal error|aiw[-_]|before the Action Scheduler data store" "$work/debug.log"; then
 	echo "  FAIL  problems in the PHP log"; exit 1
 fi
 echo "  ok    no fatal errors or plugin warnings logged"
