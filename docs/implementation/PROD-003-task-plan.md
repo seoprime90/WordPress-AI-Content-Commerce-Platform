@@ -33,7 +33,7 @@ Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: M · Status
 - **Evidence:** all 24 integration combinations passed at commit 595c06c; `tools/verify-gates.sh` shows each gate failing on bad input.
 
 ### AIW-103 Bundle Action Scheduler
-Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: S · Status: In review (PR #5)
+Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: S · Status: Done (PR #5, merged)
 
 - **Work:** Vendor a tagged release, require it from the main file, include licences, record version, readiness check on action_scheduler_init.
 - **Accept:** Initialises alone and beside WooCommerce's copy; no as_ call happens before it is ready, including on activation.
