@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Proves that each quality gate fails when it should. A gate that cannot fail is no gate.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+dir=tests/gate-probe
+mkdir -p "$dir" plugin/src/GateProbe
+trap 'rm -rf "$dir" plugin/src/GateProbe' EXIT
+
+cat > "$dir/FailingTest.php" <<'PHP'
+<?php
+final class FailingTest extends \PHPUnit\Framework\TestCase {
+	public function test_fails(): void {
+		$this->assertTrue( false );
+	}
+}
+PHP
+printf '<?php\n$badName=$_GET["x"];echo $badName;\n' > plugin/src/GateProbe/Style.php
+printf '<?php\nfunction aiw_gate_probe(): int { return "not a number"; }\n' > plugin/src/GateProbe/Types.php
+
+expect_failure() {
+	if "$@" >/dev/null 2>&1; then
+		echo "FAIL: '$*' passed on deliberately bad input"; exit 1
+	fi
+	echo "ok: '$1' rejects bad input"
+}
+
+expect_failure vendor/bin/phpunit --bootstrap tests/unit/bootstrap.php "$dir/FailingTest.php"
+expect_failure vendor/bin/phpcs --standard=phpcs.xml plugin/src/GateProbe/Style.php
+expect_failure vendor/bin/phpstan analyse --no-progress -c phpstan.neon plugin/src/GateProbe/Types.php

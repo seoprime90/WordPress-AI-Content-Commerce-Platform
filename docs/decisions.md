@@ -42,4 +42,6 @@ the [risk register](implementation/PROD-003-risk-register.md#product-owner-decis
 | D10 | V1 allows one in-flight cost-incurring real request per site; no other may start until it is settled or resolved |
 | D11 | Recorded may-have-been-billed errors do not by themselves block further requests |
 
-Authorization to implement (D1) is **not** given.
+**D1, approved 22 December 2026:** implementation of Milestone 1 only. It does not authorize deployment,
+destructive or irreversible data changes, security or permission boundary changes, secret access, network
+exposure changes, budget-limit changes or unapproved architecture changes.

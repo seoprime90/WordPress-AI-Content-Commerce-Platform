@@ -1,0 +1,9 @@
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+parameters:
+	level: 8
+	phpVersion: 80200
+	bootstrapFiles:
+		- tools/phpstan-constants.php
+	paths:
+		- plugin

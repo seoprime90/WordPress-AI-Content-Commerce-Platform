@@ -1,0 +1,32 @@
+{
+	"name": "aiw/platform-dev",
+	"description": "Development tools only. The shipped plugin has no Composer dependencies.",
+	"type": "project",
+	"license": "GPL-2.0-or-later",
+	"require": {
+		"php": ">=8.2"
+	},
+	"require-dev": {
+		"phpstan/phpstan": "^2.1",
+		"phpunit/phpunit": "^9.6",
+		"szepeviktor/phpstan-wordpress": "^2.0",
+		"wp-coding-standards/wpcs": "^3.1",
+		"wp-phpunit/wp-phpunit": "~7.0.0",
+		"yoast/phpunit-polyfills": "^4.0"
+	},
+	"config": {
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		},
+		"platform": {
+			"php": "8.2.0"
+		},
+		"sort-packages": true
+	},
+	"scripts": {
+		"phpcs": "phpcs",
+		"phpstan": "phpstan analyse --no-progress --memory-limit=1G",
+		"test:unit": "phpunit -c phpunit.unit.xml",
+		"test:integration": "phpunit -c phpunit.integration.xml"
+	}
+}

@@ -5,7 +5,7 @@
 A standalone commercial WordPress plugin for AI-assisted content, SEO, WooCommerce products,
 media, publishing and analytics. Persian and English, including right-to-left screens.
 
-**Stage:** implementation readiness. There is no plugin code yet. The overall architecture is approved.
+**Stage:** building Milestone 1. The plugin so far only checks requirements and starts; it has no features yet. The overall architecture is approved.
 Still Proposed: ADR-011 (except job statuses), ADR-016, ADR-021 and the keyword provider APIs in ADR-019
 ([decisions](docs/decisions.md)).
 
@@ -24,6 +24,7 @@ Still Proposed: ADR-011 (except job statuses), ADR-016, ADR-021 and the keyword 
 | [Task plan](docs/implementation/PROD-003-task-plan.md) | Tasks and dependencies |
 | [Risk register](docs/implementation/PROD-003-risk-register.md) | Risks and Product Owner decisions |
 | [Technical verification](docs/implementation/PROD-003-technical-verification.md) | What WordPress's AI Client does and does not provide |
+| [Development](docs/development.md) | How to run the tests and checks |
 | [Status](docs/status.md) | Progress, roadmap, risks, change log |
 | [AI Control Center](docs/studios/ai-control-center.md) | AI Gateway, providers, models, costs |
 | [Skills Studio](docs/studios/skills.md) | Skill format, scopes, versions, testing |

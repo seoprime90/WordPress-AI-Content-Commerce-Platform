@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<ruleset name="aiw-platform">
+	<file>plugin</file>
+	<file>tests</file>
+	<file>tools</file>
+	<arg name="extensions" value="php"/>
+	<arg value="ps"/>
+
+	<config name="minimum_wp_version" value="7.0"/>
+
+	<rule ref="WordPress">
+		<!-- PSR-4 file names. -->
+		<exclude name="WordPress.Files.FileName"/>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<!-- Tests and command-line steps use WordPress' own constants, hooks and script variables. -->
+		<exclude-pattern>tests/*</exclude-pattern>
+		<exclude-pattern>tools/*</exclude-pattern>
+		<properties>
+			<property name="prefixes" type="array">
+				<!-- The approved prefix (ADR-012); written with its separator to meet the length rule. -->
+				<element value="aiw_"/>
+			</property>
+		</properties>
+	</rule>
+	<!-- The blueprint's root namespace is "Aiw", which is shorter than this sniff accepts. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedNamespaceFound">
+		<severity>0</severity>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="aiw-platform"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- requirements.php and the main file must parse on old PHP, so long arrays are kept. -->
+	<rule ref="Generic.Arrays.DisallowShortArraySyntax"/>
+
+	<!-- Command-line tools and tests print to the terminal and manage temporary files. -->
+	<rule ref="WordPress.Security.EscapeOutput">
+		<exclude-pattern>tools/*</exclude-pattern>
+	</rule>
+	<!-- Test fixtures create and inspect tables directly. -->
+	<rule ref="WordPress.DB.DirectDatabaseQuery">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>tools/*</exclude-pattern>
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+</ruleset>

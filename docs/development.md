@@ -1,0 +1,28 @@
+# Development
+
+Development tools only. The shipped plugin (`plugin/`) has no Composer dependencies.
+
+## Checks
+| Command | Needs |
+|---|---|
+| `composer install` | PHP 8.2 or newer |
+| `composer phpcs`, `composer phpstan` | the installed tools |
+| `composer test:unit` | no WordPress |
+| `WP_CORE_DIR=<dir> composer test:integration` | a WordPress copy and a **disposable** database |
+| `tools/activation-smoke.sh <wordpress dir> supported` or `unsupported` | a disposable database |
+| `tools/verify-gates.sh` | proves each gate fails on bad input |
+
+Database settings come from `AIW_TEST_DB_HOST`, `AIW_TEST_DB_NAME`, `AIW_TEST_DB_USER` and
+`AIW_TEST_DB_PASSWORD`. The tests drop tables, so never point them at real data. Do not run them as root.
+
+`tools/fetch-wordpress.sh <version|latest> <dir>` downloads WordPress. The locked test suite matches
+WordPress 7.0; for a newer WordPress, require the matching `wp-phpunit/wp-phpunit` version first.
+
+## Continuous integration
+Every pull request runs standards, static analysis, unit tests on PHP 8.2 to 8.5, activation tests, and an
+integration set covering each PHP, WordPress and database version at least once. Add the `full-matrix`
+label (then push or re-add it) for all 24 combinations.
+
+## Writing tests that need real tables
+Extend `RealTablesTestCase`. WordPress' own test case makes tables temporary and rolls each test back,
+which hides them from other connections.
