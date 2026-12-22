@@ -32,9 +32,9 @@ final class Schema {
 	/**
 	 * Creates a schema.
 	 *
-	 * @param mixed[]        $fields     SettingField instances; anything else is refused.
-	 * @param string         $capability Needed to change them.
-	 * @param bool           $autoload   False for large or rarely used settings.
+	 * @param mixed[] $fields     SettingField instances; anything else is refused.
+	 * @param string  $capability Needed to change them.
+	 * @param bool    $autoload   False for large or rarely used settings.
 	 * @throws InvalidArgumentException When a value is out of range.
 	 */
 	public function __construct(
