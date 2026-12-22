@@ -9,6 +9,8 @@ namespace Aiw\Contracts\Jobs;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Contract names are camelCase.
+
 /**
  * Job statuses approved by the Product Owner (D2). There are no others.
  */

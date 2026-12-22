@@ -9,8 +9,13 @@ namespace Aiw\Contracts\Database;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
+
 /**
  * The only way a migration touches the schema.
+ *
+ * PROVISIONAL (risk R23): this shape is a proposal, not approved architecture. AIW-401 must
+ * confirm or replace it before building on it.
  */
 interface SchemaBuilder {
 

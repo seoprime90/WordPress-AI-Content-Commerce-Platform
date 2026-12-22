@@ -11,6 +11,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Allowed setting types. There is deliberately no type for secrets.
+ *
+ * PROVISIONAL (risk R23): this shape is a proposal, not approved architecture. AIW-302 must
+ * confirm or replace it before building on it.
  */
 enum SettingType: string {
 

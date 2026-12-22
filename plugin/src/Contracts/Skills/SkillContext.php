@@ -9,6 +9,8 @@ namespace Aiw\Contracts\Skills;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
+
 /**
  * What Skill resolution depends on.
  */

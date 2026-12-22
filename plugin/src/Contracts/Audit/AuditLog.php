@@ -9,6 +9,8 @@ namespace Aiw\Contracts\Audit;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
+
 /**
  * Records who changed what. A failed write stops a consequential change.
  */

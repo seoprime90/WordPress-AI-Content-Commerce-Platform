@@ -19,7 +19,7 @@ final class AutoloaderTest extends TestCase {
 	 * Namespaces map to directories.
 	 */
 	public function test_maps_nested_namespaces(): void {
-		$this->assertSame( '/src/Core/Modules/Registry.php', Autoloader::fileFor( 'Aiw\\Core\\Modules\\Registry', '/src/' ) );
+		$this->assertSame( '/src/Core/Modules/Registry.php', Autoloader::file_for( 'Aiw\\Core\\Modules\\Registry', '/src/' ) );
 	}
 
 	/**
@@ -27,7 +27,7 @@ final class AutoloaderTest extends TestCase {
 	 */
 	public function test_ignores_other_names(): void {
 		foreach ( array( 'Aiw', 'AiwX\\Kernel', 'Other\\Kernel', 'Aiw\\..\\Secret', 'Aiw\\a/b', 'Aiw\\\\Kernel' ) as $name ) {
-			$this->assertNull( Autoloader::fileFor( $name, '/src/' ), $name );
+			$this->assertNull( Autoloader::file_for( $name, '/src/' ), $name );
 		}
 	}
 

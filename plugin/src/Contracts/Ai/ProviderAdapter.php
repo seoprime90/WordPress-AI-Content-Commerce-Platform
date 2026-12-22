@@ -9,6 +9,8 @@ namespace Aiw\Contracts\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Contract names are camelCase.
+
 /**
  * Connects the gateway to providers.
  */

@@ -9,6 +9,8 @@ namespace Aiw\Contracts\Permissions;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
+
 use Aiw\Contracts\Exception\Forbidden;
 
 /**

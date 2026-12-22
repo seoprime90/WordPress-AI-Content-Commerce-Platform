@@ -25,7 +25,7 @@
 | R15 | Cron is broken or slow | Medium | Status route reports a stalled queue; server cron guidance | AIW-502 |
 | R16 | Core AI Client changes between releases (7.0 and 7.2 already differ) | Medium | Use public calls only, no subclassing; test both | AIW-702 |
 | R17 | V1 media and keyword features lack a supported credential route | High | Outside this milestone; decide before those stages (D7) | none |
-| R23 | Contract shapes written before their first real use (settings schema, schema builder, gateway data) turn out wrong | Low | Nothing outside the plugin depends on them yet; the owning task confirms each shape before building on it | AIW-302, AIW-401, AIW-603 |
+| R23 | **Open.** the shapes of `Settings\Schema`, `Settings\SettingField` (with `SettingType`) and `Database\SchemaBuilder` are proposals the blueprint did not define. Building on them unreviewed would make them architecture by default | Medium | Marked provisional in the code. Review points: AIW-302 (settings) and AIW-401 (schema builder) confirm or replace them, with Product Owner approval, before they are binding | AIW-302, AIW-401 |
 
 ## Product Owner decisions
 

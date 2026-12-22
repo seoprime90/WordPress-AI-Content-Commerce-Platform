@@ -50,8 +50,8 @@ Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: I
 - **Evidence:** `ServiceContainerTest`, `ContractsTest` and `DependencyRuleTest`; `KernelContainerTest` in the
   integration suite; `composer deps` in CI, proven to fail by `tools/verify-gates.sh`.
 - **Left to later tasks:** `Logger` and `Redactor` (AIW-203). Only the Skill resolver has an implementation.
-- **To confirm in AIW-302 and AIW-401:** the shapes of `Settings\Schema`, `Settings\SettingField` and
-  `Database\SchemaBuilder` were not in the blueprint.
+- **Provisional (R23, open):** the shapes of `Settings\Schema`, `Settings\SettingField` and
+  `Database\SchemaBuilder` were not in the blueprint. They are not approved; AIW-302 and AIW-401 review them.
 
 ### AIW-202 Module registry and fixture module
 Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: Not started
@@ -82,6 +82,8 @@ Owner: Claude Code · Depends on: AIW-301 · Risk: Low · Effort: M · Status: N
 - **Work:** Schema-checked per-module options.
 - **Accept:** Invalid values never stored; secret fields impossible.
 - **Test:** Sanitizer and default tests.
+- **Review point before building (R23):** confirm or replace the provisional `Settings\Schema`,
+  `Settings\SettingField` and `SettingType`, and get Product Owner approval before they are binding.
 
 ## Stage 4. Database and migrations
 
@@ -91,6 +93,8 @@ Owner: Claude Code · Depends on: AIW-201, AIW-203, AIW-102 · Risk: High · Eff
 - **Work:** Versions, lock, verify, failure handling, downgrade guard.
 - **Accept:** Rerun is a no-op; a failed step disables only its component.
 - **Test:** Fresh, upgrade, rerun, interrupted and locked cases.
+- **Review point before building (R23):** confirm or replace the provisional `Database\SchemaBuilder`, and
+  get Product Owner approval before it is binding.
 
 ### AIW-402 Core tables
 Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status: Not started

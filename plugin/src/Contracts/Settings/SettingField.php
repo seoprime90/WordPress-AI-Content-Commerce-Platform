@@ -9,10 +9,15 @@ namespace Aiw\Contracts\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Contract names are camelCase.
+
 use InvalidArgumentException;
 
 /**
  * One declared setting.
+ *
+ * PROVISIONAL (risk R23): this shape is a proposal, not approved architecture. AIW-302 must
+ * confirm or replace it before building on it.
  */
 final class SettingField {
 

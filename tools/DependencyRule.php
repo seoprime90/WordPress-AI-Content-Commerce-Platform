@@ -23,7 +23,7 @@ final class DependencyRule {
 	 * @return string[] One line per violation.
 	 */
 	public static function check( string $code, string $path ): array {
-		$component  = self::componentOfPath( $path );
+		$component  = self::component_of_path( $path );
 		$violations = array();
 		$in_group   = false;
 		$previous   = null;
@@ -52,7 +52,7 @@ final class DependencyRule {
 
 				// A namespace declaration names the file's own component.
 				if ( 0 === strpos( $name, 'Aiw\\' ) && ( null === $previous || ! $previous->is( T_NAMESPACE ) ) ) {
-					$target = self::componentOfName( $name );
+					$target = self::component_of_name( $name );
 
 					if ( 'Contracts' !== $target && $target !== $component ) {
 						$violations[] = sprintf( '%s:%d depends on %s; only contracts may be used across components', $path, $token->line, $name );
@@ -72,7 +72,7 @@ final class DependencyRule {
 	 * @param string $path Path relative to plugin/src.
 	 * @return string|null
 	 */
-	private static function componentOfPath( string $path ): ?string {
+	private static function component_of_path( string $path ): ?string {
 		$parts = explode( '/', $path );
 
 		// Kernel.php wires implementations together; Autoloader.php sits beside it.
@@ -89,7 +89,7 @@ final class DependencyRule {
 	 * @param string $name Fully qualified name starting with "Aiw\".
 	 * @return string
 	 */
-	private static function componentOfName( string $name ): string {
+	private static function component_of_name( string $name ): string {
 		$parts = array_slice( explode( '\\', $name ), 1 );
 
 		// A module's published contracts count as contracts.

@@ -13,6 +13,9 @@ use InvalidArgumentException;
 
 /**
  * The declared settings of one module.
+ *
+ * PROVISIONAL (risk R23): this shape is a proposal, not approved architecture. AIW-302 must
+ * confirm or replace it before building on it.
  */
 final class Schema {
 

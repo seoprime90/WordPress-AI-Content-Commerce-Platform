@@ -53,6 +53,7 @@ final class ServiceContainer implements Container {
 	public function bind( string $id, Closure $factory ): void {
 		// Core contract names are reserved, in any letter case.
 		if ( 0 === stripos( ltrim( $id, '\\' ), 'Aiw\\Contracts\\' ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output; the id is a class name from code.
 			throw new ReservedService( 'The service id is reserved for core: ' . $id );
 		}
 		$this->add( $id, $factory );
@@ -83,10 +84,12 @@ final class ServiceContainer implements Container {
 		}
 
 		if ( ! isset( $this->factories[ $id ] ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output; the id is a class name from code.
 			throw new ServiceNotFound( 'No service is bound: ' . $id );
 		}
 
 		if ( isset( $this->building[ $id ] ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output; the id is a class name from code.
 			throw new CircularDependency( 'The service needs itself: ' . $id );
 		}
 
@@ -123,6 +126,7 @@ final class ServiceContainer implements Container {
 	 */
 	private function add( string $id, Closure $factory ): void {
 		if ( isset( $this->factories[ $id ] ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output; the id is a class name from code.
 			throw new ServiceAlreadyBound( 'The service id is already bound: ' . $id );
 		}
 

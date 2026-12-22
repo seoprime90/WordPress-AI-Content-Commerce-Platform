@@ -78,7 +78,7 @@ final class Kernel {
 	 *
 	 * @return bool
 	 */
-	public static function isStarted(): bool {
+	public static function is_started(): bool {
 		return self::$started;
 	}
 

@@ -9,6 +9,8 @@ namespace Aiw\Contracts\Modules;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Contract names are camelCase.
+
 use Aiw\Contracts\Container;
 use Aiw\Contracts\Database\Migration;
 

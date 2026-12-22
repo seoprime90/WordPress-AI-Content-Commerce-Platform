@@ -25,7 +25,20 @@ WordPress 7.0; for a newer WordPress, require the matching `wp-phpunit/wp-phpuni
 - The WordPress AI Client may be referenced only under `Gateway/Adapters/WpAiClient/`.
 - `composer deps` checks both. It reads class names in source, so it supports review and is not a security
   boundary.
-- Methods and properties are camelCase, as in the blueprint. Global functions are snake_case.
+- Names follow the WordPress standard (snake_case) except the contracts in `plugin/src/Contracts/`,
+  whose camelCase names come from the blueprint.
+
+### Coding standard exceptions
+Nothing is disabled in `phpcs.xml` for naming or escaping. Each exception is written in the file that needs it:
+
+| Check | Scope | Why |
+|---|---|---|
+| `...ValidVariableName.VariableNotSnakeCase` | From the `phpcs:disable` line to the end of 20 contract files | camelCase parameter and field names |
+| `...ValidFunctionName.MethodNameInvalid` | The same, in 5 contract files | camelCase method names |
+| `...EscapeOutput.ExceptionNotEscaped` | 4 single `throw` lines in `ServiceContainer.php` | The message is not output, and holds a class name from code |
+
+A new file that needs one adds its own line naming that one check. `tools/verify-gates.sh` proves a new file
+without it is rejected.
 
 ## Continuous integration
 Every pull request runs standards, static analysis, unit tests on PHP 8.2 to 8.5, activation tests, and an

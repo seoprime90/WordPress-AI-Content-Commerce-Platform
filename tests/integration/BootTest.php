@@ -20,7 +20,7 @@ final class BootTest extends WP_UnitTestCase {
 	 */
 	public function test_kernel_starts(): void {
 		$this->assertSame( array(), aiw_platform_site_unmet_requirements() );
-		$this->assertTrue( Kernel::isStarted() );
+		$this->assertTrue( Kernel::is_started() );
 		$this->assertFalse( has_action( 'admin_notices', 'aiw_platform_requirements_notice' ) );
 	}
 
