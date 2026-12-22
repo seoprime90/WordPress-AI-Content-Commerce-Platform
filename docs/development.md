@@ -16,6 +16,10 @@ Development tools only. The shipped plugin (`plugin/`) has no Composer dependenc
 Database settings come from `AIW_TEST_DB_HOST`, `AIW_TEST_DB_NAME`, `AIW_TEST_DB_USER` and
 `AIW_TEST_DB_PASSWORD`. The tests drop tables, so never point them at real data. Do not run them as root.
 
+To test beside WooCommerce, fetch a copy with `tools/fetch-woocommerce.sh <version> <dir>`. Set
+`AIW_SMOKE_WOOCOMMERCE_DIR` for the activation test, or copy it into the test site's plugins folder and set
+`AIW_WOOCOMMERCE_DIR` for the integration suite. Bundled third-party code is in `plugin/libraries/`.
+
 `tools/fetch-wordpress.sh <version|latest> <dir>` downloads WordPress. The locked test suite matches
 WordPress 7.0; for a newer WordPress, require the matching `wp-phpunit/wp-phpunit` version first.
 
