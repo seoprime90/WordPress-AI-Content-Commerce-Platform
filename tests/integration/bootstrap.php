@@ -18,16 +18,15 @@ tests_add_filter(
 	'muplugins_loaded',
 	static function () use ( $aiw_root ) {
 		require $aiw_root . '/plugin/aiw-platform.php';
-	}
-);
-
-// The fixture module joins the way an add-on would.
-tests_add_filter(
-	'aiw_register_modules',
-	static function ( $modules ) {
-		require_once __DIR__ . '/../fixtures/FixtureModule.php';
-		$modules[] = new Aiw\Tests\Fixtures\FixtureModule();
-		return $modules;
+		// The fixture module joins the way an add-on would.
+		add_filter(
+			'aiw_register_modules',
+			static function ( $modules ) {
+				require_once __DIR__ . '/../fixtures/FixtureModule.php';
+				$modules[] = new Aiw\Tests\Fixtures\FixtureModule();
+				return $modules;
+			}
+		);
 	}
 );
 
