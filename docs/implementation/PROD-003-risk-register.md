@@ -8,9 +8,10 @@
 | R3 | WordPress reconnects mid-transaction and a query runs outside it | High | Connection check, ledger-based reconciliation, fault test | AIW-603, AIW-604 |
 | R4 | A job acts after permission or approval is gone | High | Explicit checks at run time and before each write; no impersonation | AIW-502 |
 | R5 | A key or private text reaches a log, error or response | High | One redactor, canary tests, field-by-field responses | AIW-203, AIW-902 |
-| R6 | Other active code reads keys or prompts (including AI Client events) | High | Cannot be prevented; state it; recommend trusted plugins and environment keys | none |
+| R6 | Other active code reads keys, or prompts and results through public AI Client events | High | Cannot be prevented; disclose before real use; store nothing from events; recommend trusted plugins and environment keys | AIW-702, AIW-902 |
 | R7 | AI Client behaviour differs from the source reading | High | Prove first with a cost-free provider | AIW-701 |
 | R8 | Coarse provider errors cause wrong retries or double billing | High | Conservative "may be billed" rule; no in-request retry | AIW-605, AIW-702 |
+| R18 | A request costs more than reserved, so spending passes the budget | High | Record in full, flag, stop new admissions, tell the administrator; provider-side spending cap for the manual test | AIW-603, AIW-605 |
 | R9 | Cost figures differ from invoices (estimates, missing usage, changed prices) | Medium | Label estimates, price snapshots, flag unknown usage | AIW-605 |
 | R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks | AIW-502, AIW-903 |
 | R11 | Activation or upgrade fails half way | High | Lock, verify, additive steps, disable the component | AIW-401 |
@@ -23,17 +24,17 @@
 
 ## Product Owner decisions
 
-| ID | Decision | Recommendation | Needed before |
-|---|---|---|---|
-| D1 | Authorize implementation of the milestone | Approve after review | Any task |
-| D2 | Approve ADR-011 state names (job statuses) | Approve | AIW-502 |
-| D3 | Budget currency, and behaviour when no budget is set | US dollars; no real-provider requests until a monthly budget is set | AIW-603 |
-| D4 | Test site and provider account for the manual test | One provider plugin with a small spending cap | AIW-803 |
-| D5 | Retention periods (ADR-021) | Approve the proposed values | Any release |
-| D6 | Product name, folder and text domain | Decide with the brand | Any release |
-| D7 | Credentialed services and short video in V1 | Test AI Client providers first; otherwise revisit V1 scope | Media and Keyword stages |
-| D8 | Accept the changes V1 to V4 in the [verification](PROD-003-technical-verification.md#conflicts-with-approved-documents-and-proposed-resolutions) | Approve | AIW-605 |
-| D9 | Legal view on keeping anonymised audit and cost records | Take advice | Any release |
+| ID | Decision | Status |
+|---|---|---|
+| D1 | Authorize implementation of the milestone. Needed before any task | **Pending** |
+| D2 | Job statuses: exactly `queued`, `running`, `succeeded`, `failed`, `cancelled` | **Approved**, 22 December 2026 |
+| D3 | US dollars; real provider requests blocked until a monthly site budget is explicitly set; fake provider stays available | **Approved**, 22 December 2026 |
+| D4 | Test site and provider account for the manual test (one provider, small spending cap). Needed before AIW-803 | Pending |
+| D5 | Retention periods (ADR-021). Needed before any release | Pending |
+| D6 | Product name, folder and text domain. Needed before any release | Pending |
+| D7 | Credentialed services and short video in V1. Needed before the Media and Keyword stages | Pending |
+| D8 | [Verification changes](PROD-003-technical-verification.md#differences-from-the-prod-002-text-and-their-resolution) V1, V3, V4; V2 with 429 treated as possibly billed | **Approved with correction**, 22 December 2026 |
+| D9 | Legal view on keeping anonymised audit and cost records. Needed before any release | Pending |
 
 ADR-016 and the provider API part of ADR-019 stay Proposed and are not part of this milestone.
 

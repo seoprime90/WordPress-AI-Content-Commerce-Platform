@@ -2,7 +2,9 @@
 
 **22 December 2026:** the PROD-002 documents are merged into `main` (PR #1). PROD-003
 implementation readiness is in review. No application code exists and implementation is not yet
-authorized. ADR-011, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
+authorized (D1 pending). On 22 December 2026 the Product Owner approved the job statuses (D2), the US
+dollar budget rule (D3) and the verification changes with a 429 correction (D8). ADR-011's change-approval
+states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
 ## Roadmap
 1. Foundation (done)
@@ -37,14 +39,16 @@ Project-level risks. Implementation risks are in the
 ## Open questions
 - Product name and brand.
 - Retention periods in ADR-021.
-- State names in ADR-011.
+- Change-approval state names in ADR-011 (job statuses are approved).
 - Whether to adopt the OpenAI-compatible adapter (ADR-016).
 - How credentialed services outside the AI Client will work. Until proven, keyed OpenAI-compatible
   endpoints, direct keyed media services and keyword data-provider APIs (ADR-019) are unsupported.
 - Legal confirmation that anonymised audit and cost records may be kept after erasure.
-- The implementation decisions D1 to D9 in the PROD-003 risk register.
+- Implementation authorization (D1) and decisions D4 to D7 and D9 in the PROD-003 risk register.
 
 ## Change log
 - 2026-12-22: PROD-001 foundation; PROD-002 design draft; corrections after Product Owner review; credential,
   budget, privacy and job permission corrections on the pull request.
 - 2026-12-22: PROD-002 merged; PROD-003 readiness documents drafted.
+- 2026-12-22: D2, D3 and D8 approved; budget overage, AI Client event privacy and Action Scheduler
+  startup rules clarified.

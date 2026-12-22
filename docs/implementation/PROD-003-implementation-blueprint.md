@@ -41,15 +41,28 @@ docs/
 ### Startup order
 | When | Step |
 |---|---|
-| File load | Requirement guard. On failure: admin notice and stop. Then autoloader and `require` Action Scheduler (it must be loaded before `plugins_loaded` priority 0) |
+| File load | Requirement guard. On failure: admin notice and stop. Then autoloader, and `require` Action Scheduler directly in the main file (it registers itself on `plugins_loaded` priority 0, so it cannot be loaded on a later hook) |
 | `plugins_loaded` 10 | Kernel builds the container and core services; collects modules (`aiw_register_modules`) |
-| `init` 1 | Action Scheduler initialises itself |
+| `init` 1 | Action Scheduler initialises and fires `action_scheduler_init`; only now may its functions be called |
 | `init` 5 | Load translations; run pending migrations if stored versions differ; `register` all modules |
 | `init` 25 | `boot` modules (after core registers connectors at 15 and passes keys at 20); collect tasks and jobs |
 | `rest_api_init` | Register routes |
 
 Activation does the requirement check, core migrations and capability grants, and nothing that needs
-`init`. Recurring jobs are scheduled on the first normal request afterwards.
+`init` or Action Scheduler: on the activation request the bundled copy is loaded too late to
+initialise. Recurring jobs are scheduled on the first normal request afterwards.
+
+### Action Scheduler initialization
+- Ready means `action_scheduler_init` has fired (`Action_Scheduler::is_initialized()` confirms it). No
+  `as_*` call is made before that. A dispatch that happens earlier writes the job row and schedules it
+  from that hook.
+- Recurring actions are registered on each normal request from `action_scheduler_init`, only if
+  `as_has_scheduled_action()` finds none, with the unique flag.
+- A scheduling call that returns `0` has not created an action. The job stays `queued`, and a periodic
+  sweep schedules queued jobs that have no pending action. Duplicate actions are harmless because of the claim.
+- WP-Cron is used only if Action Scheduler is still not initialised after `init` priority 1.
+
+Sources: [usage](https://actionscheduler.org/usage/) and [API](https://actionscheduler.org/api/).
 
 ### Container
 `bind(string $id, Closure $factory)`, `get(string $id)`, `has(string $id)`. Services are shared and
@@ -145,7 +158,8 @@ interface JobQueue {
 interface JobHandler { public function handle(JobContext $job): JobOutcome; } // done | continue(cursor) | retry(delay) | fail
 ```
 **D** database, logger, permissions; Action Scheduler. **Flow:** write the `jobs` row, then schedule
-with the uuid as the only argument. The runner claims the row with a conditional update from `queued`
+with the uuid as the only argument, following
+[Action Scheduler initialization](#action-scheduler-initialization). The runner claims the row with a conditional update from `queued`
 to `running`, so a duplicate trigger does nothing.
 **F** Handler exception: `failed` with a redacted message, or re-queued up to the maximum attempts. A
 job left `running` past its lease is re-queued. Unknown type: `failed`. If Action Scheduler cannot
@@ -153,8 +167,10 @@ start, the WP-Cron driver schedules the same uuid.
 **S** Re-check capability inside the handler; never set the current user; arguments are ids only.
 **T** Claim race, retry limit, lease recovery, cancel, both drivers, removed user.
 **A** Each job runs to one final status; a duplicate trigger has no effect.
-Status names come from [ADR-011](../ADRs/ADR-011-workflow-state-and-execution.md), still **Proposed**
-(decision D2).
+Job statuses are exactly `queued`, `running`, `succeeded`, `failed`, `cancelled` (**Approved**, D2; see
+[ADR-011](../ADRs/ADR-011-workflow-state-and-execution.md)). Handler outcomes map to them: `done` to
+`succeeded`, `continue` and `retry` to `queued`, `fail` to `failed`. Approval states for Studio changes
+are not part of this milestone.
 
 ### 2.7 Audit and logging
 ```php
@@ -246,6 +262,7 @@ interface AdapterRegistry { public function add(ProviderAdapter $a): void; publi
 interface ProviderAdapter {
     public function id(): string;
     public function isConfigured(): bool;
+    public function incursCost(): bool;                                   // false only for the fake adapter
     public function models(): array;                                      // ModelInfo[]
     public function execute(ModelInfo $m, AiRequest $r): ProviderResult;  // throws ProviderError
 }
@@ -272,7 +289,7 @@ Money is stored as whole **micro-units** of the budget currency, never as floati
 | 1 Permission | `aiw_use_ai` for the user id; system requests only from registered maintenance jobs | `aiw_forbidden`, nothing written |
 | 2 Task and policy | Task must exist; policy by task, studio, global | `aiw_no_policy` |
 | 3 Model | Primary then fallbacks; keep those configured and capable | `aiw_no_model` |
-| 4 Reserve | Estimate worst cost; per-request maximum; atomic reservation | `aiw_budget` or `aiw_rate`; nothing sent |
+| 4 Reserve | If the adapter incurs cost, require a set monthly site budget; estimate worst cost; per-request maximum; atomic reservation | `aiw_budget_required`, `aiw_budget` or `aiw_rate`; nothing sent |
 | 5 Execute | Mark `sent`, commit, call adapter | Step 6 |
 | 6 Classify | `ProviderError` class | Table in [AI Control Center](../studios/ai-control-center.md#errors-retries-and-fallback) |
 | 7 Settle | Guarded `sent` → `settled` | Left for recovery |
@@ -294,8 +311,7 @@ Money is stored as whole **micro-units** of the budget currency, never as floati
 - **Idempotency:** unique `(user_id, idempotency_key, attempt_no)`. A repeated key never calls the
   provider again; it returns `aiw_duplicate` with the first request's uuid and state.
 - **Estimate:** one token per input character (deliberately high for Persian and English) plus the
-  maximum output tokens, at list price. Actual cost may exceed the reservation; it is recorded in full
-  and the budget can overshoot by that difference.
+  maximum output tokens, at list price.
 - **Unknown usage** (missing or all zero): settle at the reserved amount, source `estimated`.
 - **Unknown price:** blocked while a budget applies, unless the administrator allows it.
 
@@ -315,6 +331,26 @@ Indexes: unique `(request_uuid, attempt_no)`; unique `(user_id, idempotency_key,
 `(state, expires_at)`; `(user_id, created_at)`; counters unique `(scope_type, scope_id, period_key)`.
 Period keys follow the site's time zone.
 
+### Budget currency and missing budget (D3, approved)
+- All budgets, prices and costs are US dollars, stored as micro-dollars.
+- An adapter whose `incursCost()` is true is refused with `aiw_budget_required` until `aiw_ai_budgets`
+  holds a monthly site budget that an administrator explicitly saved. Missing, empty or invalid values
+  are "not set", never "unlimited". No default is written on install or upgrade. A saved value of zero
+  is a set budget that admits no priced request.
+- The check is inside the gateway, so routes, jobs and modules cannot bypass it.
+- The fake adapter needs no budget and spends no money. When a budget is set, tests run it through
+  the same reservation path.
+
+### Budget overages
+A budget limits admission; it cannot guarantee the invoice.
+- Actual cost can exceed the reservation (estimate too low, price changed, late reply). Settlement adds
+  the **full** actual cost with no limit condition. It is never capped or dropped.
+- The row is flagged `over_reservation`. If spent passes a limit, `aiw_budget_exceeded` is raised and
+  `GET /status` shows it.
+- Admission then refuses new requests while spent plus reserved leaves no room. Raising the limit is an
+  explicit, audited administrator action.
+- Requests already sent are not cancelled, so several can overrun at once.
+
 The transaction is specified in
 [Budget reservation](../studios/ai-control-center.md#budget-reservation). Two implementation rules:
 - **Silent reconnect.** WordPress retries a query after reconnecting, which would run it outside the
@@ -329,13 +365,20 @@ The transaction is specified in
 3. `execute`: get the exact model from the registry; `wp_ai_client_prompt()` with instructions, text,
    `using_model`, max tokens, temperature, request timeout, JSON schema if asked; call the
    capability-specific `*_result` method.
+
+**Event privacy.** Core's `wp_ai_client_before_generate_result` and `_after_generate_result` actions carry
+messages, and the second also the result, to any active plugin. We do not subscribe to them, store their
+content or remove other plugins' listeners, and we cannot stop others reading them. The setup
+documentation, the privacy policy text the plugin suggests, and the status route state this before a real
+provider is used.
+
 4. Map `WP_Error` using the [verified codes](PROD-003-technical-verification.md#error-information);
    also catch `Throwable`.
 
 | Signal | Class | May be billed |
 |---|---|---|
 | 401, 403 | sign-in or setup | No |
-| 429 | rate limited | No |
+| 429 | rate limited | **Yes**, unless documented evidence for that provider shows otherwise |
 | other 4xx, `invalid_argument`, `token_limit` | invalid request | No |
 | no model meets requirements (detected before the call) | capability not supported | No |
 | `prevented` | sign-in or setup | No |
@@ -344,7 +387,9 @@ The transaction is specified in
 | network: anything else | timeout | Yes |
 | anything else | unknown | Yes |
 
-"No" releases the reservation at zero cost; "Yes" settles the reserved amount and flags it.
+"No" releases the reservation at zero cost; "Yes" settles the reserved amount and flags it. The list of
+providers with evidence that a 429 is not billed starts **empty**; adding one needs the source recorded in
+the verification document. A retry after a 429 takes its own reservation, so repeated rate limits use up budget.
 
 ### Fake adapter
 Script per test: success with given usage, no usage, each error class, delay, invalid JSON, and a
@@ -364,6 +409,9 @@ callbacks; these routes.
 | `POST /ai/test-requests` | `aiw_manage_ai` and `aiw_use_ai` |
 | `GET /ai/requests` | `aiw_view_usage` |
 | `GET /jobs/{uuid}` | owner of the job or `aiw_manage` |
+
+**Real providers need a budget:** `POST /ai/test-requests` to a real provider fails until
+`PUT /ai/budgets` has set the monthly site budget.
 
 **Excluded:** every studio and its screens, admin UI, Skills (only the empty `SkillResolver`),
 streaming, embeddings, image, audio and video, direct and OpenAI-compatible adapters, automatic model

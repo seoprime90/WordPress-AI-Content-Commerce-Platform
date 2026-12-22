@@ -1,7 +1,7 @@
 # Decision records
 
 **Approved** = approved by the Product Owner (PROD-002 and its review, 22 December 2026).
-**Proposed** = awaiting approval. Still Proposed: ADR-011, ADR-016, ADR-021 and the provider API part
+**Proposed** = awaiting approval. Still Proposed: ADR-011 (except its job statuses), ADR-016, ADR-021 and the provider API part
 of ADR-019. Capabilities not yet proven are listed as
 [implementation tests](studios/ai-control-center.md#implementation-tests-not-yet-proven), not decisions.
 
@@ -17,7 +17,7 @@ of ADR-019. Capabilities not yet proven are listed as
 | 008 | No workflow engine in this phase | Module-level approval states are enough | Approved |
 | 009 | WordPress Connectors is the only credential storage and retrieval mechanism; without a connector the provider is disabled | One place for keys. Core does not encrypt database keys | Approved |
 | 010 | WordPress hooks as the event system | No new abstraction | Approved |
-| 011 | [Workflow state and execution](ADRs/ADR-011-workflow-state-and-execution.md) | Module-owned states, no engine. State names not yet approved | Proposed |
+| 011 | [Workflow state and execution](ADRs/ADR-011-workflow-state-and-execution.md) | Module-owned states, no engine. Job statuses approved (22 December 2026); change-approval states not yet approved | Proposed |
 | 012 | Technical prefix `aiw_`, independent of the future brand | Renaming stored data later is costly | Approved |
 | 013 | Our code GPL-2.0-or-later; Action Scheduler bundled in the ZIP | Action Scheduler is GPL-3.0, so the shipped package is GPL-3; buyers may redistribute GPL code | Approved |
 | 014 | Markdown Skills with keyed sections, lockable, fixed precedence | Predictable inheritance in any language | Approved |
@@ -29,3 +29,15 @@ of ADR-019. Capabilities not yet proven are listed as
 | 020 | Direct plugin sales as the initial commercial model | WordPress.org does not allow locked paid features | Approved |
 | 021 | Retention defaults: capture window 1 hour, capture 24 hours, Skill test runs 30 days, job status 30 days, diagnostics 14 days, audit 12 months, AI usage 13 months | Keep data no longer than needed | Proposed |
 | 022 | Seven initial tables; Skills as post type plus version table | Query-heavy and historical data only | Approved |
+
+## PROD-003 decisions
+Approved by the Product Owner on 22 December 2026. The full list, including what is still open, is in
+the [risk register](implementation/PROD-003-risk-register.md#product-owner-decisions).
+
+| Ref | Decision |
+|---|---|
+| D2 | Job statuses are exactly `queued`, `running`, `succeeded`, `failed`, `cancelled` |
+| D3 | V1 budgets are in US dollars. Real provider requests are blocked until a monthly site budget is explicitly set. The fake provider stays available without spending |
+| D8 | Accept verification changes V1, V3 and V4, and V2 with a correction: an HTTP 429 may have been billed unless documented evidence for that provider shows otherwise |
+
+Authorization to implement (D1) is **not** given.

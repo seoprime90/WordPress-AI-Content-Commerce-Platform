@@ -6,7 +6,7 @@ A standalone commercial WordPress plugin for AI-assisted content, SEO, WooCommer
 media, publishing and analytics. Persian and English, including right-to-left screens.
 
 **Stage:** implementation readiness. There is no plugin code yet. The overall architecture is approved.
-Still Proposed: ADR-011, ADR-016, ADR-021 and the keyword provider APIs in ADR-019
+Still Proposed: ADR-011 (except job statuses), ADR-016, ADR-021 and the keyword provider APIs in ADR-019
 ([decisions](docs/decisions.md)).
 
 **Requires:** WordPress 7.0+, PHP 8.2+. WooCommerce only for product features.

@@ -33,9 +33,9 @@ Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: M · Status
 ### AIW-103 Bundle Action Scheduler
 Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: S · Status: Not started
 
-- **Work:** Vendor a tagged release, load before plugins_loaded 0, include licences, record version.
-- **Accept:** Initialises alone and beside WooCommerce's copy.
-- **Test:** Integration test with and without WooCommerce.
+- **Work:** Vendor a tagged release, require it from the main file, include licences, record version, readiness check on action_scheduler_init.
+- **Accept:** Initialises alone and beside WooCommerce's copy; no as_ call happens before it is ready, including on activation.
+- **Test:** Integration tests with and without WooCommerce, early dispatch and activation.
 
 ## Stage 2. Module lifecycle and contracts
 
@@ -111,9 +111,9 @@ Owner: Claude Code · Depends on: AIW-402, AIW-203, AIW-301 · Risk: Medium · E
 ### AIW-502 Job queue with two drivers
 Owner: Claude Code · Depends on: AIW-402, AIW-103, AIW-501, AIW-301 · Risk: High · Effort: L · Status: Not started
 
-- **Work:** Claim, retry, lease, cancel, identity rules. Needs decision D2.
-- **Accept:** One final status per job; duplicate trigger has no effect.
-- **Test:** Race, retry, lease, both drivers, removed user.
+- **Work:** Claim, retry, lease, cancel, identity rules, sweep, deferred scheduling until Action Scheduler is ready.
+- **Accept:** Only the five approved statuses (D2); each job reaches one final status; duplicate trigger has no effect.
+- **Test:** Race, retry, lease, both drivers, early dispatch, failed scheduling call, removed user.
 
 ### AIW-503 REST foundation
 Owner: Claude Code · Depends on: AIW-301, AIW-501, AIW-502 · Risk: Medium · Effort: M · Status: Not started
@@ -148,16 +148,16 @@ Owner: Claude Code · Depends on: AIW-202 · Risk: Low · Effort: M · Status: N
 ### AIW-602 Policy, model and price resolution
 Owner: Claude Code · Depends on: AIW-601, AIW-302 · Risk: Medium · Effort: M · Status: Not started
 
-- **Work:** Task, studio, global precedence; configured and capable filter; price entries.
+- **Work:** Task, studio, global precedence; configured and capable filter; US dollar price entries.
 - **Accept:** Each precedence case selects the expected model.
 - **Test:** Unit table tests.
 
 ### AIW-603 Budget reservation and settlement
 Owner: Claude Code · Depends on: AIW-403, AIW-201 · Risk: Critical · Effort: L · Status: Not started
 
-- **Work:** Transaction, fixed lock order, guarded states, rate limit, idempotency, connection check.
-- **Accept:** Never reserves above budget; settlement applies once.
-- **Test:** Parallel processes, rollback and duplicate tests.
+- **Work:** Transaction, fixed lock order, guarded states, rate limit, idempotency, connection check, required budget for costed adapters, overage settlement.
+- **Accept:** Never admits above budget; costed requests are refused with no budget set; actual cost above reservation is recorded in full once.
+- **Test:** Parallel processes, rollback, duplicate, missing-budget and overage tests.
 
 ### AIW-604 Recovery and reconciliation
 Owner: Claude Code · Depends on: AIW-603, AIW-502 · Risk: Critical · Effort: M · Status: Not started
@@ -170,7 +170,7 @@ Owner: Claude Code · Depends on: AIW-603, AIW-502 · Risk: Critical · Effort: 
 Owner: Claude Code · Depends on: AIW-602, AIW-603, AIW-301, AIW-501 · Risk: High · Effort: L · Status: Not started
 
 - **Work:** The nine steps, attempts, fallback, events, usage records.
-- **Accept:** Acceptance cases for fallback, refusal and unknown usage pass with the fake adapter.
+- **Accept:** Fallback, refusal, unknown usage and overage cases pass with the fake adapter; a 429 settles as possibly billed; fake works without a budget.
 - **Test:** Integration tests per error class.
 
 ## Stage 7. WordPress AI Client adapter proof
@@ -185,9 +185,9 @@ Owner: Claude Code · Depends on: AIW-102, AIW-103 · Risk: High · Effort: M ·
 ### AIW-702 WordPress AI Client adapter
 Owner: Claude Code · Depends on: AIW-605, AIW-701 · Risk: High · Effort: M · Status: Not started
 
-- **Work:** Implement the adapter and error mapping.
-- **Accept:** Passes the adapter contract tests with the fake provider on both versions.
-- **Test:** Contract and mapping tests.
+- **Work:** Implement the adapter, error mapping and the event privacy rules.
+- **Accept:** Passes the contract tests on both versions; 429 maps to possibly billed; nothing from AI Client events is stored.
+- **Test:** Contract, mapping and event-content tests.
 
 ## Stage 8. First end-to-end AI request
 
@@ -195,7 +195,7 @@ Owner: Claude Code · Depends on: AIW-605, AIW-701 · Risk: High · Effort: M ·
 Owner: Claude Code · Depends on: AIW-503, AIW-605, AIW-702 · Risk: Medium · Effort: M · Status: Not started
 
 - **Work:** Models, policy, budgets, prices, test request, usage.
-- **Accept:** Administrator can configure and run a request; others cannot.
+- **Accept:** Administrator can configure and run a request; others cannot; a real adapter is refused until a budget is set.
 - **Test:** REST tests.
 
 ### AIW-802 End-to-end automated scenario
@@ -208,7 +208,7 @@ Owner: Claude Code · Depends on: AIW-801, AIW-604, AIW-505 · Risk: Medium · E
 ### AIW-803 Manual test with a real provider
 Owner: Product Owner · Depends on: AIW-802 · Risk: Medium · Effort: S · Status: Not started
 
-- **Work:** Owner installs a provider plugin and key on a test site and follows a written script (decision D4).
+- **Work:** Owner installs a provider plugin and key on a test site, sets a monthly budget and follows a written script that states other plugins can see prompts (decision D4).
 - **Accept:** Request succeeds; usage and cost recorded; no key in any log.
 - **Test:** Scripted manual run with evidence.
 
@@ -218,13 +218,13 @@ Owner: Product Owner · Depends on: AIW-802 · Risk: Medium · Effort: S · Stat
 Owner: Claude Code · Depends on: AIW-802 · Risk: Critical · Effort: M · Status: Not started
 
 - **Work:** Sustained parallel and fault runs on both databases.
-- **Accept:** Zero overspend and zero double settlement.
+- **Accept:** No admission above the budget, overages recorded in full, zero double settlement.
 - **Test:** Repeated stress runs.
 
 ### AIW-902 Security gate
 Owner: Claude Code · Depends on: AIW-802 · Risk: High · Effort: M · Status: Not started
 
-- **Work:** Secret leakage, authorization and input review.
+- **Work:** Secret leakage, authorization, input and event privacy review.
 - **Accept:** No High or Critical finding open.
 - **Test:** Canary scan and route review.
 
