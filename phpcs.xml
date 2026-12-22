@@ -13,8 +13,9 @@
 		<exclude name="WordPress.Files.FileName"/>
 	</rule>
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
-		<!-- Tests must define constants that WordPress owns. -->
+		<!-- Tests and command-line steps use WordPress' own constants, hooks and script variables. -->
 		<exclude-pattern>tests/*</exclude-pattern>
+		<exclude-pattern>tools/*</exclude-pattern>
 		<properties>
 			<property name="prefixes" type="array">
 				<!-- The approved prefix (ADR-012); written with its separator to meet the length rule. -->
