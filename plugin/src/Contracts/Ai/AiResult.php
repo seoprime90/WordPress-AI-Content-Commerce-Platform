@@ -26,15 +26,15 @@ final class AiResult {
 	/**
 	 * Creates a result.
 	 *
-	 * @param string             $requestUuid   Request id.
-	 * @param string             $output        Output.
-	 * @param string             $provider      Provider used.
-	 * @param string             $model         Model requested.
-	 * @param ?TokenUsage        $usage         Usage, or null when unknown.
-	 * @param ?int               $costMicros    Cost, or null when unknown.
-	 * @param CostSource         $costSource    Where the cost comes from.
-	 * @param int                $attempts      Provider attempts.
-	 * @param string[]           $warnings      Warnings.
+	 * @param string      $requestUuid Request id.
+	 * @param string      $output      Output.
+	 * @param string      $provider    Provider used.
+	 * @param string      $model       Model requested.
+	 * @param ?TokenUsage $usage       Usage, or null when unknown.
+	 * @param ?int        $costMicros  Cost, or null when unknown.
+	 * @param CostSource  $costSource  Where the cost comes from.
+	 * @param int         $attempts    Provider attempts.
+	 * @param string[]    $warnings    Warnings.
 	 * @throws InvalidArgumentException When a value is out of range.
 	 */
 	public function __construct(

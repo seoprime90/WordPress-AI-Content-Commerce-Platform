@@ -36,7 +36,7 @@ interface Settings {
 	/**
 	 * Declares a module's settings.
 	 *
-	 * @param string         $module Module id.
+	 * @param string $module Module id.
 	 * @param Schema $schema The schema.
 	 * @return void
 	 */
