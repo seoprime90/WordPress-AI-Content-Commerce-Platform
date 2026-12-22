@@ -27,7 +27,7 @@ function aiw_platform_unmet_requirements( $php_version, $wp_version ) {
 	}
 
 	// Treat "7.0-beta1" or "7.0-alpha-123" as 7.0, as WordPress core does.
-	$wp_release = preg_replace( '/-.*$/', '', $wp_version );
+	$wp_release = (string) preg_replace( '/-.*$/', '', $wp_version );
 
 	if ( version_compare( $wp_release, '7.0', '<' ) ) {
 		$unmet['wp'] = '7.0';
