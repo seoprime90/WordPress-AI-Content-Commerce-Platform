@@ -108,14 +108,16 @@ AI scoring of quality is later work. Test runs go through the AI Gateway and its
 | Data | Stored | Kept |
 |---|---|---|
 | Saved test cases (sample input and checks) | With the Skill, editable | Until the case or Skill is deleted |
-| Test runs (input, output, check results) | `skill_test_runs` | 30 days, or deleted earlier by hand |
+| Test runs (input, output, check results) | `skill_test_runs` | 30 days (proposed, ADR-021), or deleted earlier by hand |
 
 - Only users with `aiw_manage_skills` can see or delete them; running a test also needs `aiw_use_ai`.
 - The screen warns not to use real customer data and names the provider that will receive the sample.
 - Test cases and runs are not included in Skill export, logs or support files.
 - Deleting a Skill deletes its cases and runs.
-- WordPress personal data tools find records by user account. They cannot find personal details typed
-  inside sample text, which must be deleted by hand.
+- Custom tables are not covered by WordPress automatically. The plugin registers its own export and
+  erase callbacks ([Architecture: Personal data](../architecture.md#personal-data)).
+- Those callbacks find records by user account. They cannot find other people's details typed inside
+  sample text, which must be deleted by hand.
 
 ## Contract with Content and Product Studios
 
