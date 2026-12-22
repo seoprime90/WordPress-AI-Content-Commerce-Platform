@@ -1,7 +1,7 @@
 # Decision records
 
 **Approved** = approved by the Product Owner (PROD-002 and its review, 22 December 2026).
-**Proposed** = awaiting approval. Still Proposed: ADR-011 (except its job statuses), ADR-016, ADR-021, the provider API part
+**Proposed** = awaiting approval. Still Proposed: ADR-011 (except its job statuses), ADR-016, ADR-021 and the provider API part
 of ADR-019. Capabilities not yet proven are listed as
 [implementation tests](studios/ai-control-center.md#implementation-tests-not-yet-proven), not decisions.
 
