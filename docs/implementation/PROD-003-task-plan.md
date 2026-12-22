@@ -17,18 +17,20 @@ Longest chain (13 tasks): AIW-101 → AIW-102 → AIW-201 → AIW-203 → AIW-40
 ## Stage 1. Plugin skeleton and bootstrap
 
 ### AIW-101 Plugin skeleton and requirement guard
-Owner: Claude Code · Depends on: none · Risk: Medium · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: none · Risk: Medium · Effort: S · Status: In review (PR #3)
 
 - **Work:** Layout, header, guard, autoloader, licence, uninstall entry.
 - **Accept:** Activates on WordPress 7.0 with PHP 8.2; refuses older versions with a message and no fatal error.
 - **Test:** Activation tests on supported and unsupported versions.
+- **Evidence:** activation smoke tests on WordPress 7.0 and latest (supported) and on PHP 7.4, PHP 8.1 and WordPress 6.9 (unsupported).
 
 ### AIW-102 Test harness, static checks and CI
-Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: M · Status: In review (PR #3)
 
 - **Work:** PHPUnit unit and integration suites, non-temporary table support, coding standards, PHPStan, matrix.
 - **Accept:** Pipeline runs green on the full matrix with an empty plugin.
 - **Test:** A deliberately failing check fails the pipeline.
+- **Evidence:** all 24 integration combinations passed at commit 595c06c; `tools/verify-gates.sh` shows each gate failing on bad input.
 
 ### AIW-103 Bundle Action Scheduler
 Owner: Claude Code · Depends on: AIW-101 · Risk: Medium · Effort: S · Status: Not started

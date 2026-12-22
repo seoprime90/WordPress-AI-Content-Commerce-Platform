@@ -58,3 +58,5 @@ Project-level risks. Implementation risks are in the
 - 2026-12-22: D10 and D11 approved: one real AI request at a time, held by a database lock (the marker
   file was removed); recorded may-have-been-billed errors do not block. Tests F1 to F18.
 - 2026-12-22: D1 approved; Milestone 1 implementation started with AIW-101 and AIW-102.
+- 2026-12-22: AIW-101 and AIW-102 implemented and in review (PR #3). 28 tasks not started. WooCommerce
+  runs begin with AIW-103.
