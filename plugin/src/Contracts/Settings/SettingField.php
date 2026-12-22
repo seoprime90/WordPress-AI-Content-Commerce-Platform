@@ -115,6 +115,6 @@ final class SettingField {
 		}
 
 		// Invalid UTF-8 makes the match fail. Length is counted in characters.
-		return 1 === preg_match( '/^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]{0,' . $this->maxLength . '}+\z/u', $value ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		return 1 === preg_match( '/^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]{0,' . $this->maxLength . '}+\z/u', $value ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase,WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 	}
 }

@@ -131,17 +131,18 @@ final class SettingsTest extends WP_UnitTestCase {
 			/**
 			 * Remembers one record.
 			 *
-			 * @param int                  $actorId Acting user.
+			 * @param int                  $actor_id Acting user.
 			 * @param string               $action  What happened.
 			 * @param ObjectRef            $target  The object.
 			 * @param array<string, mixed> $before  Before.
 			 * @param array<string, mixed> $after   After.
+			 * @throws RuntimeException When told to fail.
 			 */
-			public function record( int $actorId, string $action, ObjectRef $target, array $before = array(), array $after = array() ): void {
+			public function record( int $actor_id, string $action, ObjectRef $target, array $before = array(), array $after = array() ): void {
 				if ( $this->fails ) {
 					throw new RuntimeException( 'audit down' );
 				}
-				$this->records[] = array( $actorId, $action, $target->type, $target->id, $before, $after );
+				$this->records[] = array( $actor_id, $action, $target->type, $target->id, $before, $after );
 			}
 		};
 	}
