@@ -10,10 +10,8 @@ namespace Aiw\Contracts\Database;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The only way a migration touches the schema.
- *
- * PROVISIONAL (risk R23): this shape is a proposal, not approved architecture. AIW-401 must
- * confirm or replace it before building on it.
+ * The only way a migration touches the schema (ADR-024). Tables are named by their short name, so a
+ * migration cannot reach another table by accident. Nothing here drops, renames or changes a column.
  */
 interface SchemaBuilder {
 
@@ -26,34 +24,48 @@ interface SchemaBuilder {
 	public function table( string $name ): string;
 
 	/**
-	 * Creates or extends a table. Never drops anything.
+	 * Creates the table, or adds the columns and indexes it lacks. Anything else is refused before
+	 * a statement runs.
 	 *
-	 * @param string $createSql A CREATE TABLE statement in the format dbDelta accepts.
+	 * @param string $name      Name without prefixes.
+	 * @param string $createSql One CREATE TABLE statement for that table, in the format dbDelta
+	 *                          accepts, ending in ENGINE=InnoDB and optionally charset and collation.
 	 * @return void
 	 */
-	public function apply( string $createSql ): void; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+	public function apply( string $name, string $createSql ): void; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+
+	/**
+	 * Inserts a row unless its key already has one. An existing row is never changed.
+	 *
+	 * @param string               $name    Name without prefixes.
+	 * @param array<string, mixed> $key     Columns and values of the primary key or one unique index.
+	 * @param array<string, mixed> $fixed   Values an existing row must also have.
+	 * @param array<string, mixed> $initial Values used only when the row is inserted.
+	 * @return void
+	 */
+	public function seed( string $name, array $key, array $fixed, array $initial = array() ): void;
 
 	/**
 	 * Column names of a table.
 	 *
-	 * @param string $table Full table name.
-	 * @return string[] Names.
+	 * @param string $name Name without prefixes.
+	 * @return string[] Names; none when the table is missing.
 	 */
-	public function columns( string $table ): array;
+	public function columns( string $name ): array;
 
 	/**
-	 * Index names of a table.
+	 * Indexes of a table, by index name.
 	 *
-	 * @param string $table Full table name.
-	 * @return string[] Names.
+	 * @param string $name Name without prefixes.
+	 * @return array<string, array{unique: bool, columns: string[]}> None when the table is missing.
 	 */
-	public function indexes( string $table ): array;
+	public function indexes( string $name ): array;
 
 	/**
 	 * Storage engine of a table.
 	 *
-	 * @param string $table Full table name.
+	 * @param string $name Name without prefixes.
 	 * @return string|null Engine, or null when the table is missing.
 	 */
-	public function engine( string $table ): ?string;
+	public function engine( string $name ): ?string;
 }

@@ -78,3 +78,4 @@ tests_add_filter(
 
 require getenv( 'WP_PHPUNIT__DIR' ) . '/includes/bootstrap.php';
 require __DIR__ . '/RealTablesTestCase.php';
+require __DIR__ . '/SchemaTestCase.php';

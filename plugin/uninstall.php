@@ -38,5 +38,6 @@ if ( get_option( 'aiw_remove_data_on_uninstall' ) ) {
 
 	delete_option( 'aiw_capability_grants' );
 	delete_option( 'aiw_disabled_modules' );
+	delete_option( 'aiw_schema_state' );
 	delete_option( 'aiw_remove_data_on_uninstall' );
 }

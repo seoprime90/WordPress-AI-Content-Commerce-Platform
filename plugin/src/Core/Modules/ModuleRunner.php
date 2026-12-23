@@ -32,6 +32,9 @@ final class ModuleRunner implements ModuleRegistry {
 	 */
 	public const API_VERSION = 1;
 
+	// Schema components that are not modules.
+	private const RESERVED = array( 'core', 'gateway' );
+
 	/**
 	 * Modules by id.
 	 *
@@ -84,16 +87,19 @@ final class ModuleRunner implements ModuleRegistry {
 	/**
 	 * Creates a registry.
 	 *
-	 * @param Container $services      Given to modules.
-	 * @param Closure   $disabled      Returns the ids the site owner switched off.
-	 * @param Closure   $plugin_active Given a plugin file, says whether it is active.
-	 * @param string    $wp_version    Running WordPress version.
+	 * @param Container    $services      Given to modules.
+	 * @param Closure      $disabled      Returns the ids the site owner switched off.
+	 * @param Closure      $plugin_active Given a plugin file, says whether it is active.
+	 * @param string       $wp_version    Running WordPress version.
+	 * @param Closure|null $prepare       Given an id and a module, readies what it needs; returns why
+	 *                                    it cannot run, or null. Runs before any module registers.
 	 */
 	public function __construct(
 		private readonly Container $services,
 		private readonly Closure $disabled,
 		private readonly Closure $plugin_active,
-		private readonly string $wp_version
+		private readonly string $wp_version,
+		private readonly ?Closure $prepare = null
 	) {
 	}
 
@@ -115,6 +121,8 @@ final class ModuleRunner implements ModuleRegistry {
 
 		if ( 1 !== preg_match( '/^[a-z][a-z0-9_-]*$/', $id ) ) {
 			$this->rejected[] = $class . ': the module id is not valid';
+		} elseif ( in_array( $id, self::RESERVED, true ) ) {
+			$this->rejected[] = $class . ': the id "' . $id . '" belongs to the platform';
 		} elseif ( $this->started ) {
 			$this->rejected[] = $class . ': added after modules had started';
 		} elseif ( isset( $this->modules[ $id ] ) ) {
@@ -194,6 +202,24 @@ final class ModuleRunner implements ModuleRegistry {
 
 		foreach ( array_keys( $this->modules ) as $id ) {
 			$this->visit( $id, array() );
+		}
+
+		if ( null !== $this->prepare ) {
+			foreach ( $this->order as $id ) {
+				if ( ! $this->requirements_hold( $id ) ) {
+					continue;
+				}
+
+				try {
+					$reason = ( $this->prepare )( $id, $this->modules[ $id ] );
+
+					if ( null !== $reason ) {
+						$this->leave_out( $id, (string) $reason );
+					}
+				} catch ( Throwable $error ) {
+					$this->fail( $id, self::describe( 'preparation', $error ) );
+				}
+			}
 		}
 
 		foreach ( $this->order as $id ) {

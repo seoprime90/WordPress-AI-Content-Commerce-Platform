@@ -34,13 +34,15 @@ final class FixtureModule implements Module {
 	 * @param string                  $throws_in    "register", "boot", "requirements", "capabilities" or empty.
 	 * @param int                     $api_version  Module API version.
 	 * @param array<string, string[]> $capabilities Declared capabilities.
+	 * @param mixed[]                 $migrations   Schema steps.
 	 */
 	public function __construct(
 		private readonly string $id = 'fixture',
 		private readonly ?Requirements $requirements = null,
 		private readonly string $throws_in = '',
 		private readonly int $api_version = 1,
-		private readonly array $capabilities = array()
+		private readonly array $capabilities = array(),
+		private readonly array $migrations = array()
 	) {
 	}
 
@@ -117,12 +119,12 @@ final class FixtureModule implements Module {
 	}
 
 	/**
-	 * None.
+	 * As configured.
 	 *
-	 * @return array{}
+	 * @return mixed[]
 	 */
 	public function migrations(): array {
-		return array();
+		return $this->migrations;
 	}
 
 	/**

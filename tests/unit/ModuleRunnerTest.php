@@ -188,4 +188,16 @@ final class ModuleRunnerTest extends TestCase {
 		$this->assertCount( 3, $runner->rejected() );
 		$this->assertSame( 'Unknown module.', $runner->status( 'late' )->reason );
 	}
+
+	/**
+	 * Platform component names cannot be module ids.
+	 */
+	public function test_platform_component_names_cannot_be_module_ids() {
+		$runner = $this->runner();
+		$runner->add( new FixtureModule( 'core' ) );
+		$runner->add( new FixtureModule( 'gateway' ) );
+
+		$this->assertCount( 2, $runner->rejected() );
+		$this->assertSame( 'Unknown module.', $runner->status( 'core' )->reason );
+	}
 }
