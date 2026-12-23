@@ -10,10 +10,7 @@ namespace Aiw\Contracts\Settings;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Allowed setting types. There is deliberately no type for secrets.
- *
- * PROVISIONAL (risk R23): this shape is a proposal, not approved architecture. AIW-302 must
- * confirm or replace it before building on it.
+ * Allowed setting types. There is deliberately no type for secrets (ADR-023).
  */
 enum SettingType: string {
 
@@ -33,7 +30,7 @@ enum SettingType: string {
 	case Boolean = 'boolean';
 
 	/**
-	 * List or map.
+	 * List of texts.
 	 */
-	case Items = 'items';
+	case TextList = 'text_list';
 }

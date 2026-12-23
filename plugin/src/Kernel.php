@@ -7,12 +7,14 @@
 
 namespace Aiw;
 
+use Aiw\Contracts\Audit\AuditLog;
 use Aiw\Contracts\Container;
 use Aiw\Contracts\Logging\Logger;
 use Aiw\Contracts\Logging\Redactor;
 use Aiw\Contracts\Modules\Module;
 use Aiw\Contracts\Modules\ModuleRegistry;
 use Aiw\Contracts\Permissions\Permissions;
+use Aiw\Contracts\Settings\Settings;
 use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Core\Container\ServiceContainer;
 use Aiw\Core\Logging\ErrorLogLogger;
@@ -22,6 +24,7 @@ use Aiw\Core\Modules\ModuleSwitches;
 use Aiw\Core\Permissions\CapabilityGrants;
 use Aiw\Core\Permissions\CapabilityMap;
 use Aiw\Core\Permissions\UserPermissions;
+use Aiw\Core\Settings\OptionSettings;
 use Aiw\Core\Skills\NullSkillResolver;
 use Throwable;
 
@@ -122,6 +125,20 @@ final class Kernel {
 			Permissions::class,
 			static function () use ( $capabilities ): Permissions {
 				return new UserPermissions( $capabilities );
+			}
+		);
+
+		self::$container->bindCore(
+			Settings::class,
+			static function ( Container $services ): Settings {
+				$permissions = $services->get( Permissions::class );
+				$redactor    = $services->get( Redactor::class );
+				$logger      = $services->get( Logger::class );
+				$audit       = $services->has( AuditLog::class ) ? $services->get( AuditLog::class ) : null;
+				assert( $permissions instanceof Permissions && $redactor instanceof Redactor && $logger instanceof Logger );
+				assert( null === $audit || $audit instanceof AuditLog );
+
+				return new OptionSettings( $permissions, $redactor, $logger, $audit );
 			}
 		);
 

@@ -29,6 +29,7 @@ of ADR-019. Capabilities not yet proven are listed as
 | 020 | Direct plugin sales as the initial commercial model | WordPress.org does not allow locked paid features | Approved |
 | 021 | Retention defaults: capture window 1 hour, capture 24 hours, Skill test runs 30 days, job status 30 days, diagnostics 14 days, audit 12 months, AI usage 13 months | Keep data no longer than needed | Proposed |
 | 022 | Seven initial tables; Skills as post type plus version table | Query-heavy and historical data only | Approved |
+| 023 | [Settings contract](ADRs/ADR-023-settings-contract.md): small typed schema, one option per module, no secrets | Modules need a stable way to declare settings | Approved |
 
 ## PROD-003 decisions
 Approved by the Product Owner on 22 December 2026. The full list, including what is still open, is in

@@ -22,6 +22,20 @@ if ( get_option( 'aiw_remove_data_on_uninstall' ) ) {
 		}
 	}
 
+	global $wpdb;
+
+	// One option per module; modules are not loaded here, so find them by name.
+	$aiw_settings = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- One lookup during uninstall.
+		$wpdb->prepare(
+			"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+			$wpdb->esc_like( 'aiw_' ) . '%' . $wpdb->esc_like( '_settings' )
+		)
+	);
+
+	foreach ( $aiw_settings as $aiw_option ) {
+		delete_option( $aiw_option );
+	}
+
 	delete_option( 'aiw_capability_grants' );
 	delete_option( 'aiw_disabled_modules' );
 	delete_option( 'aiw_remove_data_on_uninstall' );

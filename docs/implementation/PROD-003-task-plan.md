@@ -53,8 +53,9 @@ Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: D
 - **Evidence:** `ServiceContainerTest`, `ContractsTest` and `DependencyRuleTest`; `KernelContainerTest` in the
   integration suite; `composer deps` in CI, proven to fail by `tools/verify-gates.sh`.
 - **Left to later tasks:** `Logger` and `Redactor` (AIW-203). Only the Skill resolver has an implementation.
-- **Provisional (R23, open):** the shapes of `Settings\Schema`, `Settings\SettingField` and
-  `Database\SchemaBuilder` were not in the blueprint. They are not approved; AIW-302 and AIW-401 review them.
+- **R23 (open):** the shapes of `Settings\Schema`, `Settings\SettingField` and `Database\SchemaBuilder` were
+  not in the blueprint. The settings shapes are settled by [ADR-023](../ADRs/ADR-023-settings-contract.md);
+  `SchemaBuilder` is still provisional until AIW-401 reviews it.
 
 ### AIW-202 Module registry and fixture module
 Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: Done (PR #6, merged)
@@ -81,20 +82,20 @@ Owner: Claude Code · Depends on: AIW-201 · Risk: High · Effort: S · Status: 
 ## Stage 3. Permissions and settings
 
 ### AIW-301 Capabilities and permission service
-Owner: Claude Code · Depends on: AIW-202 · Risk: High · Effort: S · Status: In review
+Owner: Claude Code · Depends on: AIW-202 · Risk: High · Effort: S · Status: Done (PR #8, merged)
 
 - **Work:** Grants, checks by explicit user id, object checks.
 - **Accept:** Role matrix matches the architecture; removed grants are not re-added.
 - **Test:** Role and object permission tests.
 
 ### AIW-302 Settings service
-Owner: Claude Code · Depends on: AIW-301 · Risk: Low · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-301 · Risk: Low · Effort: M · Status: Ready for merge (PR #9)
 
 - **Work:** Schema-checked per-module options.
 - **Accept:** Invalid values never stored; secret fields impossible.
 - **Test:** Sanitizer and default tests.
-- **Review point before building (R23):** confirm or replace the provisional `Settings\Schema`,
-  `Settings\SettingField` and `SettingType`, and get Product Owner approval before they are binding.
+- **Review point (R23), done:** `Settings\Schema`, `Settings\SettingField` and `SettingType` are settled by
+  [ADR-023](../ADRs/ADR-023-settings-contract.md), approved by the Product Owner.
 
 ## Stage 4. Database and migrations
 
@@ -126,7 +127,7 @@ Owner: Claude Code · Depends on: AIW-401 · Risk: High · Effort: S · Status: 
 ### AIW-501 Diagnostic and audit storage
 Owner: Claude Code · Depends on: AIW-402, AIW-203, AIW-301 · Risk: Medium · Effort: S · Status: Not started
 
-- **Work:** Persist logs and audit records.
+- **Work:** Persist logs and audit records. Bind `AuditLog` as a core service so settings changes are audited.
 - **Accept:** Failed audit write stops the change; logging never throws.
 - **Test:** Failure injection and canary tests.
 

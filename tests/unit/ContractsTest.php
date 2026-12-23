@@ -62,7 +62,7 @@ final class ContractsTest extends TestCase {
 			'progress over 100'         => array( static fn() => new JobStatus( 'u', 't', JobState::Running, null, 1, 101 ) ),
 			'object without id'         => array( static fn() => new ObjectRef( 'post', '' ) ),
 			'unnamed setting'           => array( static fn() => new SettingField( '', SettingType::Text, '' ) ),
-			'duplicate setting'         => array( static fn() => new Schema( new SettingField( 'a', SettingType::Text, '' ), new SettingField( 'a', SettingType::Integer, 1 ) ) ),
+			'duplicate setting'         => array( static fn() => new Schema( array( new SettingField( 'a', SettingType::Text, '' ), new SettingField( 'a', SettingType::Integer, 1 ) ) ) ),
 		);
 	}
 
