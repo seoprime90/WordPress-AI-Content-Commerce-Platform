@@ -5,8 +5,7 @@ implementation of Milestone 1 (D1). Work follows the [task plan](implementation/
 ADR-024 (database migrations) is approved; AIW-401 is not started.
 ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
-**Progress (30 tasks):** 7 done (AIW-101, 102, 103, 201, 202, 203 and 301), 1 ready for merge and not yet
-merged (AIW-302, PR #9), 22 not started.
+**Progress (30 tasks):** 8 done (AIW-101, 102, 103, 201, 202, 203, 301 and 302), 22 not started.
 
 ## Roadmap
 1. Foundation (done)
