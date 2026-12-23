@@ -1,9 +1,9 @@
 # ADR-024: Database migrations and SchemaBuilder
 
-**Status:** Proposed (AIW-401 design, 22 December 2026). Nothing is implemented. Approving it settles
-the rest of risk R23.
+**Status:** Approved (22 December 2026, under the Product Owner's delegation of technical architecture
+decisions to ChatGPT). Settles the rest of risk R23. Implementation is task AIW-401.
 
-## Recommendation on R23: replace the provisional `SchemaBuilder`
+## R23: replace the provisional `SchemaBuilder`
 Its shape is nearly right, but it cannot support three approved requirements:
 
 - AIW-403 creates the execution lock row in a migration, and the builder cannot insert a row.
@@ -119,7 +119,7 @@ or an error while reading it, refuses. `ready` trusts the recorded version: it d
 tables, so one removed by hand later is not noticed here.
 
 ## Locking
-**Recommended:** the lock and the versions share the one `aiw_schema_state` row, so that checking
+The lock and the versions share the one `aiw_schema_state` row, so that checking
 ownership and recording a result are the same statement.
 
 Every change to the row after it exists is one compare-and-swap:
@@ -182,7 +182,7 @@ overwritten automatically: components report `failed` until it is repaired.
 
 The blueprint names `WP_Upgrader::create_lock`. Reading WordPress 7.0, taking over an expired lock is
 a delete followed by an insert, so two requests can both succeed, and release removes anyone's lock.
-It also lives in an admin file. This ADR would replace that line of the blueprint.
+It also lives in an admin file. This ADR replaces that rule of the blueprint.
 
 **Limits.** The guarantee covers the record, not the DDL. This is an advisory lease, not a fencing
 lock: a single statement longer than the lifetime can let a second run start while the first is still

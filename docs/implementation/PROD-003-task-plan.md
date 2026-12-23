@@ -55,7 +55,7 @@ Owner: Claude Code · Depends on: AIW-102 · Risk: Low · Effort: S · Status: D
 - **Left to later tasks:** `Logger` and `Redactor` (AIW-203). Only the Skill resolver has an implementation.
 - **R23 (open):** the shapes of `Settings\Schema`, `Settings\SettingField` and `Database\SchemaBuilder` were
   not in the blueprint. The settings shapes are settled by [ADR-023](../ADRs/ADR-023-settings-contract.md);
-  `SchemaBuilder` is still provisional until AIW-401 reviews it.
+  `SchemaBuilder` is settled by [ADR-024](../ADRs/ADR-024-database-migrations.md); AIW-401 implements it.
 
 ### AIW-202 Module registry and fixture module
 Owner: Claude Code · Depends on: AIW-201 · Risk: Medium · Effort: M · Status: Done (PR #6, merged)
@@ -105,8 +105,8 @@ Owner: Claude Code · Depends on: AIW-201, AIW-203, AIW-102 · Risk: High · Eff
 - **Work:** Versions, lock, verify, failure handling, downgrade guard.
 - **Accept:** Rerun is a no-op; a failed step disables only its component.
 - **Test:** Fresh, upgrade, rerun, interrupted and locked cases.
-- **Review point before building (R23):** confirm or replace the provisional `Database\SchemaBuilder`, and
-  get Product Owner approval before it is binding.
+- **Review point (R23), done:** the provisional `Database\SchemaBuilder` is replaced as approved in
+  [ADR-024](../ADRs/ADR-024-database-migrations.md), which also sets the lock and version design.
 
 ### AIW-402 Core tables
 Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status: Not started

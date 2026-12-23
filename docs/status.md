@@ -2,6 +2,7 @@
 
 **22 December 2026:** PROD-002 and PROD-003 are merged (PRs #1 and #2). The Product Owner approved
 implementation of Milestone 1 (D1). Work follows the [task plan](implementation/PROD-003-task-plan.md).
+ADR-024 (database migrations) is approved; AIW-401 is not started.
 ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
 **Progress (30 tasks):** 7 done (AIW-101, 102, 103, 201, 202, 203 and 301), 1 ready for merge and not yet
@@ -75,3 +76,4 @@ Project-level risks. Implementation risks are in the
   review. 23 tasks not started.
 - 2026-12-22: PR #8 (AIW-301) merged. AIW-302 (settings service, PR #9) implemented and ready for
   merge; ADR-023 approved. 22 tasks not started.
+- 2026-12-22: ADR-024 (database migrations) approved; risk R23 closed.
