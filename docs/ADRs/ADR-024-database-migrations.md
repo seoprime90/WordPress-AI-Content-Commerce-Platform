@@ -14,25 +14,50 @@ Its shape is nearly right, but it cannot support three approved requirements:
 ```php
 interface SchemaBuilder {
     public function table(string $name): string;                 // "{prefix}aiw_" . name
-    public function apply(string $createSql): void;              // create, or add columns and indexes
-    public function seed(string $name, array $row): void;        // insert unless a unique key already has it
+    public function apply(string $name, string $createSql): void; // create, or add columns and indexes
+    public function seed(string $name, array $key, array $fixed, array $initial = []): void;
     public function columns(string $name): array;                // string[]
-    public function indexes(string $name): array;                // name => ['unique' => bool, 'columns' => string[]]
+    public function indexes(string $name): array;                // index => ['unique' => bool, 'columns' => string[]]
     public function engine(string $name): ?string;               // null when the table is missing
 }
 ```
 
-All methods take the short name, so a migration cannot reach another table by accident. It is not a
-security boundary: module code is ordinary PHP. `Migration` is unchanged.
+All methods take the short name (`^[a-z][a-z0-9_]*$`), so a migration cannot reach another table by
+accident. It is not a security boundary: module code is ordinary PHP. `Migration` is unchanged.
 
-**Boundaries.** No drop, rename, type or default change, general query, or data backfill. Backfills
-are jobs. A change that needs any of these needs owner approval and a later decision.
+**Boundaries.** No drop, rename, type, default or engine change, general query, or data backfill.
+Backfills are jobs. A change that needs any of these needs owner approval and a later decision.
 
-**How `apply()` stays additive.** It accepts one `CREATE TABLE` statement for the named table. It asks
-`dbDelta` for its plan without executing it, and refuses unless every entry creates a table, adds a
-column or adds an index. After executing, it asks again and requires an empty plan, because `dbDelta`
-does not report failed statements. Column types must be written as the server reports them (for
-example `bigint(20) unsigned`), or MariaDB shows a change on every rerun. SQL ends with `ENGINE=InnoDB`.
+### `apply()`: one named table, additive only
+Anything below that fails throws before any statement runs.
+
+1. **Input.** One statement, `CREATE TABLE <table($name)> ( ... ) ENGINE=InnoDB`, optionally followed by
+   the site's charset and collation. No `IF NOT EXISTS`, `LIKE` or `AS SELECT`, and no semicolon
+   except a final one. Any other target is refused.
+2. **Existing table.** Its engine must already be InnoDB. `dbDelta` never plans an engine change.
+3. **Plan.** `dbDelta($createSql, false)` is read. Every entry must be for this table and be one of:
+   `Created table`, `Added column`, or `Added index` for a `KEY`, `INDEX` or `UNIQUE KEY`. Everything
+   else is refused, including `Changed type of`, `Changed default value of`, a primary key added to an
+   existing table, any modify, change, drop or rename, and any entry the builder does not recognise.
+4. **Execute, then plan again.** The second plan must be empty, because `dbDelta` does not report
+   failed statements. This checks completeness only; safety comes from step 3.
+
+Column types must be written as the server reports them (for example `bigint(20) unsigned`), or
+MariaDB plans a change on every rerun and step 3 refuses it. Other plugins can filter `dbDelta`'s
+queries; the plan is read through the same filters.
+
+### `seed()`: insert once, never overwrite
+- `$key` holds the columns and values of the primary key or one unique index, exactly. The builder
+  checks this with `indexes()` and refuses otherwise. Key values cannot be null.
+- No row with that key: insert `$key`, `$fixed` and `$initial`, then read it back.
+- A row with that key: every `$fixed` value must equal the stored one, or `seed()` throws and the
+  component fails. `$initial` values are not compared, since counters change in use.
+- A duplicate on a different unique index, or any insert error, leaves no row for `$key` and throws.
+  No update statement is ever issued.
+
+**Open for AIW-403.** The blueprint allows the execution lock row to be recreated only while no costed
+attempt is `sent`. A replay after a lost version option would seed a missing lock row without that
+check. AIW-403 must close this before it seeds the row.
 
 ## Lifecycle
 - **Components:** `core`, `gateway`, and each module id. A module may only supply its own id.
@@ -43,8 +68,9 @@ example `bigint(20) unsigned`), or MariaDB shows a change on every rerun. SQL en
 - **When:** `core` and `gateway` on activation; everything pending at `init` 5, before modules
   register. Disabled modules migrate when enabled.
 - **Fresh install:** the same path as an upgrade, starting from version 0.
-- **One step:** hold the lock, reread the stored version, `up()`, `verify()`, then save the version.
-  One step at a time, so a stopped run resumes at the first unsaved step.
+- **One step:** hold the lock, reread the stored version, `up()`, `verify()`, **confirm the lock is still
+  ours**, then save the version. If it is not, save nothing (no version and no failure) and stop. One
+  step at a time, so a stopped run resumes at the first unsaved step.
 - **Rerun:** `up()` must be safe to repeat, including `seed()`.
 
 ### Interruption and no rollback
@@ -72,27 +98,47 @@ so a broken step does not run DDL on every request. Downgrading is unsupported: 
 the older code from touching newer data. Recovery is reinstalling the newer version or restoring a
 backup.
 
-Module loading, the gateway and the status route need to read these states. That takes one small
-read-only contract, `Database\SchemaStatus::state(string $component)`, returning `ready`, `pending`,
-`failed` or `newer`.
+### `SchemaStatus`
+Module loading, the gateway and the status route read these states through one read-only contract:
+`Database\SchemaStatus::state(string $component): SchemaState`. *Latest* is the highest version in the
+component's registered migration list (0 for a module with none); *stored* is the recorded version
+(0 if absent). The first matching row wins:
+
+| State | Condition |
+|---|---|
+| `unknown` | Not registered in this request (unknown id, disabled module), or `core`/`gateway` with no migrations |
+| `failed` | Invalid list (gap, duplicate, wrong component) or a stored value that is not a whole number |
+| `newer` | stored > latest |
+| `ready` | stored = latest; an old failure record is ignored |
+| `failed` | stored < latest, with a failure recorded for step stored + 1 by this plugin version |
+| `pending` | stored < latest otherwise |
+
+Only `ready` is usable. **AI requests need both `core` and `gateway` to be `ready`**; any other answer,
+or an error while reading it, refuses. `ready` trusts the recorded version: it does not re-inspect
+tables, so one removed by hand later is not noticed here.
 
 ## Locking
-**Recommended:** one row in the options table holding an owner token and expiry, read and written
-with direct queries so no cache is involved.
+**Recommended:** one row in the options table holding an owner token, expiry and renewal number, read
+and written with direct queries so no cache is involved.
 - Acquire with `INSERT IGNORE`. Take over an expired lock with `UPDATE ... WHERE option_value = <old>`,
   so only one contender wins.
-- Extend before each step; stop if the token is no longer ours. Release only our own token.
-- Lifetime 10 minutes. No waiting: a request that does not get it carries on.
+- Before each step, and again after `verify()` and before writing a version or failure, renew with
+  `UPDATE ... WHERE option_value = <ours>` and stop unless one row changed. The renewal number makes
+  the new value differ even within one second.
+- Release only our own token. Lifetime 10 minutes. No waiting: a request that does not get the lock
+  carries on.
 
 The blueprint names `WP_Upgrader::create_lock`. Reading WordPress 7.0, taking over an expired lock is
 a delete followed by an insert, so two requests can both succeed, and release removes anyone's lock.
 It also lives in an admin file. This ADR would replace that line of the blueprint.
 
-**Limits.** This is an advisory lock, not a fence. A single statement longer than the lifetime can let
-a second run start. The server then serialises the two changes to the table; the second may report a
-duplicate column, and `verify()` decides. A killed process delays migrations for up to 10 minutes.
-`GET_LOCK` stays excluded. On multisite each site has its own lock and versions; other sites migrate
-on their first request.
+**Limits.** This is an advisory lease, not a fencing lock. A single statement longer than the lifetime
+can let a second run start while the first is still changing the table. The server serialises the two
+changes; the second may report a duplicate column, and `verify()` decides. The first worker then fails
+its ownership check and records nothing. The check and the version write are two statements; a takeover
+between them would need the worker to stall for the whole renewed lifetime. A killed process delays
+migrations for up to 10 minutes. `GET_LOCK` stays excluded. On multisite each site has its own lock and
+versions; other sites migrate on their first request.
 
 ## Reused
 `Migration`, `Module::migrations()`, the module runner's unavailable state, `Logger` and `Redactor`,
@@ -109,8 +155,10 @@ All integration tests use real tables on MySQL 8.4 and MariaDB 10.11 and 11.4.
 | Rerun, and lost version option | No schema change, no duplicate row |
 | Interrupted | Process stopped after DDL, after seed and before saving: next run completes once |
 | Concurrent | Several PHP processes: each step applied once |
-| Lock | Held: others skip. Expired: one takes over. Lost mid-run: stops. Cannot release another's |
+| Lock | Held: others skip. Expired: one takes over. Lost during `up()` or `verify()`: nothing recorded. Cannot release another's |
 | Failure | Bad step, thrown error, missing privilege, non-InnoDB: only that component off; backoff honoured |
-| Refused change | Type, default or other statement in `apply()` is rejected and the table is unchanged |
+| Refused change | Other target, second statement, type, default, engine or unrecognised plan entry: rejected, table unchanged |
+| Seed | Repeat changes nothing; differing fixed value fails; changed initial value is kept; non-unique key refused |
+| Status | Each row of the state table; AI requests refused unless `core` and `gateway` are `ready` |
 | Downgrade | Newer stored version: nothing written |
 | Module failure | Dependants off, others run; a module cannot claim another component |
