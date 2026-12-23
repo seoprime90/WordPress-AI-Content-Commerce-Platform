@@ -100,13 +100,17 @@ Owner: Claude Code · Depends on: AIW-301 · Risk: Low · Effort: M · Status: D
 ## Stage 4. Database and migrations
 
 ### AIW-401 Migration manager
-Owner: Claude Code · Depends on: AIW-201, AIW-203, AIW-102 · Risk: High · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-201, AIW-203, AIW-102 · Risk: High · Effort: M · Status: In review
 
 - **Work:** Versions, lock, verify, failure handling, downgrade guard.
 - **Accept:** Rerun is a no-op; a failed step disables only its component.
 - **Test:** Fresh, upgrade, rerun, interrupted and locked cases.
 - **Review point (R23), done:** the provisional `Database\SchemaBuilder` is replaced as approved in
   [ADR-024](../ADRs/ADR-024-database-migrations.md), which also sets the lock and version design.
+- **Evidence:** `MigrationRunnerTest`, `SchemaStateCasTest`, `SchemaBuilderTest` and `MigrationProcessTest` in the
+  integration suite; `CreateStatementTest` in the unit suite.
+- **Left to later tasks:** no platform table exists yet (AIW-402, AIW-403). Nothing refuses AI requests on a
+  schema state until the gateway reads `SchemaStatus`, and there is no status route yet.
 
 ### AIW-402 Core tables
 Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status: Not started
