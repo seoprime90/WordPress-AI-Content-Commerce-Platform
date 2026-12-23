@@ -146,6 +146,12 @@ later from the new value); if the takeover does, the commit changes no row. The 
 no time check. That is safe because the result being recorded was verified and no other worker has
 run under a newer token, and it avoids depending on web and database clocks agreeing.
 
+**How competing swaps are serialized.** The server applies writes to the one row one at a time (a row
+lock on InnoDB, a table lock on MyISAM), and each later `UPDATE` tests the value the earlier one left.
+So of any number of swaps that expect the same value, exactly one changes the row and all others
+change nothing. A worker whose swap changes nothing
+does not retry it: a contender carries on without the lock, and an owner records nothing and stops.
+
 **Why a stale worker cannot record anything.** A *stale* worker is one whose row has been replaced. A takeover replaces the value with one holding another
 token. Tokens are random and revisions only rise, so the old worker's expected value never matches
 again, however long it was paused and even between its last statement and the next. A single `UPDATE`
@@ -193,6 +199,7 @@ All integration tests use real tables on MySQL 8.4 and MariaDB 10.11 and 11.4.
 | Concurrent | Several PHP processes: each step applied once |
 | Lock | Held: others skip. Expired: one takes over. Lost during `up()` or `verify()`: nothing recorded. Cannot release another's |
 | Stale owner | Worker paused between `verify()` and commit while another takes over: its commit changes no row |
+| Competing swaps | Processes swap from the same value (acquire, takeover, commit against takeover): exactly one changes one row, the others change none, and the row holds only the winner's value |
 | Expired, commit first | Lease expired, no takeover yet: commit succeeds; a takeover prepared from the old value changes no row |
 | Expired, takeover first | Takeover swaps before the expired owner commits: commit changes no row, nothing recorded |
 | Failure | Bad step, thrown error, missing privilege, non-InnoDB: only that component off; backoff honoured |
