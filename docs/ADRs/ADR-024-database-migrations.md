@@ -138,7 +138,15 @@ The worker proceeds only if exactly one row changed. The new value always raises
 - **Commit** a version or a failure record: swap from the value that holds our token.
 - **Release:** swap the owner out. No waiting: a request that does not get the lock carries on.
 
-**Why a stale worker cannot record anything.** A takeover replaces the value with one holding another
+**Expiry permits takeover; it does not revoke ownership.** Ownership ends only when the owner releases
+the row or a competing swap replaces it. So a worker whose lease has expired, but whom nobody has
+replaced, may still commit or renew. At the boundary, whichever swap reaches the server first wins:
+if the commit does, the version is recorded and the contender's takeover changes no row (it can retry
+later from the new value); if the takeover does, the commit changes no row. The commit condition has
+no time check. That is safe because the result being recorded was verified and no other worker has
+run under a newer token, and it avoids depending on web and database clocks agreeing.
+
+**Why a stale worker cannot record anything.** A *stale* worker is one whose row has been replaced. A takeover replaces the value with one holding another
 token. Tokens are random and revisions only rise, so the old worker's expected value never matches
 again, however long it was paused and even between its last statement and the next. A single `UPDATE`
 is atomic on both InnoDB and MyISAM, and MySQL and MariaDB evaluate its condition against the current
@@ -185,6 +193,8 @@ All integration tests use real tables on MySQL 8.4 and MariaDB 10.11 and 11.4.
 | Concurrent | Several PHP processes: each step applied once |
 | Lock | Held: others skip. Expired: one takes over. Lost during `up()` or `verify()`: nothing recorded. Cannot release another's |
 | Stale owner | Worker paused between `verify()` and commit while another takes over: its commit changes no row |
+| Expired, commit first | Lease expired, no takeover yet: commit succeeds; a takeover prepared from the old value changes no row |
+| Expired, takeover first | Takeover swaps before the expired owner commits: commit changes no row, nothing recorded |
 | Failure | Bad step, thrown error, missing privilege, non-InnoDB: only that component off; backoff honoured |
 | Refused change | Other target, second statement, type, default, engine or unrecognised plan entry: rejected, table unchanged |
 | Seed | Repeat changes nothing; differing fixed value fails; changed initial value is kept; non-unique key refused |
