@@ -146,7 +146,12 @@ row, so no transaction or particular options-table engine is assumed. A stale re
 swap fail. If a connection drops after a swap was applied and WordPress retries it, the retry changes
 nothing: the worker stops, and the next run sees the committed value.
 
-This holds only while nothing else writes the row: `update_option()` must never be used on it. After
+**Assumptions.** One writable database server, with the plugin's statements autocommitted (not inside
+an outer transaction). Multi-primary clusters are not covered. Option values are usually compared case
+insensitively, so tokens are lowercase hexadecimal and no two states differ only by letter case or
+trailing spaces.
+
+This also holds only while nothing else writes the row: `update_option()` must never be used on it. After
 each swap the option cache is cleared. A process killed before clearing it leaves an older version in
 the cache, which costs one extra locked, direct read that then clears it. An unreadable value is never
 overwritten automatically: components report `failed` until it is repaired.
