@@ -126,8 +126,20 @@ Every change to the row after it exists is one compare-and-swap:
 
 ```sql
 UPDATE {options} SET option_value = <new>
- WHERE option_name = 'aiw_schema_state' AND option_value = <value this worker last wrote or read>
+ WHERE option_name = 'aiw_schema_state'
+   AND CAST(option_value AS BINARY) = CAST(<value this worker last wrote or read> AS BINARY)
 ```
+
+**The value comparison is byte-exact.** A plain `option_value = <old>` is not: it uses the column's
+collation, which commonly ignores letter case and trailing spaces. Both sides are therefore cast to
+binary strings, which have no character set collation: they compare byte values, and every byte,
+including a trailing space, is significant in
+[MySQL](https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/charset-binary-collations.html) as in
+[MariaDB](https://mariadb.com/docs/server/reference/sql-functions/string-functions/binary-operator).
+The state is written as ASCII only (JSON with non-ASCII escaped), so the stored bytes and the bytes
+sent are the same whatever the table's and connection's character sets. This one condition is used by
+acquire on an existing row, takeover, renew, commit, failure recording and release. There is no other
+`UPDATE` of the row, and `INSERT IGNORE` creation compares only the unique option name.
 
 The worker proceeds only if exactly one row changed. The new value always raises the revision.
 
@@ -161,9 +173,7 @@ swap fail. If a connection drops after a swap was applied and WordPress retries 
 nothing: the worker stops, and the next run sees the committed value.
 
 **Assumptions.** One writable database server, with the plugin's statements autocommitted (not inside
-an outer transaction). Multi-primary clusters are not covered. Option values are usually compared case
-insensitively, so tokens are lowercase hexadecimal and no two states differ only by letter case or
-trailing spaces.
+an outer transaction). Multi-primary clusters are not covered.
 
 This also holds only while nothing else writes the row: `update_option()` must never be used on it. After
 each swap the option cache is cleared. A process killed before clearing it leaves an older version in
@@ -200,6 +210,9 @@ All integration tests use real tables on MySQL 8.4 and MariaDB 10.11 and 11.4.
 | Lock | Held: others skip. Expired: one takes over. Lost during `up()` or `verify()`: nothing recorded. Cannot release another's |
 | Stale owner | Worker paused between `verify()` and commit while another takes over: its commit changes no row |
 | Competing swaps | Processes swap from the same value (acquire, takeover, commit against takeover): exactly one changes one row, the others change none, and the row holds only the winner's value |
+| Letter case | Stored value and expected value differ only in letter case: each of acquire, takeover, renew, commit, failure and release changes no row |
+| Trailing spaces | They differ only by trailing spaces, in either direction: each of those operations changes no row |
+| Replaced state | A worker swaps with the value held before another worker replaced it: no row changes, the new value is intact |
 | Expired, commit first | Lease expired, no takeover yet: commit succeeds; a takeover prepared from the old value changes no row |
 | Expired, takeover first | Takeover swaps before the expired owner commits: commit changes no row, nothing recorded |
 | Failure | Bad step, thrown error, missing privilege, non-InnoDB: only that component off; backoff honoured |
