@@ -55,22 +55,23 @@ queries; the plan is read through the same filters.
 - A duplicate on a different unique index, or any insert error, leaves no row for `$key` and throws.
   No update statement is ever issued.
 
-**Open for AIW-403.** The blueprint allows the execution lock row to be recreated only while no costed
-attempt is `sent`. A replay after a lost version option would seed a missing lock row without that
-check. AIW-403 must close this before it seeds the row.
+**Requirement on AIW-403.** The paid-execution lock row is never recreated while a cost-incurring
+attempt has an unknown outcome (the blueprint's `sent` state). This includes a replay after the state
+row is lost, so AIW-403 must not seed that row without enforcing this check.
 
 ## Lifecycle
 - **Components:** `core`, `gateway`, and each module id. A module may only supply its own id.
   Versions are whole numbers from 1 with no gaps.
-- **Stored state:** option `aiw_schema_versions` (component => version), written only by the manager,
-  and `aiw_schema_state` (last failure per component). When nothing is pending a request compares
-  numbers in memory and writes nothing.
+- **Stored state:** one row in the options table, `aiw_schema_state`, holding the lock (owner token,
+  expiry), a revision number, every component's version and last failure. Only the manager writes it,
+  only as described under Locking. When nothing is pending a request compares numbers from the cached
+  option and writes nothing.
 - **When:** `core` and `gateway` on activation; everything pending at `init` 5, before modules
   register. Disabled modules migrate when enabled.
 - **Fresh install:** the same path as an upgrade, starting from version 0.
-- **One step:** hold the lock, reread the stored version, `up()`, `verify()`, **confirm the lock is still
-  ours**, then save the version. If it is not, save nothing (no version and no failure) and stop. One
-  step at a time, so a stopped run resumes at the first unsaved step.
+- **One step:** hold the lock, read the row directly, `up()`, `verify()`, then **commit** the version in
+  one conditional write that succeeds only if we still own the row. If it fails, nothing is recorded
+  and the worker stops. One step at a time, so a stopped run resumes at the first unsaved step.
 - **Rerun:** `up()` must be safe to repeat, including `seed()`.
 
 ### Interruption and no rollback
@@ -81,7 +82,7 @@ statement, not a migration
 So there is no rollback and none is attempted. A partly applied step keeps the old version and is run
 again; additive operations skip what already exists. The design does not rely on atomic DDL.
 
-If the version option is lost, steps replay from 1. Because no step may change a type, replay adds
+If the state row is lost, steps replay from 1. Because no step may change a type, replay adds
 nothing and succeeds. A table altered by hand in a conflicting way makes the step fail, untouched.
 
 ### Failure, isolation and downgrade
@@ -118,27 +119,49 @@ or an error while reading it, refuses. `ready` trusts the recorded version: it d
 tables, so one removed by hand later is not noticed here.
 
 ## Locking
-**Recommended:** one row in the options table holding an owner token, expiry and renewal number, read
-and written with direct queries so no cache is involved.
-- Acquire with `INSERT IGNORE`. Take over an expired lock with `UPDATE ... WHERE option_value = <old>`,
-  so only one contender wins.
-- Before each step, and again after `verify()` and before writing a version or failure, renew with
-  `UPDATE ... WHERE option_value = <ours>` and stop unless one row changed. The renewal number makes
-  the new value differ even within one second.
-- Release only our own token. Lifetime 10 minutes. No waiting: a request that does not get the lock
-  carries on.
+**Recommended:** the lock and the versions share the one `aiw_schema_state` row, so that checking
+ownership and recording a result are the same statement.
+
+Every change to the row after it exists is one compare-and-swap:
+
+```sql
+UPDATE {options} SET option_value = <new>
+ WHERE option_name = 'aiw_schema_state' AND option_value = <value this worker last wrote or read>
+```
+
+The worker proceeds only if exactly one row changed. The new value always raises the revision.
+
+- **Create:** `INSERT IGNORE` of an empty state.
+- **Acquire or take over:** swap in our token and expiry, only when there is no owner or it has expired.
+  One contender wins.
+- **Renew** before each step. Lifetime 10 minutes.
+- **Commit** a version or a failure record: swap from the value that holds our token.
+- **Release:** swap the owner out. No waiting: a request that does not get the lock carries on.
+
+**Why a stale worker cannot record anything.** A takeover replaces the value with one holding another
+token. Tokens are random and revisions only rise, so the old worker's expected value never matches
+again, however long it was paused and even between its last statement and the next. A single `UPDATE`
+is atomic on both InnoDB and MyISAM, and MySQL and MariaDB evaluate its condition against the current
+row, so no transaction or particular options-table engine is assumed. A stale read can only make the
+swap fail. If a connection drops after a swap was applied and WordPress retries it, the retry changes
+nothing: the worker stops, and the next run sees the committed value.
+
+This holds only while nothing else writes the row: `update_option()` must never be used on it. After
+each swap the option cache is cleared. A process killed before clearing it leaves an older version in
+the cache, which costs one extra locked, direct read that then clears it. An unreadable value is never
+overwritten automatically: components report `failed` until it is repaired.
 
 The blueprint names `WP_Upgrader::create_lock`. Reading WordPress 7.0, taking over an expired lock is
 a delete followed by an insert, so two requests can both succeed, and release removes anyone's lock.
 It also lives in an admin file. This ADR would replace that line of the blueprint.
 
-**Limits.** This is an advisory lease, not a fencing lock. A single statement longer than the lifetime
-can let a second run start while the first is still changing the table. The server serialises the two
-changes; the second may report a duplicate column, and `verify()` decides. The first worker then fails
-its ownership check and records nothing. The check and the version write are two statements; a takeover
-between them would need the worker to stall for the whole renewed lifetime. A killed process delays
-migrations for up to 10 minutes. `GET_LOCK` stays excluded. On multisite each site has its own lock and
-versions; other sites migrate on their first request.
+**Limits.** The guarantee covers the record, not the DDL. This is an advisory lease, not a fencing
+lock: a single statement longer than the lifetime can let a second run start while the first is still
+changing the table, and a paused worker can resume and execute further additive statements or seeds.
+The server serialises changes to a table; the second may report a duplicate column, and `verify()`
+decides. Steps are additive and seeds never overwrite, which is what makes this tolerable. A killed
+process delays migrations for up to 10 minutes. `GET_LOCK` stays excluded. On multisite each site has
+its own row; other sites migrate on their first request.
 
 ## Reused
 `Migration`, `Module::migrations()`, the module runner's unavailable state, `Logger` and `Redactor`,
@@ -152,10 +175,11 @@ All integration tests use real tables on MySQL 8.4 and MariaDB 10.11 and 11.4.
 |---|---|
 | Fresh install | All tables, columns, unique indexes, InnoDB and seed rows; versions saved |
 | Upgrade | Version n to n+2 adds only; existing rows unchanged |
-| Rerun, and lost version option | No schema change, no duplicate row |
+| Rerun, and lost state row | No schema change, no duplicate row |
 | Interrupted | Process stopped after DDL, after seed and before saving: next run completes once |
 | Concurrent | Several PHP processes: each step applied once |
 | Lock | Held: others skip. Expired: one takes over. Lost during `up()` or `verify()`: nothing recorded. Cannot release another's |
+| Stale owner | Worker paused between `verify()` and commit while another takes over: its commit changes no row |
 | Failure | Bad step, thrown error, missing privilege, non-InnoDB: only that component off; backoff honoured |
 | Refused change | Other target, second statement, type, default, engine or unrecognised plan entry: rejected, table unchanged |
 | Seed | Repeat changes nothing; differing fixed value fails; changed initial value is kept; non-unique key refused |
