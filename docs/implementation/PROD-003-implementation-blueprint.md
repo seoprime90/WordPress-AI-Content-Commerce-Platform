@@ -202,7 +202,7 @@ interface Migration {
     public function verify(SchemaBuilder $db): bool;
 }
 ```
-**D** logger. **Rules:** lock with `WP_Upgrader::create_lock`; `dbDelta`, then `verify` checks columns,
+**D** logger. **Rules:** lock and version commit as in [ADR-024](../ADRs/ADR-024-database-migrations.md); `dbDelta`, then `verify` checks columns,
 indexes and engine before the version is stored. All tables are InnoDB.
 **F** Failure keeps the old version and disables that component; a `core` or `gateway` failure blocks
 AI requests and shows a notice. No automatic rollback or destructive step. A newer stored version than

@@ -25,7 +25,7 @@
 | R15 | Cron is broken or slow | Medium | Status route reports a stalled queue; server cron guidance | AIW-502 |
 | R16 | Core AI Client changes between releases (7.0 and 7.2 already differ) | Medium | Use public calls only, no subclassing; test both | AIW-702 |
 | R17 | V1 media and keyword features lack a supported credential route | High | Outside this milestone; decide before those stages (D7) | none |
-| R23 | **Open for `Database\SchemaBuilder` only.** Its shape is a proposal the blueprint did not define; building on it unreviewed would make it architecture by default. The settings part (`Settings\Schema`, `SettingField`, `SettingType`) is settled by approved [ADR-023](../ADRs/ADR-023-settings-contract.md) | Medium | `SchemaBuilder` stays marked provisional in the code. AIW-401 confirms or replaces it, with Product Owner approval, before it is binding | AIW-401 |
+| R23 | **Closed.** The provisional shapes are settled by approved [ADR-023](../ADRs/ADR-023-settings-contract.md) (settings) and [ADR-024](../ADRs/ADR-024-database-migrations.md) (`SchemaBuilder`) | Medium | AIW-401 replaces the provisional `SchemaBuilder` as ADR-024 describes | AIW-401 |
 
 ## Product Owner decisions
 
