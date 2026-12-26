@@ -113,7 +113,7 @@ Owner: Claude Code · Depends on: AIW-201, AIW-203, AIW-102 · Risk: High · Eff
   schema state until the gateway reads `SchemaStatus`, and there is no status route yet.
 
 ### AIW-402 Core tables
-Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status: In review
+Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status: Done (PR #12, merged)
 
 - **Work:** jobs, audit_log, diagnostic_log.
 - **Accept:** Columns, indexes and InnoDB verified.
@@ -125,7 +125,8 @@ Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status
   WordPress turns strict SQL mode off, so an omitted `NOT NULL` column gets an empty or zero value
   instead of an error: writers set every required column themselves.
 - **Uninstall:** the three tables are dropped only when "delete data on uninstall" is on.
-- **Evidence:** `CoreTablesTest` and `MigrationProcessTest` in the integration suite; the activation smoke test.
+- **Evidence:** `CoreTablesTest` and `MigrationProcessTest` in the integration suite; the activation smoke test;
+  the full CI matrix on PR #12.
 - **Known limit:** neither `dbDelta` nor `SchemaBuilder` compares nullability, so a hand-altered column that
   differs only in that passes verification.
 
