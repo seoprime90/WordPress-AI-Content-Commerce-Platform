@@ -100,7 +100,7 @@ Owner: Claude Code · Depends on: AIW-301 · Risk: Low · Effort: M · Status: D
 ## Stage 4. Database and migrations
 
 ### AIW-401 Migration manager
-Owner: Claude Code · Depends on: AIW-201, AIW-203, AIW-102 · Risk: High · Effort: M · Status: In review
+Owner: Claude Code · Depends on: AIW-201, AIW-203, AIW-102 · Risk: High · Effort: M · Status: Done (PR #11, merged)
 
 - **Work:** Versions, lock, verify, failure handling, downgrade guard.
 - **Accept:** Rerun is a no-op; a failed step disables only its component.
@@ -113,11 +113,22 @@ Owner: Claude Code · Depends on: AIW-201, AIW-203, AIW-102 · Risk: High · Eff
   schema state until the gateway reads `SchemaStatus`, and there is no status route yet.
 
 ### AIW-402 Core tables
-Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status: Done (PR #12, merged)
 
 - **Work:** jobs, audit_log, diagnostic_log.
 - **Accept:** Columns, indexes and InnoDB verified.
 - **Test:** Migration tests on MySQL and MariaDB.
+- **Schema:** `core` version 1 in `Core/Database/CoreTables.php`. Column types, lengths, nullability and
+  defaults approved by the Product Owner on 26 December 2026. No foreign keys, `CHECK` or `ENUM`.
+- **For later tasks:** `before` (audit_log) and `cursor` (jobs) are reserved words; quote them or use `%i`.
+  Times are UTC and written by PHP. JSON columns are `longtext`, so the writer validates them.
+  WordPress turns strict SQL mode off, so an omitted `NOT NULL` column gets an empty or zero value
+  instead of an error: writers set every required column themselves.
+- **Uninstall:** the three tables are dropped only when "delete data on uninstall" is on.
+- **Evidence:** `CoreTablesTest` and `MigrationProcessTest` in the integration suite; the activation smoke test;
+  the full CI matrix on PR #12.
+- **Known limit:** neither `dbDelta` nor `SchemaBuilder` compares nullability, so a hand-altered column that
+  differs only in that passes verification.
 
 ### AIW-403 Ledger tables
 Owner: Claude Code · Depends on: AIW-401 · Risk: High · Effort: S · Status: Not started
