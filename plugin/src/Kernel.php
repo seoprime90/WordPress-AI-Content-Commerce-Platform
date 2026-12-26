@@ -20,6 +20,7 @@ use Aiw\Contracts\Permissions\Permissions;
 use Aiw\Contracts\Settings\Settings;
 use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Core\Container\ServiceContainer;
+use Aiw\Core\Database\CoreTables;
 use Aiw\Core\Database\MigrationRunner;
 use Aiw\Core\Database\SchemaStateStore;
 use Aiw\Core\Database\WpSchemaBuilder;
@@ -243,13 +244,13 @@ final class Kernel {
 	}
 
 	/**
-	 * Steps of the platform's own tables. None yet: AIW-402 and AIW-403 add them.
+	 * Steps of the platform's own tables. The gateway has none until AIW-403.
 	 *
 	 * @param string $component "core" or "gateway".
 	 * @return Migration[]
 	 */
-	private static function platform_migrations( string $component ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Used once tables exist.
-		return array();
+	private static function platform_migrations( string $component ): array {
+		return 'core' === $component ? array( new CoreTables() ) : array();
 	}
 
 	/**

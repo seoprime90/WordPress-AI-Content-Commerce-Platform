@@ -36,6 +36,10 @@ if ( get_option( 'aiw_remove_data_on_uninstall' ) ) {
 		delete_option( $aiw_option );
 	}
 
+	foreach ( array( 'jobs', 'audit_log', 'diagnostic_log' ) as $aiw_table ) {
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'aiw_' . $aiw_table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Removal the owner chose.
+	}
+
 	delete_option( 'aiw_capability_grants' );
 	delete_option( 'aiw_disabled_modules' );
 	delete_option( 'aiw_schema_state' );

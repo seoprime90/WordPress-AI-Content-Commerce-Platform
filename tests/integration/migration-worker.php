@@ -2,12 +2,13 @@
 /**
  * A separate PHP process with its own database connection, for concurrency and interruption tests.
  *
- * Usage: php migration-worker.php race|die|swap <start time> [<expected> <next>]
+ * Usage: php migration-worker.php race|die|core|core-die|swap <start time> [<expected> <next>]
  *
  * @package Aiw
  */
 
 use Aiw\Contracts\Database\SchemaBuilder;
+use Aiw\Core\Database\CoreTables;
 use Aiw\Core\Database\MigrationRunner;
 use Aiw\Core\Database\SchemaStateStore;
 use Aiw\Core\Database\WpSchemaBuilder;
@@ -33,6 +34,32 @@ while ( microtime( true ) < (float) $aiw_start ) {
 
 if ( 'swap' === $aiw_mode ) {
 	echo ( new SchemaStateStore() )->swap( $argv[3], $argv[4] ) ? 'won' : 'lost';
+	exit( 0 );
+}
+
+if ( 'core' === $aiw_mode || 'core-die' === $aiw_mode ) {
+	if ( 'core-die' === $aiw_mode ) {
+		// The process ends after the first table, when the second is about to be created.
+		add_filter(
+			'query',
+			static function ( $query ) {
+				if ( preg_match( '/^CREATE TABLE \S*aiw_audit_log/', $query ) ) {
+					exit( 3 );
+				}
+				return $query;
+			}
+		);
+	}
+
+	$aiw_runner = new MigrationRunner( new SchemaStateStore(), new WpSchemaBuilder(), new ErrorLogLogger( new SecretRedactor() ), '1.0.0' );
+	$aiw_runner->add(
+		'core',
+		static function () {
+			return array( new CoreTables() );
+		}
+	);
+	$aiw_runner->run( 'core' );
+	echo 'done';
 	exit( 0 );
 }
 

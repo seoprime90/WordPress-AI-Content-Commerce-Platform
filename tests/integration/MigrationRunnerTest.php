@@ -309,12 +309,13 @@ class MigrationRunnerTest extends SchemaTestCase {
 	}
 
 	/**
-	 * The kernel offers schema status and writes nothing without platform steps.
+	 * The kernel offers schema status and writes nothing once its tables exist.
 	 */
-	public function test_the_kernel_offers_schema_status_and_writes_nothing_without_platform_steps() {
+	public function test_the_kernel_offers_schema_status_and_writes_nothing_once_migrated() {
 		$status = Kernel::container()->get( SchemaStatus::class );
+		Kernel::migrate_platform();
 
-		$this->assertSame( SchemaState::Unknown, $status->state( 'core' ) );
+		$this->assertSame( SchemaState::Ready, $status->state( 'core' ) );
 		$this->assertSame( SchemaState::Unknown, $status->state( 'gateway' ) );
 		$this->assertSame( SchemaState::Ready, $status->state( 'fixture' ) );
 		$this->assertSame(

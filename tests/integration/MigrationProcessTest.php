@@ -8,8 +8,10 @@
 namespace Aiw\Tests\Integration;
 
 use Aiw\Contracts\Database\SchemaState;
+use Aiw\Core\Database\CoreTables;
 use Aiw\Core\Database\SchemaLease;
 use Aiw\Core\Database\SchemaStateStore;
+use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Tests\Fixtures\ItemSchema;
 
 /**
@@ -89,6 +91,61 @@ class MigrationProcessTest extends SchemaTestCase {
 
 		$this->assertSame( SchemaState::Ready, $runner->state( 'items' ), implode( "\n", $this->lines ) );
 		$this->assertCount( 1, $this->items() );
+	}
+
+	/**
+	 * Concurrent workers create the core tables once.
+	 */
+	public function test_concurrent_workers_create_the_core_tables() {
+		$this->drop_core_tables();
+		$start   = (string) ( microtime( true ) + 3 );
+		$workers = array();
+
+		for ( $i = 0; $i < 5; $i++ ) {
+			$workers[] = $this->start( array( 'core', $start ) );
+		}
+
+		foreach ( $workers as $worker ) {
+			$this->assertSame( array( 0, 'done' ), $this->finish( $worker ) );
+		}
+
+		$this->assertSame( 1, $this->state_data()['versions']['core'] );
+		$this->assertArrayNotHasKey( 'core', $this->state_data()['failures'] ?? array() );
+		$this->assertSame( 'InnoDB', ( new WpSchemaBuilder() )->engine( 'diagnostic_log' ) );
+	}
+
+	/**
+	 * A process killed between two core tables is recovered after the lease expires.
+	 */
+	public function test_a_process_killed_between_core_tables_is_recovered() {
+		$this->drop_core_tables();
+		$schema = new WpSchemaBuilder();
+
+		list( $code ) = $this->finish( $this->start( array( 'core-die', '0' ) ) );
+
+		$this->assertSame( 3, $code );
+		$this->assertSame( 'InnoDB', $schema->engine( 'jobs' ) );
+		$this->assertNull( $schema->engine( 'audit_log' ) );
+		$this->assertArrayNotHasKey( 'core', $this->state_data()['versions'] );
+
+		$this->now = time() + SchemaLease::LIFETIME;
+		$runner    = $this->runner( array( new CoreTables() ), 'core' );
+		$runner->run( 'core' );
+		wp_cache_flush();
+
+		$this->assertSame( SchemaState::Ready, $runner->state( 'core' ), implode( "\n", $this->lines ) );
+		$this->assertSame( 'InnoDB', $schema->engine( 'diagnostic_log' ) );
+	}
+
+	/**
+	 * Removes the tables the kernel made, so a worker has something to create.
+	 */
+	private function drop_core_tables() {
+		global $wpdb;
+
+		foreach ( array( 'aiw_jobs', 'aiw_audit_log', 'aiw_diagnostic_log' ) as $table ) {
+			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $this->real_table( $table ) ) );
+		}
 	}
 
 	/**
