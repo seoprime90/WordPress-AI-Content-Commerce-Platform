@@ -1,0 +1,24 @@
+{
+  "id": "AGY-001",
+  "ref": "4b07535",
+  "scope": "Independent architecture, data-safety and test review of AIW-402: the core database tables and their removal on uninstall.",
+  "deliverable": "Findings ordered by severity, each with file, line and the evidence for it. No code changes.",
+  "acceptance": [
+    "The tables, columns and indexes match blueprint section 2.8",
+    "The migration follows ADR-024: additive only, verified before the version is stored, safe to rerun",
+    "Uninstall removes data only when the owner chose that",
+    "The tests would fail if any of the above broke"
+  ],
+  "depends_on": [],
+  "files": [
+    "plugin/src/Core/Database",
+    "plugin/src/Contracts/Database",
+    "plugin/src/Kernel.php",
+    "plugin/uninstall.php",
+    "tests/integration/CoreTablesTest.php",
+    "tests/integration/MigrationProcessTest.php",
+    "tests/integration/SchemaTestCase.php",
+    "docs/ADRs/ADR-024-database-migrations.md",
+    "docs/implementation/PROD-003-implementation-blueprint.md"
+  ]
+}

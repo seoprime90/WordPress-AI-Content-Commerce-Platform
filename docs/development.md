@@ -24,6 +24,8 @@ To test beside WooCommerce, fetch a copy with `tools/fetch-woocommerce.sh <versi
 `tools/fetch-wordpress.sh <version|latest> <dir>` downloads WordPress. The locked test suite matches
 WordPress 7.0; for a newer WordPress, require the matching `wp-phpunit/wp-phpunit` version first.
 
+Claude Code can send read-only reviews to Google Antigravity: see [tools/agy](../tools/agy/README.md).
+
 ## Code layout and naming
 - Code in one component may use only `Aiw\Contracts\*`, a module's own `Contracts`, and itself. The kernel
   (`plugin/src/Kernel.php`) is the one place that wires implementations together.
