@@ -36,6 +36,9 @@ jobs:
       - run: composer phpstan
       - run: composer deps
       - run: tools/verify-gates.sh
+      - run: python3 tools/agy/test_delegate.py
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
 
   old-php-syntax:
     name: Guard files parse on PHP 7.4
