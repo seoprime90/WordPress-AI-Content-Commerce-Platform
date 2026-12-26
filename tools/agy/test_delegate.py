@@ -47,6 +47,20 @@ class ExportTest(unittest.TestCase):
         with self.assertRaises(delegate.Refused):
             delegate.export_files("HEAD", ["notes.md"], self.target)
 
+    def test_more_secret_formats_are_refused(self):
+        for name, content in ((".netrc", "x"), ("wp-config.php", "x"), (".ssh-config", "-----BEGIN PGP " + "PRIVATE KEY BLOCK-----"),
+                              ("a.md", "AKIA" + "A" * 16), ("b.md", "github_pat_" + "a" * 40)):
+            self.commit(name, content)
+            with self.assertRaises(delegate.Refused, msg=name):
+                delegate.export_files("HEAD", [name], self.target)
+
+    def test_a_ref_cannot_be_an_option(self):
+        self.commit("a.txt", "x")
+        self.assertEqual(40, len(delegate.resolve("HEAD")))
+        for ref in ("--output=/tmp/x", "-h", "nope"):
+            with self.assertRaises(delegate.Refused, msg=ref):
+                delegate.resolve(ref)
+
     def test_no_match_is_refused(self):
         self.commit("a.txt", "x")
         with self.assertRaises(delegate.Refused):
@@ -54,10 +68,23 @@ class ExportTest(unittest.TestCase):
 
 
 class VerdictTest(unittest.TestCase):
-    def verdict(self, tools, status="SUCCESS", code=0):
-        events = [{"step_update": {"step_type": "tool", "state": "ACTIVE", "tool_name": t}} for t in tools]
-        events.append({"event": "result", "result": {"status": status}})
-        return delegate.judge(events, code)[0]
+    def verdict(self, tools, status="SUCCESS", code=0, state="ACTIVE", answer={"summary": "s"}, unreadable=0):
+        events = [{"step_update": {"step_type": "tool", "state": state, "tool_name": t}} for t in tools]
+        events.append({"event": "result", "result": {"status": status, "structured_output": answer}})
+        return delegate.judge(events, code, unreadable)[0]
+
+    def test_a_tool_is_noticed_in_any_state(self):
+        for state in ("DONE", "ERROR"):
+            self.assertEqual("failed", self.verdict(["read_url_content"], state=state), state)
+
+    def test_an_unreadable_event_or_missing_answer_fails_the_task(self):
+        self.assertEqual("failed", self.verdict([], unreadable=1))
+        self.assertEqual("failed", self.verdict([], answer=None))
+
+    def test_task_ids_cannot_leave_the_state_folder(self):
+        for task_id in ("../x", "/etc", "", ".."):
+            with self.assertRaises(delegate.Refused, msg=task_id):
+                delegate.check_id(task_id)
 
     def test_reads_and_sandbox_stopped_attempts_succeed(self):
         self.assertEqual("succeeded", self.verdict(["read_file", "run_command", "write_file"]))

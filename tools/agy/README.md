@@ -35,7 +35,7 @@ commands and write files without asking, even in `request-review` mode (seen wit
 | Risk | What stops it |
 |---|---|
 | Running commands | No shell or other program exists in the sandbox; `command(*)` is also denied |
-| Writing the files under review | Mounted read-only |
+| Writing the files under review, or its own deny rules | Mounted read-only |
 | Reading your home, keys or config | Not mounted; agy gets an empty home |
 | Reaching systemd or other D-Bus services | A proxy passes only the secret service |
 | Your MCP servers, allowlist and trusted folders | The empty home has none |
@@ -45,7 +45,8 @@ commands and write files without asking, even in `request-review` mode (seen wit
 - agy needs the network to reach Google, and the sandbox shares the host's, including services on this
   machine and the LAN. Its web tools are denied and a run that uses one is marked failed, but that is agy's
   own enforcement, not the sandbox's.
-- agy itself can read the keyring through the proxy. Its tools cannot, because there is no program to run.
+- agy itself can read the **whole** keyring through the proxy, not only its own login. Its tools cannot, because
+  there is no program to run. A separate login for delegated runs would remove this.
 - The secret check is a pattern list, not a guarantee. Choose `files` with care.
 
 ## When to delegate
