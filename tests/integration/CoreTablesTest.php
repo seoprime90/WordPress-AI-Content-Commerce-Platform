@@ -166,9 +166,9 @@ class CoreTablesTest extends SchemaTestCase {
 
 		$this->migrate();
 		$this->insert_job( 'kept' );
-		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP COLUMN `cursor`, DROP COLUMN progress, DROP INDEX status_lease', $this->name( 'jobs' ) ) );
-		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP COLUMN `before`, DROP COLUMN `after`, DROP INDEX object', $this->name( 'audit_log' ) ) );
-		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', $this->name( 'diagnostic_log' ) ) );
+		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP COLUMN `cursor`, DROP COLUMN progress, DROP INDEX status_lease', $this->table_name( 'jobs' ) ) );
+		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP COLUMN `before`, DROP COLUMN `after`, DROP INDEX object', $this->table_name( 'audit_log' ) ) );
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', $this->table_name( 'diagnostic_log' ) ) );
 		$this->drop_state();
 
 		$runner = $this->migrate();
@@ -260,7 +260,7 @@ class CoreTablesTest extends SchemaTestCase {
 	public function test_a_table_that_is_not_innodb_is_refused_and_untouched() {
 		global $wpdb;
 
-		$table = $this->name( 'jobs' );
+		$table = $this->table_name( 'jobs' );
 		$wpdb->query( $wpdb->prepare( 'CREATE TABLE %i (id int) ENGINE=MyISAM', $table ) );
 
 		$runner = $this->migrate();
@@ -297,7 +297,7 @@ class CoreTablesTest extends SchemaTestCase {
 		global $wpdb;
 
 		$this->migrate();
-		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i ', $this->name( $table ) ) . $change ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i ', $this->table_name( $table ) ) . $change ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$before = $this->definition( $table );
 		$this->drop_state();
 
@@ -314,7 +314,7 @@ class CoreTablesTest extends SchemaTestCase {
 		global $wpdb;
 
 		$this->migrate();
-		$this->assertNotFalse( $wpdb->query( $wpdb->prepare( 'ALTER TABLE %i MODIFY module varchar(64) NULL', $this->name( 'jobs' ) ) ) );
+		$this->assertNotFalse( $wpdb->query( $wpdb->prepare( 'ALTER TABLE %i MODIFY module varchar(64) NULL', $this->table_name( 'jobs' ) ) ) );
 		$this->drop_state();
 
 		$this->assertSame( SchemaState::Ready, $this->migrate()->state( 'core' ) );
@@ -328,7 +328,7 @@ class CoreTablesTest extends SchemaTestCase {
 
 		$step   = new CoreTables();
 		$schema = new WpSchemaBuilder();
-		$jobs   = $this->name( 'jobs' );
+		$jobs   = $this->table_name( 'jobs' );
 
 		$this->migrate();
 		$this->assertTrue( $step->verify( $schema ) );
@@ -367,8 +367,8 @@ class CoreTablesTest extends SchemaTestCase {
 		global $wpdb;
 
 		$this->migrate();
-		$jobs  = $this->name( 'jobs' );
-		$audit = $this->name( 'audit_log' );
+		$jobs  = $this->table_name( 'jobs' );
+		$audit = $this->table_name( 'audit_log' );
 		$text  = '{"title":"سلام 🌍"}';
 
 		$this->insert_job( 'cur', array( 'cursor' => $text ) );
@@ -413,7 +413,7 @@ class CoreTablesTest extends SchemaTestCase {
 		$wpdb->query( "SET time_zone = '+03:30'" );
 		$this->insert_job( 'utc', array( 'created_at' => $utc ) );
 		$wpdb->query( "SET time_zone = '-08:00'" );
-		$stored = $wpdb->get_var( $wpdb->prepare( 'SELECT created_at FROM %i', $this->name( 'jobs' ) ) );
+		$stored = $wpdb->get_var( $wpdb->prepare( 'SELECT created_at FROM %i', $this->table_name( 'jobs' ) ) );
 		$wpdb->query( $wpdb->prepare( 'SET time_zone = %s', $zone ) );
 
 		$this->assertSame( $utc, $stored );
@@ -469,7 +469,7 @@ class CoreTablesTest extends SchemaTestCase {
 	 * @param string $table Short name.
 	 * @return string
 	 */
-	private function name( $table ) {
+	private function table_name( $table ) {
 		return ( new WpSchemaBuilder() )->table( $table );
 	}
 
@@ -484,7 +484,7 @@ class CoreTablesTest extends SchemaTestCase {
 		global $wpdb;
 
 		return $wpdb->insert(
-			$this->name( 'jobs' ),
+			$this->table_name( 'jobs' ),
 			$extra + array(
 				'uuid'         => $uuid,
 				'module'       => 'core',
@@ -505,7 +505,7 @@ class CoreTablesTest extends SchemaTestCase {
 	private function job_uuids() {
 		global $wpdb;
 
-		return $wpdb->get_col( $wpdb->prepare( 'SELECT uuid FROM %i ORDER BY id', $this->name( 'jobs' ) ) );
+		return $wpdb->get_col( $wpdb->prepare( 'SELECT uuid FROM %i ORDER BY id', $this->table_name( 'jobs' ) ) );
 	}
 
 	/**
@@ -517,7 +517,7 @@ class CoreTablesTest extends SchemaTestCase {
 	private function definition( $table ) {
 		global $wpdb;
 
-		return preg_replace( '/ AUTO_INCREMENT=\d+/', '', $wpdb->get_row( $wpdb->prepare( 'SHOW CREATE TABLE %i', $this->name( $table ) ), ARRAY_N )[1] );
+		return preg_replace( '/ AUTO_INCREMENT=\d+/', '', $wpdb->get_row( $wpdb->prepare( 'SHOW CREATE TABLE %i', $this->table_name( $table ) ), ARRAY_N )[1] );
 	}
 
 	/**
@@ -545,7 +545,7 @@ class CoreTablesTest extends SchemaTestCase {
 			$this->assertSame( 'InnoDB', $schema->engine( $table ), $table );
 
 			$columns = array();
-			foreach ( $wpdb->get_results( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $this->name( $table ) ), ARRAY_A ) as $row ) {
+			foreach ( $wpdb->get_results( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $this->table_name( $table ) ), ARRAY_A ) as $row ) {
 				// MariaDB reports integer display widths and MySQL 8.4 does not.
 				$type                     = preg_replace( '/^(\w*int)\(\d+\)/', '$1', $row['Type'] );
 				$columns[ $row['Field'] ] = array( $type, $row['Null'], $row['Default'], $row['Extra'] );
