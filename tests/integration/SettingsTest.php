@@ -11,13 +11,13 @@ use Aiw\Contracts\Audit\AuditLog;
 use Aiw\Contracts\Audit\ObjectRef;
 use Aiw\Contracts\Exception\Forbidden;
 use Aiw\Contracts\Exception\InvalidSetting;
-use Aiw\Contracts\Logging\Logger;
 use Aiw\Contracts\Logging\Redactor;
 use Aiw\Contracts\Permissions\Permissions;
 use Aiw\Contracts\Settings\Schema;
 use Aiw\Contracts\Settings\SettingField;
 use Aiw\Contracts\Settings\Settings;
 use Aiw\Contracts\Settings\SettingType;
+use Aiw\Core\Logging\ErrorLogLogger;
 use Aiw\Core\Settings\OptionSettings;
 use Aiw\Kernel;
 use RuntimeException;
@@ -89,7 +89,7 @@ final class SettingsTest extends WP_UnitTestCase {
 		$settings = new OptionSettings(
 			$services->get( Permissions::class ),
 			$services->get( Redactor::class ),
-			$services->get( Logger::class ),
+			new ErrorLogLogger( $services->get( Redactor::class ) ),
 			$audit
 		);
 		$settings->declare(
