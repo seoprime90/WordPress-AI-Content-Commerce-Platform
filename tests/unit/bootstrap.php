@@ -13,3 +13,6 @@ require dirname( __DIR__, 2 ) . '/plugin/src/Autoloader.php';
 \Aiw\Autoloader::register( dirname( __DIR__, 2 ) . '/plugin/src/' );
 
 require dirname( __DIR__ ) . '/fixtures/FixtureModule.php';
+foreach ( array( 'CrashPoint', 'SimulatedCrash', 'FakeAdapter' ) as $aiw_fixture ) {
+	require dirname( __DIR__ ) . '/fixtures/Ai/' . $aiw_fixture . '.php';
+}

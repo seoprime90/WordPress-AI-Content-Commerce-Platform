@@ -7,6 +7,8 @@
 
 namespace Aiw;
 
+use Aiw\Contracts\Ai\AdapterRegistry;
+use Aiw\Contracts\Ai\TaskRegistry;
 use Aiw\Contracts\Audit\AuditLog;
 use Aiw\Contracts\Container;
 use Aiw\Contracts\Database\Migration;
@@ -36,6 +38,8 @@ use Aiw\Core\Permissions\CapabilityMap;
 use Aiw\Core\Permissions\UserPermissions;
 use Aiw\Core\Settings\OptionSettings;
 use Aiw\Core\Skills\NullSkillResolver;
+use Aiw\Gateway\AdapterList;
+use Aiw\Gateway\TaskList;
 use Throwable;
 
 defined( 'ABSPATH' ) || exit;
@@ -129,6 +133,18 @@ final class Kernel {
 				assert( $redactor instanceof Redactor );
 
 				return new DatabaseAuditLog( $redactor );
+			}
+		);
+		self::$container->bindCore(
+			TaskRegistry::class,
+			static function (): TaskRegistry {
+				return new TaskList();
+			}
+		);
+		self::$container->bindCore(
+			AdapterRegistry::class,
+			static function (): AdapterRegistry {
+				return new AdapterList();
 			}
 		);
 		self::$container->bindCore(

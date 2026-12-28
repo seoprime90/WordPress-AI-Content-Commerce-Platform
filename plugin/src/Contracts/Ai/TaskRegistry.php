@@ -27,6 +27,7 @@ interface TaskRegistry {
 	 *
 	 * @param string $id Task id.
 	 * @return TaskDefinition The task.
+	 * @throws \OutOfBoundsException When no task has the id.
 	 */
 	public function get( string $id ): TaskDefinition;
 }
