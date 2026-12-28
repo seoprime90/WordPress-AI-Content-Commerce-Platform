@@ -179,6 +179,9 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 			)
 		);
 		$this->assertNull( $this->run_request()->usage );
+
+		$this->chat_reply = $this->chat( 'x', array( 'prompt_tokens' => 9 ) );
+		$this->assertNull( $this->run_request()->usage );
 	}
 
 	/**
@@ -250,6 +253,12 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 		$this->models_reply = $this->json( 200, array( 'data' => array() ) );
 		$this->assert_failure( ErrorClass::InvalidRequest, false );
 
+		AiClient::getCache()->clear();
+		$this->models_reply = new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' );
+		$this->assert_failure( ErrorClass::Timeout, false );
+
+		$this->assert_failure( ErrorClass::InvalidRequest, false, null, new ModelInfo( 'fake', FakeAiClientProvider::PROVIDER_ID, 'fake-alpha', array() ) );
+
 		$this->assert_failure( ErrorClass::SignIn, false, null, new ModelInfo( 'ai-client', 'aiw-gone', 'x', array() ) );
 	}
 
@@ -297,7 +306,11 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 		AiClient::getCache()->clear();
 		$this->models_reply = $this->json( 500, array() );
 		$this->assertFalse( $adapter->isConfigured() );
-		$this->assertFalse( get_transient( 'aiw_ai_models' ) );
+
+		$count = count( $this->calls );
+		AiClient::getCache()->clear();
+		$adapter->models();
+		$this->assertCount( $count, $this->calls );
 	}
 
 	/**

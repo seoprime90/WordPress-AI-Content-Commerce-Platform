@@ -76,7 +76,7 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	 * @return bool
 	 */
 	public function isConfigured(): bool { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
-		return array() !== $this->models();
+		return wp_supports_ai() && array() !== $this->models();
 	}
 
 	/**
@@ -111,10 +111,8 @@ final class WpAiClientAdapter implements ProviderAdapter {
 		if ( ! is_array( $rows ) ) {
 			$rows = $this->discover();
 
-			// An empty list is not kept, so a newly added key works at once.
-			if ( array() !== $rows ) {
-				set_transient( self::SNAPSHOT, $rows, HOUR_IN_SECONDS );
-			}
+			// An empty list is kept briefly, so a failing provider is not asked on every request.
+			set_transient( self::SNAPSHOT, $rows, array() === $rows ? 5 * MINUTE_IN_SECONDS : HOUR_IN_SECONDS );
 		}
 
 		return array_map(
@@ -138,29 +136,54 @@ final class WpAiClientAdapter implements ProviderAdapter {
 
 		try {
 			$builder = $this->builder( $instance, $request );
+			$this->assert_can_run( $instance, $builder );
+		} catch ( ProviderError $error ) {
+			throw $error;
+		} catch ( Throwable $thrown ) {
+			throw $this->error( ErrorClass::Unknown, false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+		}
 
-			// Local for a named model. It is also false when AI is blocked, so ask again without options.
-			if ( ! $builder->is_supported_for_text_generation() ) {
-				if ( wp_ai_client_prompt( 'check' )->using_model( $instance )->is_supported_for_text_generation() ) {
-					throw $this->error( ErrorClass::CapabilityNotSupported, false, 'The model does not support this request.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
-				}
+		try {
+			$result = $builder->generate_text_result();
 
-				throw $this->error( ErrorClass::SignIn, false, 'AI requests are blocked on this site.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+			if ( $result instanceof WP_Error ) {
+				throw $this->from_wp_error( $result ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 			}
 
-			$result = $builder->generate_text_result();
+			return $this->result( $result, $request );
 		} catch ( ProviderError $error ) {
 			throw $error;
 		} catch ( Throwable $thrown ) {
 			// WordPress 7.0 lets a PHP error escape, possibly after the request was sent.
 			throw $this->error( ErrorClass::Unknown, true, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		}
+	}
 
-		if ( $result instanceof WP_Error ) {
-			throw $this->from_wp_error( $result );
+	/**
+	 * Refuses, before anything is sent, a request the model cannot take or the site blocks.
+	 *
+	 * @param ModelInterface              $instance Model.
+	 * @param WP_AI_Client_Prompt_Builder $builder  Built request.
+	 * @return void
+	 * @throws ProviderError When it cannot run.
+	 */
+	private function assert_can_run( ModelInterface $instance, WP_AI_Client_Prompt_Builder $builder ): void {
+		$can_write = false;
+
+		foreach ( $instance->metadata()->getSupportedCapabilities() as $capability ) {
+			$can_write = $can_write || CapabilityEnum::TEXT_GENERATION === $capability->value;
 		}
 
-		return $this->result( $result, $request );
+		// Local for a named model. It is also false when AI is blocked, so ask again without options.
+		if ( $can_write && $builder->is_supported_for_text_generation() ) {
+			return;
+		}
+
+		if ( ! $can_write || wp_ai_client_prompt( 'check' )->using_model( $instance )->is_supported_for_text_generation() ) {
+			throw $this->error( ErrorClass::CapabilityNotSupported, false, 'The model does not support this request.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+		}
+
+		throw $this->error( ErrorClass::SignIn, false, 'AI requests are blocked on this site.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 	}
 
 	/**
@@ -177,6 +200,10 @@ final class WpAiClientAdapter implements ProviderAdapter {
 				$class = $registry->getProviderClassName( $provider );
 
 				foreach ( $class::modelMetadataDirectory()->listModelMetadata() as $metadata ) {
+					if ( '' === $metadata->getId() ) {
+						continue;
+					}
+
 					$capabilities = array_map(
 						static function ( $capability ): string {
 							return $capability->value;
@@ -212,6 +239,10 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	 * @throws ProviderError When the model cannot be had.
 	 */
 	private function find( ModelInfo $model ): ModelInterface {
+		if ( self::ID !== $model->adapter ) {
+			throw $this->error( ErrorClass::InvalidRequest, false, 'The model belongs to another adapter.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+		}
+
 		try {
 			$registry = AiClient::defaultRegistry();
 
@@ -232,15 +263,19 @@ final class WpAiClientAdapter implements ProviderAdapter {
 			};
 
 			throw $this->error( $class, false, $thrown->getMessage(), $status ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
-		} catch ( ServerException | ResponseException $thrown ) {
-			throw $this->error( ErrorClass::ProviderDown, false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+		} catch ( ServerException $thrown ) {
+			throw $this->error( ErrorClass::ProviderDown, false, $thrown->getMessage(), (int) $thrown->getCode() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+		} catch ( ResponseException $thrown ) {
+			throw $this->error( ErrorClass::BadOutput, false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		} catch ( NetworkException $thrown ) {
-			throw $this->error( ErrorClass::Network, false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+			throw $this->error( $this->network_class( $thrown->getMessage() ), false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		} catch ( \InvalidArgumentException $thrown ) {
 			throw $this->error( ErrorClass::InvalidRequest, false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		} catch ( \RuntimeException $thrown ) {
-			// A missing key surfaces here.
-			throw $this->error( ErrorClass::SignIn, false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+			// The SDK reports a missing key as "RequestAuthenticationInterface instance not set".
+			$class = str_contains( $thrown->getMessage(), 'RequestAuthentication' ) ? ErrorClass::SignIn : ErrorClass::Unknown;
+
+			throw $this->error( $class, false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		} catch ( Throwable $thrown ) {
 			throw $this->error( ErrorClass::Unknown, false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		}
@@ -292,7 +327,9 @@ final class WpAiClientAdapter implements ProviderAdapter {
 			throw $this->error( ErrorClass::BadOutput, true, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		}
 
-		if ( OutputKind::Json === $request->outputKind && null === json_decode( $output ) && 'null' !== trim( $output ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		json_decode( $output );
+
+		if ( OutputKind::Json === $request->outputKind && JSON_ERROR_NONE !== json_last_error() ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 			throw $this->error( ErrorClass::BadOutput, true, 'The reply is not valid JSON.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		}
 
@@ -308,6 +345,7 @@ final class WpAiClientAdapter implements ProviderAdapter {
 
 	/**
 	 * Token counts, or null when unknown: providers report a missing count as zero.
+	 * A generation always reads and writes something, so a zero on either side is missing.
 	 *
 	 * @param GenerativeAiResult $result Reply.
 	 * @return TokenUsage|null
@@ -317,7 +355,7 @@ final class WpAiClientAdapter implements ProviderAdapter {
 		$input  = $usage->getPromptTokens();
 		$output = $usage->getCompletionTokens();
 
-		if ( $input < 0 || $output < 0 || 0 === $input + $output ) {
+		if ( $input <= 0 || $output <= 0 ) {
 			return null;
 		}
 
@@ -361,14 +399,24 @@ final class WpAiClientAdapter implements ProviderAdapter {
 				return $this->error( ErrorClass::ProviderDown, true, $message, $status );
 
 			case 'prompt_network_error':
-				$unsent = 1 === preg_match( '/Could not resolve|Failed to connect|Connection refused/i', $message );
+				$class = $this->network_class( $message );
 
-				return $this->error( $unsent ? ErrorClass::Network : ErrorClass::Timeout, ! $unsent, $message );
+				return $this->error( $class, ErrorClass::Timeout === $class, $message );
 		}
 
 		$bad_reply = ResponseException::class === ( $data['exception_class'] ?? '' );
 
 		return $this->error( $bad_reply ? ErrorClass::BadOutput : ErrorClass::Unknown, true, $message );
+	}
+
+	/**
+	 * Network only when the message shows nothing was sent; otherwise a timeout.
+	 *
+	 * @param string $message Transport error.
+	 * @return ErrorClass
+	 */
+	private function network_class( string $message ): ErrorClass {
+		return 1 === preg_match( '/Could not resolve|Failed to connect|Connection refused/i', $message ) ? ErrorClass::Network : ErrorClass::Timeout;
 	}
 
 	/**
