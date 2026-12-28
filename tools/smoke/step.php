@@ -59,7 +59,7 @@ function aiw_smoke_tables() {
 
 	$found = 0;
 
-	foreach ( array( 'jobs', 'audit_log', 'diagnostic_log' ) as $name ) {
+	foreach ( array( 'jobs', 'audit_log', 'diagnostic_log', 'ai_requests', 'ai_counters' ) as $name ) {
 		$table  = $wpdb->prefix . 'aiw_' . $name;
 		$found += (int) ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) === $table ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
@@ -86,7 +86,7 @@ switch ( $aiw_step ) {
 		$result = activate_plugin( $aiw_plugin );
 		aiw_smoke_check( null === $result, 'activation succeeds' );
 		aiw_smoke_check( get_role( 'administrator' )->has_cap( 'aiw_manage' ), 'activation grants capabilities' );
-		aiw_smoke_check( 3 === aiw_smoke_tables(), 'activation creates the tables' );
+		aiw_smoke_check( 5 === aiw_smoke_tables(), 'activation creates the tables' );
 		break;
 
 	case 'check-active':
@@ -102,7 +102,7 @@ switch ( $aiw_step ) {
 	case 'deactivate':
 		deactivate_plugins( $aiw_plugin );
 		aiw_smoke_check( ! is_plugin_active( $aiw_plugin ), 'deactivation succeeds' );
-		aiw_smoke_check( 3 === aiw_smoke_tables(), 'deactivation keeps the tables' );
+		aiw_smoke_check( 5 === aiw_smoke_tables(), 'deactivation keeps the tables' );
 		break;
 
 	case 'keep-data':
@@ -113,7 +113,7 @@ switch ( $aiw_step ) {
 		aiw_smoke_check( 'remove-data' === $aiw_step ? ! $exists : $exists, 'uninstall: ' . $aiw_step );
 		$granted = get_role( 'administrator' )->has_cap( 'aiw_manage' );
 		aiw_smoke_check( 'remove-data' === $aiw_step ? ! $granted : $granted, 'uninstall: capabilities follow the data choice' );
-		aiw_smoke_check( ( 'remove-data' === $aiw_step ? 0 : 3 ) === aiw_smoke_tables(), 'uninstall: tables follow the data choice' );
+		aiw_smoke_check( ( 'remove-data' === $aiw_step ? 0 : 5 ) === aiw_smoke_tables(), 'uninstall: tables follow the data choice' );
 		break;
 
 	case 'activate-unsupported':

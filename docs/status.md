@@ -3,11 +3,11 @@
 **26 December 2026:** PROD-002 and PROD-003 are merged (PRs #1 and #2). The Product Owner approved
 implementation of Milestone 1 (D1). Work follows the [task plan](implementation/PROD-003-task-plan.md).
 ADR-024 (database migrations) is approved; AIW-401 (PR #11) and AIW-402 (core tables, PR #12)
-are merged.
+are merged. AIW-403 (ledger tables) is in review.
 ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
-**Progress (30 tasks):** 10 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401 and 402), 20 not
-started.
+**Progress (30 tasks):** 10 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401 and 402), 1 in review
+(AIW-403), 19 not started.
 
 ## Roadmap
 1. Foundation (done)
@@ -81,3 +81,4 @@ Project-level risks. Implementation risks are in the
 - 2026-12-23: AIW-401 (migration manager) implemented and in review. 21 tasks not started.
 - 2026-12-26: AIW-401 recorded as merged (PR #11). AIW-402 (core tables) implemented and merged
   (PR #12). 20 tasks not started.
+- 2026-12-28: AIW-403 (ledger tables) implemented and in review. 19 tasks not started.

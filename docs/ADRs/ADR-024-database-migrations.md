@@ -59,6 +59,64 @@ queries; the plan is read through the same filters.
 attempt has an unknown outcome (the blueprint's `sent` state). This includes a replay after the state
 row is lost, so AIW-403 must not seed that row without enforcing this check.
 
+### The lock row is inserted directly (AIW-403, approved 2026-12-28)
+`LedgerTables` does not use `seed()` for this one row. It is the only exception; other rows and later
+steps use `seed()`. The statement inserts and never updates.
+
+**Why `seed()` does not fit.** WordPress repeats a statement after reconnecting when the server "has
+gone away" (error 2006). The repeat runs on a new connection, in autocommit mode, with none of the
+earlier transaction or its locks. `seed()` sends an unconditional `INSERT`, so its repeat would create
+a free lock row outside the guard, and its own read-back would not show that.
+
+**Sequence**, only when the row is missing:
+1. `SET @aiw_lock_guard = <random token>`.
+2. `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`, then `START TRANSACTION`.
+3. Locking read: `SELECT id FROM ai_requests WHERE state = 'sent' AND costed = 1 LIMIT 1 FOR UPDATE`.
+   A row found, or a failed read, stops the step.
+4. `INSERT INTO ai_counters ... SELECT ... FROM DUAL WHERE @aiw_lock_guard = <token>`. Anything but one
+   inserted row stops the step.
+5. `COMMIT`. `verify()` then requires the row to exist. It reads with `LOCK IN SHARE MODE`, so that an
+   uncommitted row, visible to a plain read at `READ UNCOMMITTED`, does not count.
+
+A session variable belongs to one connection and starts empty on a new one. `CONNECTION_ID()` was
+rejected: ids start again when the server restarts, so a new connection can have the old id.
+
+**Connection loss**
+
+| Lost before | What the repeat does | Result |
+|---|---|---|
+| Step 1 | The whole sequence runs on the new connection | Guarded as normal |
+| Steps 2 to 4 | The insert finds no token and inserts nothing | Step fails, no row |
+| `COMMIT` | `COMMIT` does nothing; the server rolls the insert back when it notices the loss | `verify()` fails |
+
+An error other than 2006 is not repeated: the statement fails and so does the step. If WordPress cannot
+reconnect, it ends the request or returns a failure; the open transaction is rolled back by the server.
+A `COMMIT` already on its way may still complete on the old connection, under the guard, even after
+`verify()` failed. A connection lost after the server committed, but before the reply, likewise leaves a
+row that was inserted under the guard. The step is then recorded or retried, and the retry finds the row.
+
+**Fail-closed guarantee.** Each failure above leaves either no lock row, which refuses every costed
+request, or a row that was inserted and committed while the check held. The version is recorded only
+when the row exists. A failed step is retried as under Lifecycle.
+
+**Concurrency assumptions**
+- One writable database server and InnoDB, with the migration outside any other transaction. If a
+  transaction is open, `SET TRANSACTION` fails and so does the step.
+- At `REPEATABLE READ` the locking read also locks the gap, so no attempt can be updated or inserted as
+  `sent` until the commit. This does not depend on the sender taking the lock row first.
+- A sender must still mark an attempt `sent` only in the transaction that takes the lock row (AIW-603).
+  The guard covers creation of the row, not what senders do once it exists.
+- A row that already exists is never changed, so a held lock stays held.
+- Not supported or tested: proxies that move one client session between server connections, multi-primary
+  clusters and replacement `db.php` drop-ins. Such a proxy could send the insert to a connection that has
+  the variable but no transaction.
+- No `query` filter runs DDL or `COMMIT` between the check and the insert; that would end the transaction
+  without ending the connection, and the variable would not show it.
+- A paid request must be refused when the lock row is missing, not only when `gateway` is not `ready`.
+
+**Recovery.** The tables exist even when this step fails, so a stuck attempt can be resolved while the
+`gateway` component is not ready. AIW-604 must not require it to be ready.
+
 ## Lifecycle
 - **Components:** `core`, `gateway`, and each module id. A module may only supply its own id.
   Versions are whole numbers from 1 with no gaps.

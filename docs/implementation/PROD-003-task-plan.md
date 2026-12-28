@@ -131,11 +131,16 @@ Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status
   differs only in that passes verification.
 
 ### AIW-403 Ledger tables
-Owner: Claude Code · Depends on: AIW-401 · Risk: High · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-401 · Risk: High · Effort: S · Status: In review
 
 - **Work:** ai_requests and ai_counters, including the unresolved state, blocking fields and the execution lock row.
 - **Accept:** Unique indexes and InnoDB verified.
 - **Test:** Migration and constraint tests.
+- **Binding on later tasks:** AIW-603 marks an attempt `sent` only in the transaction that takes the lock row,
+  and validates text lengths itself (WordPress turns off strict mode, so the database would truncate).
+  AIW-604 recovery must run while the `gateway` component is not ready, and with the lock row missing:
+  that is how a `sent` attempt that blocks the lock repair gets resolved. It must also make the `gateway`
+  step due again, or the repair waits for the runner's next retry (up to a day).
 
 ## Stage 5. Jobs, audit, logging and platform services
 

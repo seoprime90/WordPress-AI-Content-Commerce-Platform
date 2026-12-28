@@ -11,11 +11,17 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-if ( get_option( 'aiw_remove_data_on_uninstall' ) ) {
+// Only an exact yes: a stored "false" or "no" is truthy.
+if ( in_array( get_option( 'aiw_remove_data_on_uninstall' ), array( true, 1, '1' ), true ) ) {
 	$aiw_grants = get_option( 'aiw_capability_grants' );
 
 	if ( is_array( $aiw_grants ) ) {
 		foreach ( array_keys( $aiw_grants ) as $aiw_capability ) {
+			// A damaged record must not take away anyone else's capability.
+			if ( ! preg_match( '/^aiw_[a-z0-9_]+$/D', (string) $aiw_capability ) ) {
+				continue;
+			}
+
 			foreach ( wp_roles()->role_objects as $aiw_role ) {
 				$aiw_role->remove_cap( $aiw_capability );
 			}
@@ -36,7 +42,7 @@ if ( get_option( 'aiw_remove_data_on_uninstall' ) ) {
 		delete_option( $aiw_option );
 	}
 
-	foreach ( array( 'jobs', 'audit_log', 'diagnostic_log' ) as $aiw_table ) {
+	foreach ( array( 'jobs', 'audit_log', 'diagnostic_log', 'ai_requests', 'ai_counters' ) as $aiw_table ) {
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'aiw_' . $aiw_table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Removal the owner chose.
 	}
 
