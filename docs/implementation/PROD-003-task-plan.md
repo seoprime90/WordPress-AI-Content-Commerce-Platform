@@ -184,7 +184,7 @@ Owner: Claude Code · Depends on: AIW-403, AIW-502 · Risk: High · Effort: M ·
 ## Stage 6. AI Gateway and fake adapter
 
 ### AIW-601 Task registry and fake adapter
-Owner: Claude Code · Depends on: AIW-202 · Risk: Low · Effort: M · Status: In review
+Owner: Claude Code · Depends on: AIW-202 · Risk: Low · Effort: M · Status: Done (PR #21, merged)
 
 - **Work:** Task definitions, scripted fake adapter with crash points.
 - **Accept:** Every error class and crash point can be produced.
