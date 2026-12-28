@@ -75,7 +75,8 @@ a free lock row outside the guard, and its own read-back would not show that.
    A row found, or a failed read, stops the step.
 4. `INSERT INTO ai_counters ... SELECT ... FROM DUAL WHERE @aiw_lock_guard = <token>`. Anything but one
    inserted row stops the step.
-5. `COMMIT`. `verify()` then requires the row to exist.
+5. `COMMIT`. `verify()` then requires the row to exist. It reads with `LOCK IN SHARE MODE`, so that an
+   uncommitted row, visible to a plain read at `READ UNCOMMITTED`, does not count.
 
 A session variable belongs to one connection and starts empty on a new one. `CONNECTION_ID()` was
 rejected: ids start again when the server restarts, so a new connection can have the old id.
@@ -86,12 +87,13 @@ rejected: ids start again when the server restarts, so a new connection can have
 |---|---|---|
 | Step 1 | The whole sequence runs on the new connection | Guarded as normal |
 | Steps 2 to 4 | The insert finds no token and inserts nothing | Step fails, no row |
-| `COMMIT` | The server has rolled the insert back; `COMMIT` does nothing | `verify()` fails, no row |
+| `COMMIT` | `COMMIT` does nothing; the server rolls the insert back when it notices the loss | `verify()` fails |
 
 An error other than 2006 is not repeated: the statement fails and so does the step. If WordPress cannot
 reconnect, it ends the request or returns a failure; the open transaction is rolled back by the server.
-A connection lost after the server committed, but before the reply, leaves a row that was inserted under
-the guard. The step is then recorded or retried, and the retry finds the row.
+A `COMMIT` already on its way may still complete on the old connection, under the guard, even after
+`verify()` failed. A connection lost after the server committed, but before the reply, likewise leaves a
+row that was inserted under the guard. The step is then recorded or retried, and the retry finds the row.
 
 **Fail-closed guarantee.** Each failure above leaves either no lock row, which refuses every costed
 request, or a row that was inserted and committed while the check held. The version is recorded only
@@ -105,9 +107,12 @@ when the row exists. A failed step is retried as under Lifecycle.
 - A sender must still mark an attempt `sent` only in the transaction that takes the lock row (AIW-603).
   The guard covers creation of the row, not what senders do once it exists.
 - A row that already exists is never changed, so a held lock stays held.
-- A proxy that moves one session between server connections without keeping session variables makes the
-  insert match nothing, which is the safe direction. Multi-primary clusters and replacement `db.php`
-  drop-ins are not covered or tested.
+- Not supported or tested: proxies that move one client session between server connections, multi-primary
+  clusters and replacement `db.php` drop-ins. Such a proxy could send the insert to a connection that has
+  the variable but no transaction.
+- No `query` filter runs DDL or `COMMIT` between the check and the insert; that would end the transaction
+  without ending the connection, and the variable would not show it.
+- A paid request must be refused when the lock row is missing, not only when `gateway` is not `ready`.
 
 **Recovery.** The tables exist even when this step fails, so a stuck attempt can be resolved while the
 `gateway` component is not ready. AIW-604 must not require it to be ready.

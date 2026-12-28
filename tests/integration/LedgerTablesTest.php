@@ -299,8 +299,11 @@ class LedgerTablesTest extends SchemaTestCase {
 	 */
 	public function lost_connections() {
 		return array(
-			'before the insert' => array( '/^INSERT INTO `?\S*aiw_ai_counters/' ),
-			'before the commit' => array( '/^COMMIT/' ),
+			'before the isolation level' => array( '/^SET TRANSACTION/' ),
+			'before the transaction'     => array( '/^START TRANSACTION/' ),
+			'before the check'           => array( '/FOR UPDATE/' ),
+			'before the insert'          => array( '/^INSERT INTO `?\S*aiw_ai_counters/' ),
+			'before the commit'          => array( '/^COMMIT/' ),
 		);
 	}
 
@@ -327,13 +330,26 @@ class LedgerTablesTest extends SchemaTestCase {
 			return $query;
 		};
 
+		$repeated = null;
+		$watch    = static function ( $modes ) use ( &$killed, &$repeated ) {
+			global $wpdb;
+
+			if ( $killed && null === $repeated ) {
+				$repeated = $wpdb->last_query;
+			}
+
+			return $modes;
+		};
+
 		add_filter( 'query', $kill );
+		add_filter( 'incompatible_sql_modes', $watch );
 		$runner = $this->migrate();
 		remove_filter( 'query', $kill );
+		remove_filter( 'incompatible_sql_modes', $watch );
 		$other->close();
 
 		$this->assertTrue( $killed );
-		$this->assertTrue( $wpdb->check_connection( false ) );
+		$this->assertMatchesRegularExpression( $statement, (string) $repeated, 'the statement was repeated' );
 		wp_cache_flush();
 		$this->assertNotSame( SchemaState::Ready, $runner->state( 'gateway' ) );
 		$this->assertArrayNotHasKey( 'gateway', $this->state_data()['versions'] );
@@ -386,6 +402,64 @@ class LedgerTablesTest extends SchemaTestCase {
 		wp_cache_flush();
 		$this->assertNotSame( SchemaState::Ready, $runner->state( 'gateway' ) );
 		$this->assertSame( array(), $this->lock_rows() );
+	}
+
+	/**
+	 * Lost before the session marker, the whole sequence runs on the new connection.
+	 */
+	public function test_a_connection_lost_before_the_guard_starts_is_replaced() {
+		global $wpdb;
+
+		$this->lose_the_lock_row();
+		$other  = $this->second_connection();
+		$killed = false;
+		$kill   = static function ( $query ) use ( $other, &$killed ) {
+			global $wpdb;
+
+			if ( ! $killed && preg_match( '/^SET @aiw_lock_guard/', $query ) ) {
+				$killed = $other->query( 'KILL ' . (int) mysqli_thread_id( $wpdb->dbh ) ); // phpcs:ignore WordPress.DB.RestrictedFunctions
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $kill );
+		$runner = $this->migrate();
+		remove_filter( 'query', $kill );
+		$other->close();
+
+		$this->assertTrue( $killed );
+		wp_cache_flush();
+		$this->assertSame( SchemaState::Ready, $runner->state( 'gateway' ), implode( "\n", $this->lines ) );
+		$this->assertCount( 1, $this->lock_rows() );
+	}
+
+	/**
+	 * Even a server that shows uncommitted rows does not pass one off as the lock.
+	 */
+	public function test_verify_does_not_accept_an_uncommitted_lock_row() {
+		global $wpdb;
+
+		$this->lose_the_lock_row();
+		$counters = $this->table_name( 'ai_counters' );
+		$other    = $this->second_connection();
+		$other->query( 'START TRANSACTION' );
+		$this->assertTrue( $other->query( "INSERT INTO {$counters} (scope_type, scope_id, period_key, updated_at) VALUES ('lock', 0, '', '2026-01-01 00:00:00')" ) );
+
+		$timeout = (int) $wpdb->get_var( 'SELECT @@innodb_lock_wait_timeout' );
+		$wpdb->query( 'SET SESSION innodb_lock_wait_timeout = 1' );
+		$wpdb->query( 'SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED' );
+
+		try {
+			$verified = ( new LedgerTables() )->verify( new WpSchemaBuilder() );
+		} finally {
+			$wpdb->query( 'SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ' );
+			$wpdb->query( $wpdb->prepare( 'SET SESSION innodb_lock_wait_timeout = %d', $timeout ) );
+			$other->query( 'ROLLBACK' );
+			$other->close();
+		}
+
+		$this->assertFalse( $verified );
 	}
 
 	/**

@@ -153,7 +153,8 @@ final class LedgerTables extends TableMigration {
 	/**
 	 * Seeds a missing lock row. The check for sent attempts is a locking read that lasts until the
 	 * row is committed, so no attempt can become sent in between, whether or not its writer takes
-	 * the execution lock first. Every failure leaves the row missing, which refuses paid requests.
+	 * the execution lock first. A failure leaves the row missing, which refuses paid requests, or
+	 * leaves a row that was committed under the guard.
 	 *
 	 * The insert is not seed(): WordPress repeats a statement on a new connection after a lost one,
 	 * outside the transaction and its locks. The insert therefore requires a random session variable,
@@ -201,7 +202,8 @@ final class LedgerTables extends TableMigration {
 	}
 
 	/**
-	 * Whether the lock row is there. A failed read says no.
+	 * Whether the lock row is committed. The locking read waits for an uncommitted insert, which a
+	 * plain read can see at READ UNCOMMITTED. A failed or timed out read says no.
 	 *
 	 * @param SchemaBuilder $schema Schema access.
 	 * @return bool
@@ -209,7 +211,11 @@ final class LedgerTables extends TableMigration {
 	private function has_lock( SchemaBuilder $schema ): bool {
 		global $wpdb;
 
-		return 1 === $wpdb->query( $wpdb->prepare( "SELECT 1 FROM %i WHERE scope_type = 'lock' AND scope_id = 0 AND period_key = ''", $schema->table( 'ai_counters' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$quiet = $wpdb->suppress_errors( true );
+		$found = $wpdb->query( $wpdb->prepare( "SELECT 1 FROM %i WHERE scope_type = 'lock' AND scope_id = 0 AND period_key = '' LOCK IN SHARE MODE", $schema->table( 'ai_counters' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->suppress_errors( $quiet );
+
+		return 1 === $found;
 	}
 
 	/**
