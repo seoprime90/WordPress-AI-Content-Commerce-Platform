@@ -131,11 +131,13 @@ Owner: Claude Code · Depends on: AIW-401 · Risk: Medium · Effort: S · Status
   differs only in that passes verification.
 
 ### AIW-403 Ledger tables
-Owner: Claude Code · Depends on: AIW-401 · Risk: High · Effort: S · Status: In review
+Owner: Claude Code · Depends on: AIW-401 · Risk: High · Effort: S · Status: Done (PR #14, merged)
 
 - **Work:** ai_requests and ai_counters, including the unresolved state, blocking fields and the execution lock row.
 - **Accept:** Unique indexes and InnoDB verified.
 - **Test:** Migration and constraint tests.
+- **Evidence:** merge commit `9cb78d93de15b7f7aff8b0d5356ad13335577b8a`; `LedgerTablesTest` and all 18 CI
+  checks passed.
 - **Binding on later tasks:** AIW-603 marks an attempt `sent` only in the transaction that takes the lock row,
   and validates text lengths itself (WordPress turns off strict mode, so the database would truncate).
   AIW-604 recovery must run while the `gateway` component is not ready, and with the lock row missing:
