@@ -82,6 +82,33 @@ final class FakeAdapterTest extends TestCase {
 	}
 
 	/**
+	 * A crash after sending stops before the provider works; after return, once it has answered or failed.
+	 */
+	public function test_sent_and_return_crashes_differ(): void {
+		foreach ( array( array( CrashPoint::AfterSent, false ), array( CrashPoint::AfterReturn, true ) ) as list( $point, $worked ) ) {
+			$fake  = ( new FakeAdapter() )->will_return( 'slow', null, 50 )->will_fail( ErrorClass::Timeout, true )->crash_at( $point );
+			$start = hrtime( true );
+
+			try {
+				$this->call( $fake );
+				$this->fail( 'No crash at ' . $point->name );
+			} catch ( SimulatedCrash $crash ) {
+				$this->assertSame( $worked, hrtime( true ) - $start >= 50000000 );
+			}
+
+			// The crashed call used its step, and a failing step can crash on return as well.
+			$fake->crash_at( CrashPoint::AfterReturn );
+
+			try {
+				$this->call( $fake );
+				$this->fail( 'No crash after a failure.' );
+			} catch ( SimulatedCrash $crash ) {
+				$this->assertCount( 2, $fake->calls );
+			}
+		}
+	}
+
+	/**
 	 * A crash can be replaced by the test.
 	 */
 	public function test_a_crash_can_be_replaced_by_the_test(): void {

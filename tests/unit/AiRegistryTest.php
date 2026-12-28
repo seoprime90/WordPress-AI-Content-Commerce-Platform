@@ -8,6 +8,7 @@
 namespace Aiw\Tests\Unit;
 
 use Aiw\Contracts\Ai\OutputKind;
+use Aiw\Contracts\Ai\ProviderAdapter;
 use Aiw\Contracts\Ai\TaskDefinition;
 use Aiw\Gateway\AdapterList;
 use Aiw\Gateway\TaskList;
@@ -73,6 +74,17 @@ final class AiRegistryTest extends TestCase {
 
 		$this->expectException( InvalidArgumentException::class );
 		$adapters->add( new FakeAdapter() );
+	}
+
+	/**
+	 * An adapter without an id is refused.
+	 */
+	public function test_adapter_needs_an_id(): void {
+		$nameless = $this->createStub( ProviderAdapter::class );
+		$nameless->method( 'id' )->willReturn( '' );
+
+		$this->expectException( InvalidArgumentException::class );
+		( new AdapterList() )->add( $nameless );
 	}
 
 	/**

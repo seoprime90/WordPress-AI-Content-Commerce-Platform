@@ -186,17 +186,19 @@ final class FakeAdapter implements ProviderAdapter {
 	 */
 	public function execute( ModelInfo $model, AiRequest $request ): ProviderResult {
 		$this->calls[] = array( $model, $request );
-		$this->reached( CrashPoint::AfterSent );
-
-		$step = array_shift( $this->script );
+		$step          = array_shift( $this->script );
 
 		if ( null === $step ) {
 			throw new LogicException( 'The fake adapter has no step left.' );
 		}
 
-		$result = $step();
-		$this->reached( CrashPoint::AfterReturn );
+		$this->reached( CrashPoint::AfterSent );
 
-		return $result;
+		try {
+			return $step();
+		} finally {
+			// A provider that answered with an error has returned too.
+			$this->reached( CrashPoint::AfterReturn );
+		}
 	}
 }
