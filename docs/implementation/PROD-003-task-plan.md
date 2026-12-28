@@ -228,7 +228,7 @@ Owner: Claude Code · Depends on: AIW-102, AIW-103 · Risk: High · Effort: M ·
 - **Test:** Automated tests on 7.0 and latest.
 
 ### AIW-702 WordPress AI Client adapter
-Owner: Claude Code · Depends on: AIW-605, AIW-701 · Risk: High · Effort: M · Status: In review
+Owner: Claude Code · Depends on: AIW-605, AIW-701 · Risk: High · Effort: M · Status: Done (PR #19, merged; not yet wired, see AIW-605)
 
 - **Work:** Implement the adapter, error mapping, warning identifier and the event privacy rules.
 - **Accept:** Passes the contract tests on both versions; 429 maps to possibly billed; nothing from AI Client events is stored.
