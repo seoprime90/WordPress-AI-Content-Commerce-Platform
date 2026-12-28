@@ -7,9 +7,13 @@
 
 namespace Aiw\Tests\Integration;
 
+use Aiw\Contracts\Ai\AdapterRegistry;
+use Aiw\Contracts\Ai\TaskRegistry;
 use Aiw\Contracts\Exception\ReservedService;
 use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Core\Skills\NullSkillResolver;
+use Aiw\Gateway\AdapterList;
+use Aiw\Gateway\TaskList;
 use Aiw\Kernel;
 use stdClass;
 use WP_UnitTestCase;
@@ -33,6 +37,17 @@ final class KernelContainerTest extends WP_UnitTestCase {
 		Kernel::boot();
 		$this->assertSame( $container, Kernel::container() );
 		$this->assertSame( $resolver, Kernel::container()->get( SkillResolver::class ) );
+	}
+
+	/**
+	 * Modules declare tasks and adapters through shared registries.
+	 */
+	public function test_ai_registries_are_shared_core_services(): void {
+		$container = Kernel::container();
+
+		$this->assertInstanceOf( TaskList::class, $container->get( TaskRegistry::class ) );
+		$this->assertInstanceOf( AdapterList::class, $container->get( AdapterRegistry::class ) );
+		$this->assertSame( $container->get( TaskRegistry::class ), $container->get( TaskRegistry::class ) );
 	}
 
 	/**
