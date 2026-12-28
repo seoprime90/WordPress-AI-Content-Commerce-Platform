@@ -147,7 +147,7 @@ Owner: Claude Code · Depends on: AIW-401 · Risk: High · Effort: S · Status: 
 ## Stage 5. Jobs, audit, logging and platform services
 
 ### AIW-501 Diagnostic and audit storage
-Owner: Claude Code · Depends on: AIW-402, AIW-203, AIW-301 · Risk: Medium · Effort: S · Status: In review
+Owner: Claude Code · Depends on: AIW-402, AIW-203, AIW-301 · Risk: Medium · Effort: S · Status: Done (PR #16, merged)
 
 - **Work:** Persist logs and audit records. Bind `AuditLog` as a core service so settings changes are audited.
 - **Accept:** Failed audit write stops the change; logging never throws.
@@ -221,7 +221,7 @@ Owner: Claude Code · Depends on: AIW-602, AIW-603, AIW-301, AIW-501 · Risk: Hi
 ## Stage 7. WordPress AI Client adapter proof
 
 ### AIW-701 Prove AI Client behaviour
-Owner: Claude Code · Depends on: AIW-102, AIW-103 · Risk: High · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-102, AIW-103 · Risk: High · Effort: M · Status: In review
 
 - **Work:** Fake AI Client provider; prove exact model, usage, errors, timeout, background call, events, one HTTP call per generation and no hidden paid check.
 - **Accept:** Each experiment recorded as confirmed or refuted in the verification document.

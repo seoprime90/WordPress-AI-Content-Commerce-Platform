@@ -76,6 +76,21 @@ tests_add_filter(
 	20
 );
 
+tests_add_filter(
+	'init',
+	static function () {
+		require_once __DIR__ . '/../fixtures/AiClient/FakeAiClientTextGenerationModel.php';
+		require_once __DIR__ . '/../fixtures/AiClient/FakeAiClientModelMetadataDirectory.php';
+		require_once __DIR__ . '/../fixtures/AiClient/FakeAiClientProvider.php';
+
+		$registry = WordPress\AiClient\AiClient::defaultRegistry();
+		if ( ! $registry->hasProvider( Aiw\Tests\Fixtures\AiClient\FakeAiClientProvider::PROVIDER_ID ) ) {
+			$registry->registerProvider( Aiw\Tests\Fixtures\AiClient\FakeAiClientProvider::class );
+		}
+	},
+	10
+);
+
 require getenv( 'WP_PHPUNIT__DIR' ) . '/includes/bootstrap.php';
 require __DIR__ . '/RealTablesTestCase.php';
 require __DIR__ . '/SchemaTestCase.php';
