@@ -147,7 +147,7 @@ Owner: Claude Code · Depends on: AIW-401 · Risk: High · Effort: S · Status: 
 ## Stage 5. Jobs, audit, logging and platform services
 
 ### AIW-501 Diagnostic and audit storage
-Owner: Claude Code · Depends on: AIW-402, AIW-203, AIW-301 · Risk: Medium · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-402, AIW-203, AIW-301 · Risk: Medium · Effort: S · Status: In review
 
 - **Work:** Persist logs and audit records. Bind `AuditLog` as a core service so settings changes are audited.
 - **Accept:** Failed audit write stops the change; logging never throws.

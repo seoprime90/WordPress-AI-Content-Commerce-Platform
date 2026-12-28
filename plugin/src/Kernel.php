@@ -19,12 +19,14 @@ use Aiw\Contracts\Modules\ModuleRegistry;
 use Aiw\Contracts\Permissions\Permissions;
 use Aiw\Contracts\Settings\Settings;
 use Aiw\Contracts\Skills\SkillResolver;
+use Aiw\Core\Audit\DatabaseAuditLog;
 use Aiw\Core\Container\ServiceContainer;
 use Aiw\Core\Database\CoreTables;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\MigrationRunner;
 use Aiw\Core\Database\SchemaStateStore;
 use Aiw\Core\Database\WpSchemaBuilder;
+use Aiw\Core\Logging\DatabaseLogger;
 use Aiw\Core\Logging\ErrorLogLogger;
 use Aiw\Core\Logging\SecretRedactor;
 use Aiw\Core\Modules\ModuleRunner;
@@ -115,7 +117,18 @@ final class Kernel {
 				$redactor = $services->get( Redactor::class );
 				assert( $redactor instanceof Redactor );
 
-				return new ErrorLogLogger( $redactor, defined( 'WP_DEBUG' ) && WP_DEBUG );
+				$debug = defined( 'WP_DEBUG' ) && WP_DEBUG;
+
+				return new DatabaseLogger( $redactor, new ErrorLogLogger( $redactor, $debug ), $debug );
+			}
+		);
+		self::$container->bindCore(
+			AuditLog::class,
+			static function ( Container $services ): AuditLog {
+				$redactor = $services->get( Redactor::class );
+				assert( $redactor instanceof Redactor );
+
+				return new DatabaseAuditLog( $redactor );
 			}
 		);
 		self::$container->bindCore(
@@ -125,10 +138,13 @@ final class Kernel {
 			}
 		);
 
-		$logger = self::$container->get( Logger::class );
-		assert( $logger instanceof Logger );
+		$logger   = self::$container->get( Logger::class );
+		$redactor = self::$container->get( Redactor::class );
+		assert( $logger instanceof Logger && $redactor instanceof Redactor );
 
-		$migrations       = new MigrationRunner( new SchemaStateStore(), new WpSchemaBuilder(), $logger, AIW_VERSION );
+		// Migrations report to the error log: it works before the tables exist, and the admin notice
+		// for a failed update sends the reader there.
+		$migrations       = new MigrationRunner( new SchemaStateStore(), new WpSchemaBuilder(), new ErrorLogLogger( $redactor ), AIW_VERSION );
 		self::$migrations = $migrations;
 
 		foreach ( MigrationRunner::PLATFORM as $component ) {
@@ -171,9 +187,9 @@ final class Kernel {
 				$permissions = $services->get( Permissions::class );
 				$redactor    = $services->get( Redactor::class );
 				$logger      = $services->get( Logger::class );
-				$audit       = $services->has( AuditLog::class ) ? $services->get( AuditLog::class ) : null;
+				$audit       = $services->get( AuditLog::class );
 				assert( $permissions instanceof Permissions && $redactor instanceof Redactor && $logger instanceof Logger );
-				assert( null === $audit || $audit instanceof AuditLog );
+				assert( $audit instanceof AuditLog );
 
 				return new OptionSettings( $permissions, $redactor, $logger, $audit );
 			}

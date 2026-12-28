@@ -39,7 +39,7 @@ final class OptionSettings implements Settings {
 	 * @param Permissions   $permissions Guards writes.
 	 * @param Redactor      $redactor    Cleans what is audited.
 	 * @param Logger        $logger      Reports unusable stored values.
-	 * @param AuditLog|null $audit       Null until the audit log exists (AIW-501).
+	 * @param AuditLog|null $audit       Null leaves changes unrecorded; the kernel always passes one.
 	 */
 	public function __construct(
 		private readonly Permissions $permissions,
