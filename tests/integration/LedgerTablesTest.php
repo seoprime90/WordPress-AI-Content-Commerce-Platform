@@ -223,6 +223,7 @@ class LedgerTablesTest extends SchemaTestCase {
 	 */
 	public function guard_statements() {
 		return array(
+			'marker'    => array( '/^SET @aiw_lock_guard/' ),
 			'isolation' => array( '/^SET TRANSACTION/' ),
 			'begin'     => array( '/^START TRANSACTION/' ),
 			'the check' => array( '/FOR UPDATE/' ),
@@ -341,6 +342,50 @@ class LedgerTablesTest extends SchemaTestCase {
 		$this->now += 700;
 		$this->assertSame( SchemaState::Ready, $this->migrate()->state( 'gateway' ), implode( "\n", $this->lines ) );
 		$this->assertCount( 1, $this->lock_rows() );
+	}
+
+	/**
+	 * Connection ids start again when the server restarts, so a new connection can have the old
+	 * one's id. The guard must still tell the two apart.
+	 */
+	public function test_a_reconnect_that_reuses_the_connection_id_inserts_nothing() {
+		global $wpdb;
+
+		$this->lose_the_lock_row();
+		$other  = $this->second_connection();
+		$old    = (int) $wpdb->get_var( 'SELECT CONNECTION_ID()' );
+		$killed = false;
+		$reused = false;
+		$kill   = static function ( $query ) use ( $other, $old, &$killed ) {
+			if ( ! $killed && preg_match( '/^INSERT INTO `?\S*aiw_ai_counters/', $query ) ) {
+				$killed = $other->query( 'KILL ' . $old );
+			}
+
+			return $query;
+		};
+		// Runs while WordPress sets up the new connection.
+		$reuse = static function ( $modes ) use ( $old, &$killed, &$reused ) {
+			global $wpdb;
+
+			if ( $killed && ! $reused ) {
+				$reused = mysqli_query( $wpdb->dbh, 'SET @@pseudo_thread_id = ' . $old ); // phpcs:ignore WordPress.DB.RestrictedFunctions
+			}
+
+			return $modes;
+		};
+
+		add_filter( 'query', $kill );
+		add_filter( 'incompatible_sql_modes', $reuse );
+		$runner = $this->migrate();
+		remove_filter( 'query', $kill );
+		remove_filter( 'incompatible_sql_modes', $reuse );
+		$other->close();
+
+		$this->assertTrue( $reused );
+		$this->assertSame( $old, (int) $wpdb->get_var( 'SELECT CONNECTION_ID()' ) );
+		wp_cache_flush();
+		$this->assertNotSame( SchemaState::Ready, $runner->state( 'gateway' ) );
+		$this->assertSame( array(), $this->lock_rows() );
 	}
 
 	/**

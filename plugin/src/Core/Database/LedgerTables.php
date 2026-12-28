@@ -156,8 +156,9 @@ final class LedgerTables extends TableMigration {
 	 * the execution lock first. Every failure leaves the row missing, which refuses paid requests.
 	 *
 	 * The insert is not seed(): WordPress repeats a statement on a new connection after a lost one,
-	 * outside the transaction and its locks. Naming the connection in the statement makes such a
-	 * repeat insert nothing. A commit lost the same way is caught by verify().
+	 * outside the transaction and its locks. The insert therefore requires a random session variable,
+	 * which a new connection does not have; a connection id would not do, as ids start again when the
+	 * server restarts. A commit lost the same way is caught by verify(). See ADR-024.
 	 *
 	 * @param SchemaBuilder $schema Schema access.
 	 * @return void
@@ -171,8 +172,8 @@ final class LedgerTables extends TableMigration {
 			return;
 		}
 
-		// A failed read becomes 0, which is no connection's id.
-		$connection = (int) $wpdb->get_var( 'SELECT CONNECTION_ID()' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$token = bin2hex( random_bytes( 16 ) );
+		$this->must( $wpdb->query( $wpdb->prepare( 'SET @aiw_lock_guard = %s', $token ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		// The level applies to the next transaction only. Weaker levels do not lock the gap.
 		$this->must( $wpdb->query( 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -186,7 +187,7 @@ final class LedgerTables extends TableMigration {
 				throw new SchemaRefused( 'The execution lock was not recreated: a paid request has no recorded outcome.' );
 			}
 
-			$inserted = $wpdb->query( $wpdb->prepare( "INSERT INTO %i (scope_type, scope_id, period_key, updated_at) SELECT 'lock', 0, '', %s FROM DUAL WHERE CONNECTION_ID() = %d", $schema->table( 'ai_counters' ), gmdate( 'Y-m-d H:i:s' ), $connection ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$inserted = $wpdb->query( $wpdb->prepare( "INSERT INTO %i (scope_type, scope_id, period_key, updated_at) SELECT 'lock', 0, '', %s FROM DUAL WHERE @aiw_lock_guard = %s", $schema->table( 'ai_counters' ), gmdate( 'Y-m-d H:i:s' ), $token ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 			if ( 1 !== $inserted ) {
 				throw new SchemaRefused( 'The execution lock could not be created.' );
