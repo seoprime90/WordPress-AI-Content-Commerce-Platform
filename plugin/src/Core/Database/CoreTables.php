@@ -7,21 +7,15 @@
 
 namespace Aiw\Core\Database;
 
-use Aiw\Contracts\Database\Migration;
-use Aiw\Contracts\Database\SchemaBuilder;
-
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Core schema version 1. Blueprint section 2.8 names the tables, columns and indexes.
  *
- * All times are UTC and written by PHP; no column defaults to the server's clock. JSON is kept in
- * longtext because MariaDB reports json as longtext, which would look like a type change on rerun.
  * "cursor" and "before" are reserved words: quote them in SQL, or use %i.
  */
-final class CoreTables implements Migration {
+final class CoreTables extends TableMigration {
 
-	// Types are written as MariaDB reports them; dbDelta ignores integer widths on current MySQL.
 	private const TABLES = array(
 		'jobs'           => array(
 			'columns' => array(
@@ -104,58 +98,11 @@ final class CoreTables implements Migration {
 	}
 
 	/**
-	 * Creates the tables, or adds what they lack.
+	 * The tables.
 	 *
-	 * @param SchemaBuilder $schema Schema access.
-	 * @return void
+	 * @return array<string, array{columns: array<string, string>, indexes: array<string, array{bool, string[]}>}>
 	 */
-	public function up( SchemaBuilder $schema ): void {
-		global $wpdb;
-
-		foreach ( self::TABLES as $name => $table ) {
-			$lines = array();
-
-			foreach ( $table['columns'] as $column => $definition ) {
-				$lines[] = "`{$column}` {$definition}";
-			}
-
-			// dbDelta needs the two spaces.
-			$lines[] = 'PRIMARY KEY  (id)';
-
-			foreach ( $table['indexes'] as $index => list( $unique, $columns ) ) {
-				$lines[] = ( $unique ? 'UNIQUE KEY ' : 'KEY ' ) . $index . ' (' . implode( ',', $columns ) . ')';
-			}
-
-			$schema->apply( $name, 'CREATE TABLE ' . $schema->table( $name ) . " (\n" . implode( ",\n", $lines ) . "\n) ENGINE=InnoDB " . $wpdb->get_charset_collate() );
-		}
-	}
-
-	/**
-	 * Whether every table is InnoDB and has its columns and indexes. Column types of an existing
-	 * table are checked by apply(); SchemaBuilder reports neither types nor nullability.
-	 *
-	 * @param SchemaBuilder $schema Schema access.
-	 * @return bool
-	 */
-	public function verify( SchemaBuilder $schema ): bool {
-		foreach ( self::TABLES as $name => $table ) {
-			if ( 0 !== strcasecmp( 'InnoDB', (string) $schema->engine( $name ) ) ) {
-				return false;
-			}
-
-			if ( array_diff( array_keys( $table['columns'] ), $schema->columns( $name ) ) ) {
-				return false;
-			}
-
-			$indexes = $schema->indexes( $name );
-
-			foreach ( array( 'PRIMARY' => array( true, array( 'id' ) ) ) + $table['indexes'] as $index => list( $unique, $columns ) ) {
-				if ( ( $indexes[ $index ]['unique'] ?? null ) !== $unique || $indexes[ $index ]['columns'] !== $columns ) {
-					return false;
-				}
-			}
-		}
-
-		return true;
+	protected function tables(): array {
+		return self::TABLES;
 	}
 }

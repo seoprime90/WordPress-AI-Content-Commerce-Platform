@@ -316,7 +316,7 @@ class MigrationRunnerTest extends SchemaTestCase {
 		Kernel::migrate_platform();
 
 		$this->assertSame( SchemaState::Ready, $status->state( 'core' ) );
-		$this->assertSame( SchemaState::Unknown, $status->state( 'gateway' ) );
+		$this->assertSame( SchemaState::Ready, $status->state( 'gateway' ) );
 		$this->assertSame( SchemaState::Ready, $status->state( 'fixture' ) );
 		$this->assertSame(
 			array(),

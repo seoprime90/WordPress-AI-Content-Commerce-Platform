@@ -516,4 +516,66 @@ final class PermissionsTest extends WP_UnitTestCase {
 		$this->assertFalse( get_role( 'administrator' )->has_cap( 'aiw_manage' ) );
 		$this->assertFalse( get_option( CapabilityGrants::OPTION ) );
 	}
+
+	/**
+	 * Stored values that are not a clear yes.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public function unclear_consent(): array {
+		return array(
+			'the word false' => array( 'false' ),
+			'the word no'    => array( 'no' ),
+			'the word off'   => array( 'off' ),
+			'the word yes'   => array( 'yes' ),
+			'another number' => array( 2 ),
+			'an array'       => array( array( 0 ) ),
+		);
+	}
+
+	/**
+	 * Data is removed only on an exact yes.
+	 *
+	 * @dataProvider unclear_consent
+	 *
+	 * @param mixed $value Stored value.
+	 */
+	public function test_uninstall_ignores_unclear_consent( mixed $value ): void {
+		defined( 'WP_UNINSTALL_PLUGIN' ) || define( 'WP_UNINSTALL_PLUGIN', 'aiw-platform/aiw-platform.php' );
+		( new CapabilityGrants() )->apply( CapabilityMap::CORE );
+		update_option( 'aiw_remove_data_on_uninstall', $value );
+
+		require dirname( __DIR__, 2 ) . '/plugin/uninstall.php';
+
+		$this->assertTrue( get_role( 'administrator' )->has_cap( 'aiw_manage' ) );
+		$this->assertNotFalse( get_option( CapabilityGrants::OPTION ) );
+	}
+
+	/**
+	 * A damaged grant record cannot take away capabilities that are not the plugin's.
+	 */
+	public function test_uninstall_removes_only_plugin_capabilities(): void {
+		defined( 'WP_UNINSTALL_PLUGIN' ) || define( 'WP_UNINSTALL_PLUGIN', 'aiw-platform/aiw-platform.php' );
+		( new CapabilityGrants() )->apply( CapabilityMap::CORE );
+		update_option(
+			CapabilityGrants::OPTION,
+			get_option( CapabilityGrants::OPTION ) + array(
+				'edit_posts'     => array(),
+				'manage_options' => array(),
+				'aiw_Bad Name'   => array(),
+				"aiw_manage\n"   => array(),
+				0                => array(),
+			)
+		);
+		get_role( 'administrator' )->add_cap( 'aiw_Bad Name' );
+		update_option( 'aiw_remove_data_on_uninstall', '1' );
+
+		require dirname( __DIR__, 2 ) . '/plugin/uninstall.php';
+
+		$this->assertTrue( get_role( 'administrator' )->has_cap( 'manage_options' ) );
+		$this->assertTrue( get_role( 'editor' )->has_cap( 'edit_posts' ) );
+		$this->assertTrue( get_role( 'administrator' )->has_cap( 'aiw_Bad Name' ) );
+		$this->assertFalse( get_role( 'administrator' )->has_cap( 'aiw_manage' ) );
+		get_role( 'administrator' )->remove_cap( 'aiw_Bad Name' );
+	}
 }
