@@ -221,7 +221,7 @@ Owner: Claude Code · Depends on: AIW-602, AIW-603, AIW-301, AIW-501 · Risk: Hi
 ## Stage 7. WordPress AI Client adapter proof
 
 ### AIW-701 Prove AI Client behaviour
-Owner: Claude Code · Depends on: AIW-102, AIW-103 · Risk: High · Effort: M · Status: In review
+Owner: Claude Code · Depends on: AIW-102, AIW-103 · Risk: High · Effort: M · Status: Done (PR #17, merged)
 
 - **Work:** Fake AI Client provider; prove exact model, usage, errors, timeout, background call, events, one HTTP call per generation and no hidden paid check.
 - **Accept:** Each experiment recorded as confirmed or refuted in the verification document.
