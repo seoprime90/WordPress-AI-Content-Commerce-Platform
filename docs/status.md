@@ -6,8 +6,8 @@ ADR-024 (database migrations) is approved; AIW-401 (PR #11) and AIW-402 (core ta
 are merged, as is AIW-403 (ledger tables, PR #14, commit `9cb78d9`).
 ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
-**Progress (30 tasks):** 14 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 701 and 702),
-16 not started.
+**Progress (30 tasks):** 14 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 701 and 702), 1
+in review (AIW-601), 15 not started.
 
 ## Roadmap
 1. Foundation (done)
@@ -91,3 +91,4 @@ Project-level risks. Implementation risks are in the
 - 2026-12-28: AIW-702 (AI Client adapter) implemented ahead of its dependency AIW-605 and in review; it
   is not yet wired into a gateway. 16 tasks not started.
 - 2026-12-28: AIW-702 merged (PR #19); the adapter is wired in with AIW-605. 16 tasks not started.
+- 2026-12-28: AIW-601 (task registry and fake adapter) implemented and in review. 15 tasks not started.
