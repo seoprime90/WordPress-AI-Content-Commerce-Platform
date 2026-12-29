@@ -100,7 +100,7 @@ class RestTest extends RealTablesTestCase {
 		$data     = $response->get_data();
 
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( array( 'modules', 'schema', 'queue', 'providers', 'spending_lock', 'ai_warning' ), array_keys( $data ) );
+		$this->assertSame( array( 'modules', 'schema', 'queue', 'providers', 'database', 'spending_lock', 'ai_warning' ), array_keys( $data ) );
 		$this->assertSame( array( 'core', 'gateway' ), array_keys( $data['schema'] ) );
 		$this->assertSame( 'ai-client', $data['providers'][0]['id'] );
 		$this->assertTrue( $data['spending_lock']['lock_row'] );
@@ -119,6 +119,42 @@ class RestTest extends RealTablesTestCase {
 		$this->assertSame( 'aiw_invalid_request', $response->get_data()['code'] );
 
 		$this->assertSame( 200, $this->get( '/aiw/v1/status', array( '_locale' => 'user' ) )->get_status() );
+	}
+
+	/**
+	 * The path decides which object is meant, and underscores do not smuggle arguments in.
+	 */
+	public function test_path_arguments_cannot_be_overridden() {
+		$this->add_route( '/things/(?P<id>\d+)', static fn( array $args ): array => $args, array( 'id' => array( 'type' => 'integer' ) ) );
+		$this->login( 'administrator' );
+
+		$this->assertSame( array( 'id' => 123 ), $this->get( '/aiw/v1/things/123' )->get_data() );
+		$this->assertSame( 400, $this->get( '/aiw/v1/things/123', array( 'id' => '456' ) )->get_status() );
+		$this->assertSame( 400, $this->get( '/aiw/v1/status', array( '_debug' => '1' ) )->get_status() );
+
+		$request = new WP_REST_Request( 'GET', '/aiw/v1/things/123' );
+		$request->set_header( 'content-type', 'application/json' );
+		$request->set_body( '{"id":456}' );
+		$this->assertSame( 400, rest_get_server()->dispatch( $request )->get_status() );
+	}
+
+	/**
+	 * Status warns when a crash could lose the record of a call, and prints no database errors.
+	 */
+	public function test_status_reports_durability_and_survives_a_missing_table() {
+		global $wpdb;
+
+		$this->login( 'administrator' );
+		$database = $this->get( '/aiw/v1/status' )->get_data()['database'];
+		$this->assertSame( '1' !== $database['innodb_flush_log_at_trx_commit'], null !== $database['warning'] );
+
+		$break = static fn( string $sql ): string => str_contains( $sql, 'GROUP BY status' ) ? 'SELECT * FROM aiw_missing' : $sql;
+		add_filter( 'query', $break );
+		$show  = $wpdb->show_errors( true );
+		$this->expectOutputString( '' );
+		$this->assertNull( $this->get( '/aiw/v1/status' )->get_data()['queue'] );
+		$wpdb->show_errors( $show );
+		remove_filter( 'query', $break );
 	}
 
 	/**

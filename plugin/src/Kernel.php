@@ -491,7 +491,7 @@ final class Kernel {
 			},
 			'queue'         => static function (): array {
 				return array(
-					'driver' => self::job_queue()?->driver_name(),
+					'driver' => self::job_queue()?->active_driver_name(),
 					'jobs'   => (object) ( new WpJobStore() )->counts(),
 				);
 			},
@@ -506,6 +506,18 @@ final class Kernel {
 						'disclosure' => $adapter->disclosureId(),
 					),
 					$adapters->all()
+				);
+			},
+			'database'      => static function (): array {
+				global $wpdb;
+
+				$quiet = $wpdb->suppress_errors( true );
+				$value = $wpdb->get_var( 'SELECT @@GLOBAL.innodb_flush_log_at_trx_commit' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A server setting, read live.
+				$wpdb->suppress_errors( $quiet );
+
+				return array(
+					'innodb_flush_log_at_trx_commit' => null === $value ? null : (string) $value,
+					'warning'                        => '1' === (string) $value ? null : __( 'A database crash could lose the record of an AI call: innodb_flush_log_at_trx_commit is not 1 or cannot be read.', 'aiw-platform' ),
 				);
 			},
 			'spending_lock' => static function () use ( $logger ): array {

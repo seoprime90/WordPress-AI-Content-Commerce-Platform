@@ -29,6 +29,11 @@ final class RestRoutes {
 	public const API_NAMESPACE = 'aiw/v1';
 
 	/**
+	 * Query parameters WordPress itself reads.
+	 */
+	private const CORE_PARAMETERS = array( 'rest_route', '_fields', '_embed', '_method', '_envelope', '_jsonp', '_locale', '_wpnonce' );
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Permissions $permissions Capability checks.
@@ -102,12 +107,11 @@ final class RestRoutes {
 	 * @return mixed
 	 */
 	private function handle( Route $route, WP_REST_Request $request ): mixed {
-		$sent    = array_keys( $request->get_query_params() + $request->get_body_params() + (array) $request->get_json_params() );
-		$unknown = array_filter(
-			array_diff( array_map( 'strval', $sent ), array_keys( $route->args ), array( 'rest_route' ) ),
-			// WordPress's own parameters, such as _locale and _wpnonce.
-			static fn( string $name ): bool => ! str_starts_with( $name, '_' )
-		);
+		// An argument taken from the path may not also come from the query or the body.
+		$allowed = array_diff( array_keys( $route->args ), array_keys( $request->get_url_params() ) );
+		$query   = array_diff( array_keys( $request->get_query_params() ), self::CORE_PARAMETERS );
+		$body    = array_keys( $request->get_body_params() + (array) $request->get_json_params() );
+		$unknown = array_diff( array_map( 'strval', array_merge( $query, $body ) ), $allowed );
 
 		if ( $unknown ) {
 			return new WP_Error( 'aiw_invalid_request', __( 'The request has arguments this route does not accept.', 'aiw-platform' ), array( 'status' => 400 ) );
@@ -135,9 +139,13 @@ final class RestRoutes {
 	 */
 	private function arguments( Route $route, WP_REST_Request $request ): array {
 		$arguments = array();
+		$path      = $request->get_url_params();
 
 		foreach ( array_keys( $route->args ) as $name ) {
-			if ( $request->has_param( $name ) ) {
+			// get_param() would let the body or the query replace a path argument.
+			if ( isset( $path[ $name ] ) ) {
+				$arguments[ $name ] = $path[ $name ];
+			} elseif ( $request->has_param( $name ) ) {
 				$arguments[ $name ] = $request->get_param( $name );
 			}
 		}

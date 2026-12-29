@@ -115,9 +115,13 @@ final class WpJobStore implements JobStore {
 	public function counts(): array {
 		global $wpdb;
 
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS total FROM %i GROUP BY status', $this->table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Live status.
+		// A printed database error would corrupt the JSON reply.
+		$quiet  = $wpdb->suppress_errors( true );
+		$rows   = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS total FROM %i GROUP BY status', $this->table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Live status.
+		$failed = '' !== $wpdb->last_error;
+		$wpdb->suppress_errors( $quiet );
 
-		if ( '' !== $wpdb->last_error ) {
+		if ( $failed ) {
 			throw new RuntimeException( 'Could not count jobs.' );
 		}
 
