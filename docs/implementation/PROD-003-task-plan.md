@@ -244,7 +244,7 @@ Owner: Claude Code · Depends on: AIW-503, AIW-605, AIW-702 · Risk: Medium · E
 - **Test:** REST tests.
 
 ### AIW-802 End-to-end automated scenario
-Owner: Claude Code · Depends on: AIW-801, AIW-604, AIW-505 · Risk: Medium · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-801, AIW-604, AIW-505 · Risk: Medium · Effort: S · Status: Done (PR #35, merged)
 
 - **Work:** Install, configure, request, record, erase.
 - **Accept:** Scenario passes on the whole matrix.
