@@ -1584,7 +1584,7 @@ final class BudgetLedger {
 			return array( null, CostSource::Unknown, $flags, true, self::BLOCK_OVER_RESERVATION );
 		}
 
-		if ( null !== $reservation->price && ( null === $input->usage || ( 0 === $input->usage->inputTokens && 0 === $input->usage->outputTokens ) ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		if ( null !== $reservation->price && ( null === $input->usage || 0 === $input->usage->inputTokens || 0 === $input->usage->outputTokens ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 			$flags[] = 'unknown_usage';
 		}
 

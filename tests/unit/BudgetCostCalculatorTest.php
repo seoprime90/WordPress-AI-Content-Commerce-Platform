@@ -112,6 +112,22 @@ final class BudgetCostCalculatorTest extends TestCase {
 	}
 
 	/**
+	 * A count missing on one side is never billed below the reservation, and never hides an overage.
+	 */
+	public function test_partial_usage_is_never_billed_below_the_reservation(): void {
+		$calc  = new CostCalculator();
+		$price = new Price( 1000000, 2000000, '2026-12-01' );
+
+		$low = $calc->actual_cost( new TokenUsage( 100, 0, 0 ), $price, 4321 );
+		$this->assertSame( 4321, $low->cost_micros );
+		$this->assertSame( CostSource::Estimated, $low->cost_source );
+
+		$over = $calc->actual_cost( new TokenUsage( 0, 3000, 0 ), $price, 4321 );
+		$this->assertSame( 6000, $over->cost_micros );
+		$this->assertSame( CostSource::Estimated, $over->cost_source );
+	}
+
+	/**
 	 * Reported usage computes exact cost as Reported, and thoughtTokens are not double-counted.
 	 */
 	public function test_reported_usage_does_not_double_count_thought_tokens(): void {

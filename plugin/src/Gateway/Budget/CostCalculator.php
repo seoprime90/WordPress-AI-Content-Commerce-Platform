@@ -104,6 +104,11 @@ final class CostCalculator {
 			$price
 		);
 
+		// A generation reads and writes something, so a zero on one side is a missing count: never bill below the reservation.
+		if ( 0 === $usage->inputTokens || 0 === $usage->outputTokens ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			return new SettledCost( max( $cost, $reserved_micros ), CostSource::Estimated );
+		}
+
 		return new SettledCost( $cost, CostSource::Reported );
 	}
 
