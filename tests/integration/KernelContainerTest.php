@@ -8,11 +8,13 @@
 namespace Aiw\Tests\Integration;
 
 use Aiw\Contracts\Ai\AdapterRegistry;
+use Aiw\Contracts\Ai\AiGateway;
 use Aiw\Contracts\Ai\TaskRegistry;
 use Aiw\Contracts\Exception\ReservedService;
 use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Core\Skills\NullSkillResolver;
 use Aiw\Gateway\AdapterList;
+use Aiw\Gateway\Pipeline;
 use Aiw\Gateway\TaskList;
 use Aiw\Kernel;
 use stdClass;
@@ -48,6 +50,8 @@ final class KernelContainerTest extends WP_UnitTestCase {
 		$this->assertInstanceOf( TaskList::class, $container->get( TaskRegistry::class ) );
 		$this->assertInstanceOf( AdapterList::class, $container->get( AdapterRegistry::class ) );
 		$this->assertSame( $container->get( TaskRegistry::class ), $container->get( TaskRegistry::class ) );
+		$this->assertSame( 'ai-client', $container->get( AdapterRegistry::class )->get( 'ai-client' )?->id() );
+		$this->assertInstanceOf( Pipeline::class, $container->get( AiGateway::class ) );
 	}
 
 	/**

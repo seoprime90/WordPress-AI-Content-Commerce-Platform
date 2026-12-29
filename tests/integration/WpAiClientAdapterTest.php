@@ -164,6 +164,22 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A site's longer default does not apply: the lock deadline counts from 30 s.
+	 */
+	public function test_request_timeout_is_fixed(): void {
+		add_filter( 'wp_ai_client_default_request_timeout', static fn () => 600 );
+
+		try {
+			$this->run_request();
+		} catch ( ProviderError ) {
+			// No reply is queued; only the request that was built matters.
+			unset( $ignored );
+		}
+
+		$this->assertSame( 30.0, FakeAiClientTextGenerationModel::$last_timeout );
+	}
+
+	/**
 	 * Missing and all-zero usage are unknown, never zero consumption.
 	 */
 	public function test_missing_or_zero_usage_is_unknown(): void {

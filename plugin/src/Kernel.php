@@ -8,6 +8,7 @@
 namespace Aiw;
 
 use Aiw\Contracts\Ai\AdapterRegistry;
+use Aiw\Contracts\Ai\AiGateway;
 use Aiw\Contracts\Ai\TaskRegistry;
 use Aiw\Contracts\Audit\AuditLog;
 use Aiw\Contracts\Container;
@@ -46,6 +47,14 @@ use Aiw\Core\Permissions\UserPermissions;
 use Aiw\Core\Settings\OptionSettings;
 use Aiw\Core\Skills\NullSkillResolver;
 use Aiw\Gateway\AdapterList;
+use Aiw\Gateway\Adapters\WpAiClient\WpAiClientAdapter;
+use Aiw\Gateway\Budget\BudgetConfigStore;
+use Aiw\Gateway\Budget\BudgetLedger;
+use Aiw\Gateway\Budget\CostCalculator;
+use Aiw\Gateway\Budget\LedgerTransaction;
+use Aiw\Gateway\Budget\PeriodClock;
+use Aiw\Gateway\Disclosure;
+use Aiw\Gateway\Pipeline;
 use Aiw\Gateway\TaskList;
 use Throwable;
 
@@ -164,8 +173,21 @@ final class Kernel {
 		);
 		self::$container->bindCore(
 			AdapterRegistry::class,
-			static function (): AdapterRegistry {
-				return new AdapterList();
+			static function ( Container $services ): AdapterRegistry {
+				$redactor = $services->get( Redactor::class );
+				$logger   = $services->get( Logger::class );
+				assert( $redactor instanceof Redactor && $logger instanceof Logger );
+
+				$adapters = new AdapterList();
+				$adapters->add( new WpAiClientAdapter( $redactor, $logger ) );
+
+				return $adapters;
+			}
+		);
+		self::$container->bindCore(
+			AiGateway::class,
+			static function ( Container $services ): AiGateway {
+				return self::gateway( $services );
 			}
 		);
 		self::$container->bindCore(
@@ -366,6 +388,37 @@ final class Kernel {
 	 */
 	private static function core_schema_ready(): bool {
 		return null !== self::$migrations && SchemaState::Ready === self::$migrations->state( 'core' );
+	}
+
+	/**
+	 * Builds the AI gateway and its ledger.
+	 *
+	 * @param Container $services Core services.
+	 * @return Pipeline
+	 */
+	private static function gateway( Container $services ): Pipeline {
+		$tasks       = $services->get( TaskRegistry::class );
+		$adapters    = $services->get( AdapterRegistry::class );
+		$permissions = $services->get( Permissions::class );
+		$audit       = $services->get( AuditLog::class );
+		$schema      = $services->get( SchemaStatus::class );
+		$logger      = $services->get( Logger::class );
+		assert( $tasks instanceof TaskRegistry && $adapters instanceof AdapterRegistry && $permissions instanceof Permissions );
+		assert( $audit instanceof AuditLog && $schema instanceof SchemaStatus && $logger instanceof Logger );
+
+		$calculator = new CostCalculator();
+		$clock      = new PeriodClock();
+
+		return new Pipeline(
+			$tasks,
+			$adapters,
+			$permissions,
+			new BudgetLedger( new BudgetConfigStore(), $calculator, new LedgerTransaction(), $clock, null, $schema, $logger ),
+			$calculator,
+			$clock,
+			new Disclosure( $audit ),
+			$logger
+		);
 	}
 
 	/**
