@@ -191,14 +191,14 @@ Owner: Claude Code · Depends on: AIW-202 · Risk: Low · Effort: M · Status: D
 - **Test:** Fixture self-tests.
 
 ### AIW-602 Policy, model and price resolution
-Owner: Claude Code · Depends on: AIW-601, AIW-302 · Risk: Medium · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-601, AIW-302 · Risk: Medium · Effort: M · Status: Done (PR #23, merged)
 
 - **Work:** Task, studio, global precedence; configured and capable filter; US dollar price entries.
 - **Accept:** Each precedence case selects the expected model.
 - **Test:** Unit table tests.
 
 ### AIW-603 Budget reservation and settlement
-Owner: Claude Code · Depends on: AIW-403, AIW-201 · Risk: Critical · Effort: L · Status: Not started
+Owner: Antigravity, reviewed by Claude Code · Depends on: AIW-403, AIW-201 · Risk: Critical · Effort: L · Status: Done (PR #24, merged)
 
 - **Work:** Transaction, fixed lock order, guarded states, rate limit, idempotency, connection check, required budget for costed adapters, overage settlement, site-wide execution lock, spending lock and audited resolution.
 - **Accept:** Never admits above budget; costed requests are refused with no budget set; actual cost above reservation is recorded in full once and locks all costed requests despite remaining budget, until each blocking attempt is resolved with a note and audit record; never more than one costed attempt is sent (F1 to F3, F10, F12 to F14, F18).
