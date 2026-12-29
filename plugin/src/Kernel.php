@@ -14,6 +14,7 @@ use Aiw\Contracts\Container;
 use Aiw\Contracts\Database\Migration;
 use Aiw\Contracts\Database\SchemaState;
 use Aiw\Contracts\Database\SchemaStatus;
+use Aiw\Contracts\Jobs\JobQueue;
 use Aiw\Contracts\Logging\Logger;
 use Aiw\Contracts\Logging\Redactor;
 use Aiw\Contracts\Modules\Module;
@@ -28,6 +29,12 @@ use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\MigrationRunner;
 use Aiw\Core\Database\SchemaStateStore;
 use Aiw\Core\Database\WpSchemaBuilder;
+use Aiw\Core\Jobs\ActionSchedulerDriver;
+use Aiw\Core\Jobs\ActionSchedulerReadiness;
+use Aiw\Core\Jobs\DatabaseJobQueue;
+use Aiw\Core\Jobs\JobDriver;
+use Aiw\Core\Jobs\WpCronDriver;
+use Aiw\Core\Jobs\WpJobStore;
 use Aiw\Core\Logging\DatabaseLogger;
 use Aiw\Core\Logging\ErrorLogLogger;
 use Aiw\Core\Logging\SecretRedactor;
@@ -76,6 +83,20 @@ final class Kernel {
 	 * @var MigrationRunner|null
 	 */
 	private static $migrations = null;
+
+	/**
+	 * The WP-Cron fallback driver, built at plugins_loaded so custom cron schedules stay registered.
+	 *
+	 * @var WpCronDriver|null
+	 */
+	private static $cron_driver = null;
+
+	/**
+	 * The concrete job queue instance once resolved from the container.
+	 *
+	 * @var DatabaseJobQueue|null
+	 */
+	private static $jobs = null;
 
 	/**
 	 * Starts the plugin once per request.
@@ -211,13 +232,140 @@ final class Kernel {
 			}
 		);
 
+		$cron_driver       = new WpCronDriver();
+		self::$cron_driver = $cron_driver;
+		self::$container->bindCore(
+			JobQueue::class,
+			static function ( Container $services ) use ( $cron_driver ): JobQueue {
+				$logger   = $services->get( Logger::class );
+				$redactor = $services->get( Redactor::class );
+				assert( $logger instanceof Logger && $redactor instanceof Redactor );
+
+				$readiness  = new ActionSchedulerReadiness();
+				$is_ready   = $readiness->is_ready( ... );
+				self::$jobs = new DatabaseJobQueue(
+					new WpJobStore(),
+					new ActionSchedulerDriver( $is_ready ),
+					$cron_driver,
+					$logger,
+					$redactor,
+					$is_ready
+				);
+
+				return self::$jobs;
+			}
+		);
+
 		// Activation runs after init, so modules first start on the next request.
+		add_action( 'action_scheduler_init', array( self::class, 'on_action_scheduler_init' ), 10, 0 );
+		add_action( 'init', array( self::class, 'check_job_queue_fallback' ), 2, 0 );
+		add_action( JobDriver::JOB_HOOK, array( self::class, 'run_job' ), 10, 1 );
+		add_action( JobDriver::RECURRING_HOOK, array( self::class, 'run_recurring_job' ), 10, 1 );
+		add_action( JobDriver::SWEEP_HOOK, array( self::class, 'sweep_jobs' ), 10, 0 );
+		add_filter( 'cron_schedules', array( self::class, 'filter_cron_schedules' ) );
 		add_action( 'init', array( self::class, 'migrate_platform' ), 5 );
 		add_action( 'init', array( $modules, 'register_all' ), 5 );
 		add_action( 'init', array( $modules, 'boot_all' ), 25 );
 		add_action( 'init', array( self::class, 'grant_capabilities' ), 30 );
 		add_action( 'admin_notices', array( self::class, 'report_schema_problems' ) );
 		add_action( 'network_admin_notices', array( self::class, 'report_schema_problems' ) );
+	}
+
+	/**
+	 * Notifies the job queue once Action Scheduler has initialised.
+	 *
+	 * @return void
+	 */
+	public static function on_action_scheduler_init(): void {
+		self::job_queue()?->on_scheduler_ready();
+	}
+
+	/**
+	 * Switches the job queue to WP-Cron if Action Scheduler did not initialise at init priority 1.
+	 *
+	 * @return void
+	 */
+	public static function check_job_queue_fallback(): void {
+		self::job_queue()?->on_init_fallback_check();
+	}
+
+	/**
+	 * Executes a scheduled job by uuid.
+	 *
+	 * @param mixed $uuid Scheduled job uuid.
+	 * @return void
+	 */
+	public static function run_job( mixed $uuid ): void {
+		if ( ! self::core_schema_ready() || ! is_string( $uuid ) ) {
+			return;
+		}
+
+		self::job_queue()?->run_job( $uuid );
+	}
+
+	/**
+	 * Executes a scheduled recurring system maintenance job.
+	 *
+	 * @param mixed $type Scheduled job type.
+	 * @return void
+	 */
+	public static function run_recurring_job( mixed $type ): void {
+		if ( ! self::core_schema_ready() || ! is_string( $type ) ) {
+			return;
+		}
+
+		self::job_queue()?->run_recurring( $type );
+	}
+
+	/**
+	 * Runs the periodic stale-job and unscheduled-job sweep.
+	 *
+	 * @return void
+	 */
+	public static function sweep_jobs(): void {
+		if ( ! self::core_schema_ready() ) {
+			return;
+		}
+
+		self::job_queue()?->sweep();
+	}
+
+	/**
+	 * Registers custom WP-Cron intervals used by the fallback job driver.
+	 *
+	 * @param array<string, array<string, mixed>> $schedules Existing WP-Cron schedules.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function filter_cron_schedules( array $schedules ): array {
+		return null === self::$cron_driver ? $schedules : self::$cron_driver->filter_cron_schedules( $schedules );
+	}
+
+	/**
+	 * Resolves the concrete job queue service from the container.
+	 *
+	 * @return DatabaseJobQueue|null
+	 */
+	private static function job_queue(): ?DatabaseJobQueue {
+		if ( null !== self::$jobs ) {
+			return self::$jobs;
+		}
+
+		if ( null === self::$container ) {
+			return null;
+		}
+
+		$queue = self::$container->get( JobQueue::class );
+
+		return $queue instanceof DatabaseJobQueue ? $queue : null;
+	}
+
+	/**
+	 * Whether the core database tables (including aiw_jobs) are ready for queries.
+	 *
+	 * @return bool
+	 */
+	private static function core_schema_ready(): bool {
+		return null !== self::$migrations && SchemaState::Ready === self::$migrations->state( 'core' );
 	}
 
 	/**
