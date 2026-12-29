@@ -8,6 +8,8 @@
 
 	<!-- Bundled third-party code is kept unmodified. -->
 	<exclude-pattern>plugin/libraries/*</exclude-pattern>
+	<!-- Written by tools/make-translations.php. -->
+	<exclude-pattern>plugin/languages/*</exclude-pattern>
 
 	<config name="minimum_wp_version" value="7.0"/>
 

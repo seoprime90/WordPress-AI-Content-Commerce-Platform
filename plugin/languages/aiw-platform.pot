@@ -6,6 +6,14 @@ msgstr ""
 msgid "A database crash could lose the record of an AI call: innodb_flush_log_at_trx_commit is not 1 or cannot be read."
 msgstr ""
 
+#: src/Gateway/Privacy/DisclosurePrivacy.php
+msgid "AI Client Warning Acknowledgement Version"
+msgstr ""
+
+#: src/Core/Privacy/PrivacyCoordinator.php
+msgid "AI Content and Commerce Platform"
+msgstr ""
+
 #: requirements.php
 msgid "AI Content and Commerce Platform could not start. Details are in the server error log."
 msgstr ""
@@ -22,20 +30,260 @@ msgstr ""
 msgid "AI Content and Commerce Platform: the database update for \"%s\" failed, so that part is off. Details are in the server error log."
 msgstr ""
 
+#: src/Core/Privacy/AuditLogPrivacy.php
+msgid "AI Platform Audit Log"
+msgstr ""
+
+#: src/Core/Privacy/DiagnosticLogPrivacy.php
+msgid "AI Platform Diagnostic Log"
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "AI Platform Jobs"
+msgstr ""
+
+#: src/Gateway/Privacy/AiCountersPrivacy.php
+msgid "AI Platform Usage Counters"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "AI Platform Usage Records"
+msgstr ""
+
+#: src/Gateway/Privacy/DisclosurePrivacy.php
+msgid "AI Platform User Preferences"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "AI request usage and billing records associated with this user."
+msgstr ""
+
+#: src/Gateway/Privacy/AiCountersPrivacy.php
+msgid "AI usage counters were retained while open reservations are still in progress; re-run erasure after they settle."
+msgstr ""
+
+#: src/Core/Privacy/AuditLogPrivacy.php
+msgid "Action"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Adapter"
+msgstr ""
+
+#: src/Core/Privacy/AuditLogPrivacy.php
+msgid "After"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Attempt Number"
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Attempts"
+msgstr ""
+
+#: src/Core/Privacy/AuditLogPrivacy.php
+msgid "Audited actions performed by or targeting this user."
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Background jobs started by this user."
+msgstr ""
+
+#: src/Core/Privacy/AuditLogPrivacy.php
+msgid "Before"
+msgstr ""
+
+#: src/Core/Privacy/DiagnosticLogPrivacy.php
+msgid "Channel"
+msgstr ""
+
+#: src/Core/Privacy/DiagnosticLogPrivacy.php
+msgid "Context"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Cost (micro-USD)"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Cost Source"
+msgstr ""
+
+#: src/Gateway/Privacy/DisclosurePrivacy.php
+msgid "Could not remove the AI Client warning acknowledgement; re-run erasure to retry."
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Created (UTC)"
+msgstr ""
+
+#: src/Core/Privacy/PrivacyCoordinator.php
+msgid "Data already sent to an external AI provider cannot be erased by this plugin; the provider's own privacy terms apply. Personal data erasure removes user identifiers and personal values while retaining anonymised audit actions and cost totals."
+msgstr ""
+
+#: src/Core/Privacy/DiagnosticLogPrivacy.php
+msgid "Diagnostic log entries associated with this user."
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Error"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Error Class"
+msgstr ""
+
 #: src/Core/Jobs/WpCronDriver.php
 msgid "Every %d seconds (AI Platform)"
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Finished (UTC)"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Input Tokens"
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Job UUID"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Latency (ms)"
+msgstr ""
+
+#: src/Core/Privacy/DiagnosticLogPrivacy.php
+msgid "Level"
+msgstr ""
+
+#: src/Core/Privacy/DiagnosticLogPrivacy.php
+msgid "Message"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Model"
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Module"
+msgstr ""
+
+#: src/Core/Privacy/AuditLogPrivacy.php
+msgid "Object ID"
+msgstr ""
+
+#: src/Core/Privacy/AuditLogPrivacy.php
+msgid "Object Type"
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "One or more unfinished jobs could not be cancelled yet and were retained; re-run erasure to finish."
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Open AI request reservations were retained until they settle; re-run erasure after they finish."
 msgstr ""
 
 #: src/Gateway/Disclosure.php
 msgid "Other active plugins on this site can read what you send through the WordPress AI Client and what the AI returns. This plugin cannot keep that content confidential from plugins that have the same WordPress access. Do not submit anything you would not want them to see."
 msgstr ""
 
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Outcome"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Output Tokens"
+msgstr ""
+
 #: requirements.php
 msgid "PHP %s or newer"
 msgstr ""
 
+#: src/Gateway/Privacy/AiCountersPrivacy.php
+msgid "Per-user AI budget and rate-limit counters."
+msgstr ""
+
+#: src/Gateway/Privacy/AiCountersPrivacy.php
+msgid "Period"
+msgstr ""
+
+#: src/Core/Privacy/PrivacyCoordinator.php
+msgid "Personal data erasure for this page could not be completed and should be retried."
+msgstr ""
+
+#: src/Gateway/Privacy/DisclosurePrivacy.php
+msgid "Plugin preferences and warning acknowledgements saved for this user."
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Progress"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Provider"
+msgstr ""
+
+#: src/Gateway/Privacy/AiCountersPrivacy.php
+msgid "Request Count"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Request UUID"
+msgstr ""
+
+#: src/Gateway/Privacy/AiCountersPrivacy.php
+msgid "Reserved (micro-USD)"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Resolution"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Resolution Note"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Resolved (UTC)"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Resolver identifiers and notes were removed from resolved AI billing records; anonymised billing records were retained."
+msgstr ""
+
+#: src/Gateway/Privacy/AiCountersPrivacy.php
+msgid "Scope"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Sent (UTC)"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Settled (UTC)"
+msgstr ""
+
 #: src/Core/Rest/RestRoutes.php
 msgid "Something went wrong. The reference identifies it in the log."
+msgstr ""
+
+#: src/Gateway/Privacy/AiCountersPrivacy.php
+msgid "Spent (micro-USD)"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "State"
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Status"
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Task"
 msgstr ""
 
 #: src/Core/Rest/RestRoutes.php
@@ -44,6 +292,38 @@ msgstr ""
 
 #: src/Core/Rest/JobRoute.php
 msgid "There is no such job."
+msgstr ""
+
+#: src/Core/Privacy/PrivacyCoordinator.php
+msgid "This site uses AI Content and Commerce Platform to record background jobs, audited actions, diagnostic logs, AI request usage and cost counters, and user warning acknowledgements. Prompts and AI outputs are not stored in diagnostic logs."
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Thought Tokens"
+msgstr ""
+
+#: src/Core/Privacy/AuditLogPrivacy.php
+msgid "Time (UTC)"
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Type"
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Unfinished jobs were cancelled and the user ID was removed from job records; anonymised job status records were retained."
+msgstr ""
+
+#: src/Core/Privacy/JobsPrivacy.php
+msgid "Updated (UTC)"
+msgstr ""
+
+#: src/Core/Privacy/AuditLogPrivacy.php
+msgid "User identifiers and personal values were removed from audit log records; anonymised audit actions were retained."
+msgstr ""
+
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "User identifiers were removed from AI usage records; anonymised usage and cost totals were retained."
 msgstr ""
 
 #: requirements.php

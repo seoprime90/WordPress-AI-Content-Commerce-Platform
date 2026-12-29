@@ -42,3 +42,213 @@ msgstr "وردپرس نسخه‌ی %s یا جدیدتر"
 
 msgid "You are not allowed to do this."
 msgstr "شما اجازه‌ی انجام این کار را ندارید."
+
+msgid "AI Client Warning Acknowledgement Version"
+msgstr "نسخه‌ی تأیید هشدار AI Client"
+
+msgid "AI Content and Commerce Platform"
+msgstr "پلتفرم محتوا و تجارت هوش مصنوعی"
+
+msgid "AI Platform Audit Log"
+msgstr "گزارش ممیزی پلتفرم هوش مصنوعی"
+
+msgid "AI Platform Diagnostic Log"
+msgstr "گزارش عیب‌یابی پلتفرم هوش مصنوعی"
+
+msgid "AI Platform Jobs"
+msgstr "کارهای پلتفرم هوش مصنوعی"
+
+msgid "AI Platform Usage Counters"
+msgstr "شمارنده‌های مصرف پلتفرم هوش مصنوعی"
+
+msgid "AI Platform Usage Records"
+msgstr "سوابق مصرف پلتفرم هوش مصنوعی"
+
+msgid "AI Platform User Preferences"
+msgstr "تنظیمات کاربر پلتفرم هوش مصنوعی"
+
+msgid "AI request usage and billing records associated with this user."
+msgstr "سوابق مصرف و هزینه‌ی درخواست‌های هوش مصنوعی مربوط به این کاربر."
+
+msgid "AI usage counters were retained while open reservations are still in progress; re-run erasure after they settle."
+msgstr "تا وقتی رزروهای باز در جریان‌اند، شمارنده‌های مصرف هوش مصنوعی نگه داشته شدند؛ پس از تسویه‌ی آن‌ها پاک‌سازی را دوباره اجرا کنید."
+
+msgid "Action"
+msgstr "عملیات"
+
+msgid "Adapter"
+msgstr "مبدل"
+
+msgid "After"
+msgstr "بعد"
+
+msgid "Attempt Number"
+msgstr "شماره‌ی تلاش"
+
+msgid "Attempts"
+msgstr "تلاش‌ها"
+
+msgid "Audited actions performed by or targeting this user."
+msgstr "عملیات ثبت‌شده‌ای که این کاربر انجام داده یا درباره‌ی او انجام شده است."
+
+msgid "Background jobs started by this user."
+msgstr "کارهای پس‌زمینه‌ای که این کاربر آغاز کرده است."
+
+msgid "Before"
+msgstr "قبل"
+
+msgid "Channel"
+msgstr "کانال"
+
+msgid "Context"
+msgstr "زمینه"
+
+msgid "Cost (micro-USD)"
+msgstr "هزینه (میکرودلار)"
+
+msgid "Cost Source"
+msgstr "منبع هزینه"
+
+msgid "Could not remove the AI Client warning acknowledgement; re-run erasure to retry."
+msgstr "تأیید هشدار AI Client حذف نشد؛ برای تلاش دوباره، پاک‌سازی را از نو اجرا کنید."
+
+msgid "Created (UTC)"
+msgstr "ایجاد (UTC)"
+
+msgid "Data already sent to an external AI provider cannot be erased by this plugin; the provider's own privacy terms apply. Personal data erasure removes user identifiers and personal values while retaining anonymised audit actions and cost totals."
+msgstr "این افزونه نمی‌تواند داده‌هایی را که پیش‌تر به ارائه‌دهنده‌ی بیرونی هوش مصنوعی فرستاده شده پاک کند؛ شرایط حریم خصوصی همان ارائه‌دهنده حاکم است. پاک‌سازی داده‌های شخصی، شناسه‌های کاربر و مقادیر شخصی را حذف می‌کند و عملیات ممیزی بی‌نام و جمع هزینه‌ها را نگه می‌دارد."
+
+msgid "Diagnostic log entries associated with this user."
+msgstr "ورودی‌های گزارش عیب‌یابی مربوط به این کاربر."
+
+msgid "Error"
+msgstr "خطا"
+
+msgid "Error Class"
+msgstr "رده‌ی خطا"
+
+msgid "Finished (UTC)"
+msgstr "پایان (UTC)"
+
+msgid "Input Tokens"
+msgstr "توکن‌های ورودی"
+
+msgid "Job UUID"
+msgstr "شناسه‌ی کار"
+
+msgid "Latency (ms)"
+msgstr "تأخیر (میلی‌ثانیه)"
+
+msgid "Level"
+msgstr "سطح"
+
+msgid "Message"
+msgstr "پیام"
+
+msgid "Model"
+msgstr "مدل"
+
+msgid "Module"
+msgstr "ماژول"
+
+msgid "Object ID"
+msgstr "شناسه‌ی شیء"
+
+msgid "Object Type"
+msgstr "نوع شیء"
+
+msgid "One or more unfinished jobs could not be cancelled yet and were retained; re-run erasure to finish."
+msgstr "یک یا چند کار ناتمام هنوز لغو نشد و نگه داشته شد؛ برای تکمیل، پاک‌سازی را دوباره اجرا کنید."
+
+msgid "Open AI request reservations were retained until they settle; re-run erasure after they finish."
+msgstr "رزروهای باز درخواست‌های هوش مصنوعی تا زمان تسویه نگه داشته شدند؛ پس از پایان آن‌ها پاک‌سازی را دوباره اجرا کنید."
+
+msgid "Outcome"
+msgstr "نتیجه"
+
+msgid "Output Tokens"
+msgstr "توکن‌های خروجی"
+
+msgid "Per-user AI budget and rate-limit counters."
+msgstr "شمارنده‌های بودجه و محدودیت نرخ هوش مصنوعی برای هر کاربر."
+
+msgid "Period"
+msgstr "دوره"
+
+msgid "Personal data erasure for this page could not be completed and should be retried."
+msgstr "پاک‌سازی داده‌های شخصی این صفحه کامل نشد و باید دوباره انجام شود."
+
+msgid "Plugin preferences and warning acknowledgements saved for this user."
+msgstr "تنظیمات افزونه و تأیید هشدارهایی که برای این کاربر ذخیره شده است."
+
+msgid "Progress"
+msgstr "پیشرفت"
+
+msgid "Provider"
+msgstr "ارائه‌دهنده"
+
+msgid "Request Count"
+msgstr "تعداد درخواست‌ها"
+
+msgid "Request UUID"
+msgstr "شناسه‌ی درخواست"
+
+msgid "Reserved (micro-USD)"
+msgstr "رزروشده (میکرودلار)"
+
+msgid "Resolution"
+msgstr "تصمیم رسیدگی"
+
+msgid "Resolution Note"
+msgstr "یادداشت رسیدگی"
+
+msgid "Resolved (UTC)"
+msgstr "رسیدگی (UTC)"
+
+msgid "Resolver identifiers and notes were removed from resolved AI billing records; anonymised billing records were retained."
+msgstr "شناسه و یادداشت رسیدگی‌کننده از سوابق هزینه‌ی رسیدگی‌شده حذف شد؛ سوابق بی‌نام هزینه نگه داشته شدند."
+
+msgid "Scope"
+msgstr "دامنه"
+
+msgid "Sent (UTC)"
+msgstr "ارسال (UTC)"
+
+msgid "Settled (UTC)"
+msgstr "تسویه (UTC)"
+
+msgid "Spent (micro-USD)"
+msgstr "هزینه‌شده (میکرودلار)"
+
+msgid "State"
+msgstr "وضعیت"
+
+msgid "Status"
+msgstr "وضعیت"
+
+msgid "Task"
+msgstr "وظیفه"
+
+msgid "This site uses AI Content and Commerce Platform to record background jobs, audited actions, diagnostic logs, AI request usage and cost counters, and user warning acknowledgements. Prompts and AI outputs are not stored in diagnostic logs."
+msgstr "این سایت از پلتفرم محتوا و تجارت هوش مصنوعی برای ثبت کارهای پس‌زمینه، عملیات ممیزی، گزارش‌های عیب‌یابی، مصرف و شمارنده‌های هزینه‌ی درخواست‌های هوش مصنوعی و تأیید هشدار توسط کاربران استفاده می‌کند. متن درخواست‌ها و خروجی‌های هوش مصنوعی در گزارش‌های عیب‌یابی ذخیره نمی‌شود."
+
+msgid "Thought Tokens"
+msgstr "توکن‌های استدلال"
+
+msgid "Time (UTC)"
+msgstr "زمان (UTC)"
+
+msgid "Type"
+msgstr "نوع"
+
+msgid "Unfinished jobs were cancelled and the user ID was removed from job records; anonymised job status records were retained."
+msgstr "کارهای ناتمام لغو و شناسه‌ی کاربر از سوابق کارها حذف شد؛ سوابق بی‌نام وضعیت کارها نگه داشته شدند."
+
+msgid "Updated (UTC)"
+msgstr "به‌روزرسانی (UTC)"
+
+msgid "User identifiers and personal values were removed from audit log records; anonymised audit actions were retained."
+msgstr "شناسه‌های کاربر و مقادیر شخصی از گزارش ممیزی حذف شد؛ عملیات بی‌نام ممیزی نگه داشته شدند."
+
+msgid "User identifiers were removed from AI usage records; anonymised usage and cost totals were retained."
+msgstr "شناسه‌های کاربر از سوابق مصرف هوش مصنوعی حذف شد؛ مصرف بی‌نام و جمع هزینه‌ها نگه داشته شدند."
