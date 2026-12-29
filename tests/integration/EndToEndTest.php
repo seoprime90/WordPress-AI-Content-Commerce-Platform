@@ -71,7 +71,7 @@ final class EndToEndTest extends RealTablesTestCase {
 	private ?array $usage = array( 7, 3 );
 
 	/**
-	 * While true, every ledger query fails, as if the database went away after the provider answered.
+	 * While true, every query on the request ledger fails, as if the database went away after the provider answered.
 	 *
 	 * @var bool
 	 */
@@ -279,6 +279,7 @@ final class EndToEndTest extends RealTablesTestCase {
 		$this->assertSame( array( 502, 'aiw_provider' ), array( $response->get_status(), $response->get_data()['code'] ) );
 		$row = $this->rows( 'ai_requests' )[0];
 		$this->assertSame( array( 'settled', 'failed' ), array( $row['state'], $row['outcome'] ) );
+		$this->assertGreaterThan( 0, (int) $row['reserved_micros'] );
 		$this->assertSame( $row['reserved_micros'], $row['cost_micros'] );
 		$this->assert_money( (int) $row['reserved_micros'] );
 	}
@@ -297,6 +298,7 @@ final class EndToEndTest extends RealTablesTestCase {
 		$this->assertSame( 'estimated', $data['cost_source'] );
 		$this->assertGreaterThan( 0, $data['cost_micros'] );
 		$this->assertSame( (string) $data['cost_micros'], $row['reserved_micros'] );
+		$this->assertSame( array( 'settled', $row['reserved_micros'], 'estimated' ), array( $row['state'], $row['cost_micros'], $row['cost_source'] ) );
 		$this->assert_money( $data['cost_micros'] );
 	}
 
@@ -308,12 +310,16 @@ final class EndToEndTest extends RealTablesTestCase {
 
 		$this->configure();
 		$this->lose_database_on_dispatch = true;
-		$this->call( 'POST', '/ai/test-requests', array( 'input' => self::PROMPT ) );
+		$interrupted                     = $this->call( 'POST', '/ai/test-requests', array( 'input' => self::PROMPT ) );
 		$this->database_lost             = false;
 		$this->lose_database_on_dispatch = false;
 
 		$row = $this->rows( 'ai_requests' )[0];
 		$this->assertSame( 'sent', $row['state'] );
+		$this->assertSame( 200, $interrupted->get_status() );
+		$this->assertNotEmpty( $interrupted->get_data()['warnings'] );
+		$this->assertSame( 1, $this->sent );
+		$this->assertSame( $row['id'], $this->ledger_snapshot()['lock']['holder_attempt_id'] );
 		$send = fn(): WP_REST_Response => $this->call( 'POST', '/ai/test-requests', array( 'input' => self::PROMPT ) );
 		$this->assertSame( 'aiw_busy', $send()->get_data()['code'] );
 
@@ -321,9 +327,11 @@ final class EndToEndTest extends RealTablesTestCase {
 		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET expires_at = %s WHERE id = %d', $wpdb->prefix . 'aiw_ai_requests', gmdate( 'Y-m-d H:i:s', time() - 600 ), $row['id'] ) );
 		do_action( JobDriver::RECURRING_HOOK, RecoveryJob::TYPE );
 
-		$row = $this->rows( 'ai_requests' )[0];
-		$this->assertSame( array( 'unresolved', 'provisional', '1' ), array( $row['state'], $row['cost_source'], $row['blocking'] ) );
-		$this->assert_money( (int) $row['reserved_micros'] );
+		$row      = $this->rows( 'ai_requests' )[0];
+		$reserved = $row['reserved_micros'];
+		$this->assertGreaterThan( 0, (int) $reserved );
+		$this->assertSame( array( 'unresolved', 'provisional', '1', $reserved ), array( $row['state'], $row['cost_source'], $row['blocking'], $row['cost_micros'] ) );
+		$this->assert_money( (int) $reserved );
 		$this->assertSame( 'aiw_spending_lock', $send()->get_data()['code'] );
 		$this->assertSame( 1, $this->sent, 'The uncertain request is never sent again.' );
 
@@ -336,8 +344,11 @@ final class EndToEndTest extends RealTablesTestCase {
 			)
 		);
 		$this->assertTrue( $resolved->get_data()['unlocked'] );
+		$row = $this->rows( 'ai_requests' )[0];
+		$this->assertSame( array( 'settled', '0', $reserved ), array( $row['state'], $row['blocking'], $row['cost_micros'] ) );
 		$this->assertSame( 200, $send()->get_status() );
 		$this->assertSame( 2, $this->sent );
+		$this->assert_money( (int) $reserved + 13 );
 	}
 
 	/**
@@ -394,7 +405,7 @@ final class EndToEndTest extends RealTablesTestCase {
 	}
 
 	/**
-	 * Breaks ledger queries while the database is "lost".
+	 * Breaks request-ledger queries while the database is "lost".
 	 *
 	 * @param string $sql Query.
 	 * @return string
@@ -402,7 +413,7 @@ final class EndToEndTest extends RealTablesTestCase {
 	public function database( string $sql ): string {
 		global $wpdb;
 
-		if ( $this->database_lost && str_contains( $sql, 'aiw_ai_' ) ) {
+		if ( $this->database_lost && str_contains( $sql, 'aiw_ai_requests' ) ) {
 			$wpdb->suppress_errors( true );
 
 			return 'SELECT * FROM aiw_lost_connection';
