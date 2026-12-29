@@ -6,8 +6,8 @@ ADR-024 (database migrations) is approved; AIW-401 (PR #11) and AIW-402 (core ta
 are merged, as is AIW-403 (ledger tables, PR #14, commit `9cb78d9`).
 ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
-**Progress (30 tasks):** 24 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 502, 503, 504,
-505, 601, 602, 603, 604, 605, 701, 702 and 801), 6 not started.
+**Progress (30 tasks):** 25 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 502, 503, 504,
+505, 601, 602, 603, 604, 605, 701, 702, 801 and 802), 5 not started.
 
 ## Roadmap
 1. Foundation (done)
@@ -108,3 +108,5 @@ Project-level risks. Implementation risks are in the
   Multisite clean-up was not run on a network install. 7 tasks not started.
 - 2026-12-29: AIW-801 (AI REST routes, PR #34) merged. It adds `GET /ai/budgets` to the route table
   and the platform task `core.test`. 6 tasks not started.
+- 2026-12-29: AIW-802 (end-to-end scenario, PR #35) merged and passed the full CI matrix. No production
+  job runs AI yet, so its queue step uses an add-on style handler. 5 tasks not started.
