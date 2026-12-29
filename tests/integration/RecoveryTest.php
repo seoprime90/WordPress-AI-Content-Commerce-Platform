@@ -306,6 +306,76 @@ class RecoveryTest extends RealTablesTestCase {
 	}
 
 	/**
+	 * A repeated settle of a normally settled overage is not a late reply.
+	 */
+	public function test_duplicate_settle_after_a_resolved_overage_changes_nothing() {
+		$lease = $this->sent();
+		$reply = SettlementInput::succeeded( new TokenUsage( 1000, 1000 ), 45 );
+		$this->ledger()->settle( $lease, $reply );
+		$this->resolver()->resolve( $lease->reservation->attempt_id, 1, ResolutionKind::Reconciled, 'From the invoice.', 1500 );
+
+		$this->assertFalse( $this->ledger()->settle( $lease, $reply )->applied );
+		$this->assertSame( 0, (int) $this->row( $lease->reservation->attempt_id )->blocking );
+		$this->assertSame( array( 1500, 0 ), $this->money() );
+	}
+
+	/**
+	 * One missing token count does not hide an overage the other side already proves.
+	 */
+	public function test_late_reply_with_partial_usage_still_records_an_overage() {
+		$lease      = $this->sent();
+		$this->now += 200;
+		$this->recovery()->run();
+
+		$this->ledger()->settle( $lease, SettlementInput::succeeded( new TokenUsage( 0, 5000 ), 45 ) );
+
+		$this->assertSame( array( 5000, 0 ), $this->money() );
+	}
+
+	/**
+	 * A reply within the reconciled amount does not block again, even above the reservation.
+	 */
+	public function test_late_reply_within_the_reconciled_amount_stays_unblocked() {
+		$lease      = $this->sent();
+		$this->now += 200;
+		$this->recovery()->run();
+		$this->now += 400;
+		$this->resolver()->resolve( $lease->reservation->attempt_id, 1, ResolutionKind::Reconciled, 'From the invoice.', 1500 );
+
+		$this->ledger()->settle( $lease, SettlementInput::succeeded( new TokenUsage( 600, 600 ), 45 ) );
+
+		$this->assertSame( 0, (int) $this->row( $lease->reservation->attempt_id )->blocking );
+		$this->assertSame( array( 1500, 0 ), $this->money() );
+	}
+
+	/**
+	 * Repairing twice never takes a ready schema back to pending.
+	 */
+	public function test_repair_never_lowers_the_stored_schema_version() {
+		delete_option( SchemaStateStore::OPTION );
+		$runner = new MigrationRunner( new SchemaStateStore(), new WpSchemaBuilder(), new ErrorLogLogger( new SecretRedactor() ), '1.0.0' );
+		$runner->add( 'gateway', static fn(): array => array( new LedgerTables() ) );
+		$runner->run( 'gateway' );
+
+		$states = array();
+		$watch  = static function ( string $sql ) use ( &$states, $runner ): string {
+			if ( str_contains( $sql, 'SET @aiw_lock_guard' ) ) {
+				$states[] = $runner->state( 'gateway' );
+			}
+
+			return $sql;
+		};
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE scope_type = 'lock'", $wpdb->prefix . 'aiw_ai_counters' ) );
+		add_filter( 'query', $watch );
+		$runner->rerun( 'gateway' );
+		remove_filter( 'query', $watch );
+
+		$this->assertSame( array( SchemaState::Ready ), $states );
+		$this->assertSame( 0, $this->holder() );
+	}
+
+	/**
 	 * A reply for an attempt that is still sent but no longer holds the lock changes nothing (F2).
 	 */
 	public function test_settle_with_another_token_changes_nothing() {

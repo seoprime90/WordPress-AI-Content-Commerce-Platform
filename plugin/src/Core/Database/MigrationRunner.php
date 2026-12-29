@@ -209,7 +209,7 @@ final class MigrationRunner implements SchemaStatus {
 	}
 
 	/**
-	 * Applies a component's steps again from the first, now, forgetting a recorded failure and its wait.
+	 * Applies all of a component's steps now, ignoring a recorded failure and its wait.
 	 *
 	 * For repairing rows that only a step creates. Steps are additive and safe to repeat.
 	 *
@@ -217,9 +217,9 @@ final class MigrationRunner implements SchemaStatus {
 	 * @return void
 	 */
 	public function rerun( string $component ): void {
-		$state = $this->state( $component );
+		$steps = $this->components[ $component ] ?? null;
 
-		if ( SchemaState::Newer === $state || SchemaState::Unknown === $state ) {
+		if ( ! $steps ) {
 			return;
 		}
 
@@ -230,12 +230,29 @@ final class MigrationRunner implements SchemaStatus {
 		}
 
 		try {
-			$lease->commit( $component, 0 );
+			$stored = $lease->version( $component );
+
+			// Read under the lease: a newer version's tables are not ours to touch.
+			if ( ! is_int( $stored ) || $stored > count( $steps ) ) {
+				return;
+			}
+
+			foreach ( $steps as $step ) {
+				$step->up( $this->schema );
+
+				if ( ! $step->verify( $this->schema ) ) {
+					$this->logger->log( 'error', 'database', 'A schema repair did not verify.', array( 'component' => $component ) );
+					return;
+				}
+			}
+
+			// The stored version never goes down, so other requests do not see the component as pending.
+			$lease->commit( $component, count( $steps ) );
+		} catch ( Throwable $error ) {
+			$this->logger->log( 'error', 'database', 'A schema repair failed.', self::details( $component, $error ) );
 		} finally {
 			$lease->release();
 		}
-
-		$this->run( $component );
 	}
 
 	/**

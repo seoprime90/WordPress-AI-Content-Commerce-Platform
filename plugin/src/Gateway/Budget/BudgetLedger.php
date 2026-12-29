@@ -884,11 +884,12 @@ final class BudgetLedger {
 	 * @return SettlementResult|null Null when there is no recovered attempt to update.
 	 */
 	private function settle_late( Reservation $reservation, SettlementInput $input, ?int $cost_micros, CostSource $cost_source, array $flags, string $now_utc ): ?SettlementResult {
-		if ( SettlementInput::OUTCOME_SUCCEEDED !== $input->outcome || null === $input->usage || in_array( 'unknown_usage', $flags, true ) ) {
+		$over = in_array( self::BLOCK_OVER_RESERVATION, $flags, true );
+
+		// With one token count missing, the other may already prove an overage; that much is known.
+		if ( SettlementInput::OUTCOME_SUCCEEDED !== $input->outcome || null === $input->usage || ( ! $over && in_array( 'unknown_usage', $flags, true ) ) ) {
 			$cost_micros = null;
 		}
-
-		$over = in_array( self::BLOCK_OVER_RESERVATION, $flags, true );
 
 		$result = $this->transactions->run(
 			function ( TransactionContext $tx ) use ( $reservation, $input, $cost_micros, $cost_source, $over, $now_utc ): ?array {
@@ -901,12 +902,11 @@ final class BudgetLedger {
 
 				$rows = $tx->select_rows(
 					$tx->prepare(
-						"SELECT state, cost_micros, cost_source, flags, blocking, resolution FROM %i WHERE id = %d AND request_uuid = %s AND costed = 1 AND block_reason IN (%s, %s) AND (state = %s OR resolution IS NOT NULL) AND FIND_IN_SET('late_reply', COALESCE(flags, '')) = 0 FOR UPDATE",
+						"SELECT state, cost_micros, cost_source, flags, blocking, resolution FROM %i WHERE id = %d AND request_uuid = %s AND costed = 1 AND block_reason = %s AND (state = %s OR resolution IS NOT NULL) AND FIND_IN_SET('late_reply', COALESCE(flags, '')) = 0 FOR UPDATE",
 						$tx->requests_table(),
 						$reservation->attempt_id,
 						$reservation->request_uuid,
 						self::BLOCK_UNRECORDED_OUTCOME,
-						self::BLOCK_OVER_RESERVATION,
 						self::STATE_UNRESOLVED
 					)
 				);
@@ -927,7 +927,7 @@ final class BudgetLedger {
 				}
 
 				// Resolved, and now known to cost more than was held for it: block again.
-				$reblock = ! $blocked && ( $over || $new > max( $old, $reservation->reserved_micros ) );
+				$reblock = ! $blocked && ( ( $over && null === $cost_micros ) || $new > max( $old, $reservation->reserved_micros ) );
 				$marks   = array_filter( array( (string) $row->flags, 'late_reply', $over ? self::BLOCK_OVER_RESERVATION : '' ) );
 				$usage   = $input->usage;
 
