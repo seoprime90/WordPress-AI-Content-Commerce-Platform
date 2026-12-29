@@ -107,6 +107,24 @@ final class WpJobStore implements JobStore {
 	}
 
 	/**
+	 * Number of jobs in each state that has any.
+	 *
+	 * @return array<string, int>
+	 * @throws RuntimeException When the table could not be read.
+	 */
+	public function counts(): array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS total FROM %i GROUP BY status', $this->table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Live status.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new RuntimeException( 'Could not count jobs.' );
+		}
+
+		return array_map( 'intval', array_column( (array) $rows, 'total', 'status' ) );
+	}
+
+	/**
 	 * Looks up a job by uuid.
 	 *
 	 * @param string $uuid Job uuid.

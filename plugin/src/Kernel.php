@@ -9,6 +9,7 @@ namespace Aiw;
 
 use Aiw\Contracts\Ai\AdapterRegistry;
 use Aiw\Contracts\Ai\AiGateway;
+use Aiw\Contracts\Ai\ProviderAdapter;
 use Aiw\Contracts\Ai\TaskRegistry;
 use Aiw\Contracts\Audit\AuditLog;
 use Aiw\Contracts\Container;
@@ -44,10 +45,14 @@ use Aiw\Core\Modules\ModuleSwitches;
 use Aiw\Core\Permissions\CapabilityGrants;
 use Aiw\Core\Permissions\CapabilityMap;
 use Aiw\Core\Permissions\UserPermissions;
+use Aiw\Core\Rest\JobRoute;
+use Aiw\Core\Rest\RestRoutes;
+use Aiw\Core\Rest\StatusRoute;
 use Aiw\Core\Settings\OptionSettings;
 use Aiw\Core\Skills\NullSkillResolver;
 use Aiw\Gateway\AdapterList;
 use Aiw\Gateway\Adapters\WpAiClient\WpAiClientAdapter;
+use Aiw\Gateway\Budget\AttemptRecord;
 use Aiw\Gateway\Budget\BudgetConfigStore;
 use Aiw\Gateway\Budget\BudgetLedger;
 use Aiw\Gateway\Budget\CostCalculator;
@@ -58,6 +63,7 @@ use Aiw\Gateway\Budget\RecoveryJob;
 use Aiw\Gateway\Disclosure;
 use Aiw\Gateway\Pipeline;
 use Aiw\Gateway\TaskList;
+use Closure;
 use Throwable;
 
 defined( 'ABSPATH' ) || exit;
@@ -292,6 +298,7 @@ final class Kernel {
 		add_action( 'init', array( $modules, 'boot_all' ), 25 );
 		add_action( 'init', array( self::class, 'grant_capabilities' ), 30 );
 		add_action( 'init', array( self::class, 'schedule_recovery' ), 10, 0 );
+		add_action( 'rest_api_init', array( self::class, 'register_routes' ), 10, 0 );
 		add_action( 'admin_notices', array( self::class, 'report_schema_problems' ) );
 		add_action( 'network_admin_notices', array( self::class, 'report_schema_problems' ) );
 	}
@@ -421,6 +428,121 @@ final class Kernel {
 			$clock,
 			new Disclosure( $audit ),
 			$logger
+		);
+	}
+
+	/**
+	 * Registers the aiw/v1 routes.
+	 *
+	 * @return void
+	 */
+	public static function register_routes(): void {
+		if ( null === self::$container ) {
+			return;
+		}
+
+		$services    = self::$container;
+		$permissions = $services->get( Permissions::class );
+		$logger      = $services->get( Logger::class );
+		$jobs        = $services->get( JobQueue::class );
+		assert( $permissions instanceof Permissions && $logger instanceof Logger && $jobs instanceof JobQueue );
+
+		$routes = new RestRoutes( $permissions, $logger );
+		$routes->register( StatusRoute::define( self::status_sections( $services, $logger ), $logger ) );
+		$routes->register( JobRoute::define( $jobs ) );
+	}
+
+	/**
+	 * What GET /status reports. Nothing here calls a provider: a configuration check may cost money.
+	 *
+	 * @param Container $services Services.
+	 * @param Logger    $logger   Logger.
+	 * @return array<string, Closure>
+	 */
+	private static function status_sections( Container $services, Logger $logger ): array {
+		return array(
+			'modules'       => static function () use ( $services ): array {
+				$modules = $services->get( ModuleRegistry::class );
+				assert( $modules instanceof ModuleRunner );
+
+				$list = array();
+
+				foreach ( $modules->statuses() as $id => $status ) {
+					$list[] = array(
+						'id'     => (string) $id,
+						'state'  => $status->state->value,
+						'reason' => $status->reason,
+					);
+				}
+
+				return $list;
+			},
+			'schema'        => static function () use ( $services ): array {
+				$schema = $services->get( SchemaStatus::class );
+				assert( $schema instanceof SchemaStatus );
+
+				$states = array();
+
+				foreach ( MigrationRunner::PLATFORM as $component ) {
+					$states[ $component ] = $schema->state( $component )->value;
+				}
+
+				return $states;
+			},
+			'queue'         => static function (): array {
+				return array(
+					'driver' => self::job_queue()?->driver_name(),
+					'jobs'   => (object) ( new WpJobStore() )->counts(),
+				);
+			},
+			'providers'     => static function () use ( $services ): array {
+				$adapters = $services->get( AdapterRegistry::class );
+				assert( $adapters instanceof AdapterList );
+
+				return array_map(
+					static fn( ProviderAdapter $adapter ): array => array(
+						'id'         => $adapter->id(),
+						'costed'     => $adapter->incursCost(),
+						'disclosure' => $adapter->disclosureId(),
+					),
+					$adapters->all()
+				);
+			},
+			'spending_lock' => static function () use ( $logger ): array {
+				$clock  = new PeriodClock();
+				$ledger = new BudgetLedger( new BudgetConfigStore(), new CostCalculator(), new LedgerTransaction(), $clock, null, null, $logger );
+				$lock   = $ledger->lock_status();
+
+				return array(
+					'lock_row'          => $lock->exists,
+					'held'              => $lock->held,
+					'holder_attempt_id' => $lock->held ? $lock->holder_attempt_id : null,
+					'held_since'        => $lock->held_since,
+					'age_seconds'       => $lock->age_seconds,
+					'blocking'          => array_map(
+						static fn( AttemptRecord $attempt ): array => array(
+							'id'              => $attempt->id,
+							'request_uuid'    => $attempt->request_uuid,
+							'attempt_no'      => $attempt->attempt_no,
+							'user_id'         => $attempt->user_id,
+							'state'           => $attempt->state,
+							'block_reason'    => $attempt->block_reason,
+							'reserved_micros' => $attempt->reserved_micros,
+							'cost_micros'     => $attempt->cost_micros,
+							'cost_source'     => $attempt->cost_source,
+							'created_at'      => $attempt->created_at,
+							'expires_at'      => $attempt->expires_at,
+						),
+						$ledger->blocking_attempts()
+					),
+				);
+			},
+			'ai_warning'    => static function () use ( $services ): string {
+				$audit = $services->get( AuditLog::class );
+				assert( $audit instanceof AuditLog );
+
+				return ( new Disclosure( $audit ) )->text();
+			},
 		);
 	}
 

@@ -147,6 +147,21 @@ final class ModuleRunner implements ModuleRegistry {
 	}
 
 	/**
+	 * State of every module that was added.
+	 *
+	 * @return array<string, ModuleStatus> By module id.
+	 */
+	public function statuses(): array {
+		$statuses = array();
+
+		foreach ( array_keys( $this->modules ) as $id ) {
+			$statuses[ $id ] = $this->status( $id );
+		}
+
+		return $statuses;
+	}
+
+	/**
 	 * Capabilities declared by the modules that are running.
 	 *
 	 * @return mixed[] One declaration per module.

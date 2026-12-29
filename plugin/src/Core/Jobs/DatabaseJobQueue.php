@@ -168,6 +168,15 @@ final class DatabaseJobQueue implements JobQueue {
 	}
 
 	/**
+	 * The scheduler in use.
+	 *
+	 * @return string|null Null before one was chosen.
+	 */
+	public function driver_name(): ?string {
+		return $this->active_driver?->name();
+	}
+
+	/**
 	 * Sets the handler for a job type.
 	 *
 	 * @param string     $type    Job type.

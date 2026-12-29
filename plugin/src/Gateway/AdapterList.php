@@ -52,4 +52,13 @@ final class AdapterList implements AdapterRegistry {
 	public function get( string $id ): ?ProviderAdapter {
 		return $this->adapters[ $id ] ?? null;
 	}
+
+	/**
+	 * Every adapter.
+	 *
+	 * @return ProviderAdapter[]
+	 */
+	public function all(): array {
+		return array_values( $this->adapters );
+	}
 }
