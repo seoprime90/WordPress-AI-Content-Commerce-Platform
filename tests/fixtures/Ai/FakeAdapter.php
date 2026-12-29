@@ -37,6 +37,20 @@ final class FakeAdapter implements ProviderAdapter {
 	public bool $configured = true;
 
 	/**
+	 * Set to make the script stand for a paid provider.
+	 *
+	 * @var bool
+	 */
+	public bool $costed = false;
+
+	/**
+	 * Set to require a warning.
+	 *
+	 * @var string|null
+	 */
+	public ?string $disclosure = null;
+
+	/**
 	 * Steps still to play.
 	 *
 	 * @var Closure[]
@@ -147,12 +161,12 @@ final class FakeAdapter implements ProviderAdapter {
 	}
 
 	/**
-	 * Never costs.
+	 * Never costs money; says it does when a test sets it.
 	 *
 	 * @return bool
 	 */
 	public function incursCost(): bool {
-		return false;
+		return $this->costed;
 	}
 
 	/**
@@ -161,7 +175,7 @@ final class FakeAdapter implements ProviderAdapter {
 	 * @return string|null
 	 */
 	public function disclosureId(): ?string {
-		return null;
+		return $this->disclosure;
 	}
 
 	/**

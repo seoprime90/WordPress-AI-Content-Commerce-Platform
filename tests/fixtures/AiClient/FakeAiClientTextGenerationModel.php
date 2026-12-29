@@ -35,6 +35,13 @@ final class FakeAiClientTextGenerationModel extends AbstractOpenAiCompatibleText
 	public static ?int $next_thought_tokens = null;
 
 	/**
+	 * Timeout of the last request built.
+	 *
+	 * @var float|null
+	 */
+	public static ?float $last_timeout = null;
+
+	/**
 	 * Resets per-test hooks.
 	 *
 	 * @return void
@@ -42,6 +49,7 @@ final class FakeAiClientTextGenerationModel extends AbstractOpenAiCompatibleText
 	public static function reset(): void {
 		self::$next_php_error      = null;
 		self::$next_thought_tokens = null;
+		self::$last_timeout        = null;
 	}
 
 	/**
@@ -64,6 +72,8 @@ final class FakeAiClientTextGenerationModel extends AbstractOpenAiCompatibleText
 		$base_url = PaidCheckFakeAiClientProvider::PROVIDER_ID === $this->providerMetadata()->getId()
 			? PaidCheckFakeAiClientProvider::url( $path )
 			: FakeAiClientProvider::url( $path );
+
+		self::$last_timeout = $this->getRequestOptions()?->getTimeout();
 
 		return new Request( $method, $base_url, $headers, $data, $this->getRequestOptions() );
 	}

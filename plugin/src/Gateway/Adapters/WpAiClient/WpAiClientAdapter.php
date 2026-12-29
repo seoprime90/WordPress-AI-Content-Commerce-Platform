@@ -19,6 +19,7 @@ use Aiw\Contracts\Logging\Logger;
 use Aiw\Contracts\Logging\Redactor;
 use Throwable;
 use WordPress\AiClient\AiClient;
+use WordPress\AiClient\Providers\Http\DTO\RequestOptions;
 use WordPress\AiClient\Providers\Http\Exception\ClientException;
 use WordPress\AiClient\Providers\Http\Exception\NetworkException;
 use WordPress\AiClient\Providers\Http\Exception\ResponseException;
@@ -291,7 +292,9 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	private function builder( ModelInterface $instance, AiRequest $request ): WP_AI_Client_Prompt_Builder {
 		$builder = wp_ai_client_prompt( $request->input )
 			->using_model( $instance )
-			->using_max_tokens( $request->maxOutputTokens ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			->using_max_tokens( $request->maxOutputTokens ) // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			// Fixed, because the gateway's execution-lock deadline is counted from it.
+			->using_request_options( RequestOptions::fromArray( array( RequestOptions::KEY_TIMEOUT => 30 ) ) );
 
 		if ( '' !== $request->instructions ) {
 			$builder->using_system_instruction( $request->instructions );
