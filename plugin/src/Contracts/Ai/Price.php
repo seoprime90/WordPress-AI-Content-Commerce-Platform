@@ -39,7 +39,7 @@ final class Price {
 			throw new InvalidArgumentException( 'V1 prices are in US dollars.' );
 		}
 
-		if ( 1 !== preg_match( '/^\\d{4}-\\d{2}-\\d{2}$/', $asOf ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		if ( 1 !== preg_match( '/\\A(\\d{4})-(\\d{2})-(\\d{2})\\z/', $asOf, $date ) || ! checkdate( (int) $date[2], (int) $date[3], (int) $date[1] ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 			throw new InvalidArgumentException( 'A price needs its date.' );
 		}
 	}

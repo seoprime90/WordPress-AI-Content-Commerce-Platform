@@ -29,7 +29,7 @@ defined( 'ABSPATH' ) || exit;
  * aiw_ai_policy: tasks[task id], studios[module id] and global, each
  *   array( 'models' => list of array( adapter, provider, model ), 'max_cost_micros' => int, optional ).
  * aiw_ai_prices: [adapter][provider][model] = array( 'input' => int, 'output' => int, 'date' => 'Y-m-d' ),
- *   micro-dollars per million tokens.
+ *   micro-dollars per million tokens (a currency other than USD makes it unreadable).
  */
 final class ModelResolver {
 
@@ -77,7 +77,7 @@ final class ModelResolver {
 
 			foreach ( $offered[ $adapter_id ] as $model ) {
 				// Exact ids only: a similar model is a different price and a different policy.
-				if ( $model->provider === $provider && $model->model === $model_id
+				if ( $model->adapter === $adapter_id && $model->provider === $provider && $model->model === $model_id
 					&& array() === array_diff( $task->requiredCapabilities, $model->capabilities ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 					$models[ $adapter_id . "\n" . $provider . "\n" . $model_id ] = $this->priced( $model );
 					break;
@@ -102,8 +102,8 @@ final class ModelResolver {
 	private function policy_for( TaskDefinition $task ): array {
 		$all    = is_array( $this->policy ) ? $this->policy : array();
 		$levels = array(
-			array( $all['tasks'] ?? array(), $task->id ),
-			array( $all['studios'] ?? array(), $task->module ),
+			array( array_key_exists( 'tasks', $all ) ? $all['tasks'] : array(), $task->id ),
+			array( array_key_exists( 'studios', $all ) ? $all['studios'] : array(), $task->module ),
 			array( $all, 'global' ),
 		);
 
@@ -134,13 +134,17 @@ final class ModelResolver {
 		$entries = is_array( $stored ) ? ( $stored['models'] ?? null ) : null;
 		$limit   = is_array( $stored ) ? ( $stored['max_cost_micros'] ?? null ) : null;
 
-		if ( ! is_array( $entries ) || array() === $entries || ( null !== $limit && ( ! is_int( $limit ) || $limit < 0 ) ) ) {
+		if ( ! is_array( $entries ) || array() === $entries || ! array_is_list( $entries ) || ( null !== $limit && ( ! is_int( $limit ) || $limit < 0 ) ) ) {
 			return null;
 		}
 
 		$models = array();
 
 		foreach ( $entries as $entry ) {
+			if ( ! is_array( $entry ) ) {
+				return null;
+			}
+
 			$ids = array( $entry['adapter'] ?? null, $entry['provider'] ?? null, $entry['model'] ?? null );
 
 			if ( array_filter( $ids, static fn ( $id ): bool => is_string( $id ) && '' !== $id ) !== $ids ) {
@@ -164,14 +168,22 @@ final class ModelResolver {
 	 * @return ModelInfo
 	 */
 	private function priced( ModelInfo $model ): ModelInfo {
-		if ( ! isset( $this->prices[ $model->adapter ][ $model->provider ][ $model->model ] ) ) {
-			return $model;
-		}
-
-		$entry = $this->prices[ $model->adapter ][ $model->provider ][ $model->model ];
+		$entry = $this->prices;
 		$price = null;
 
-		if ( is_int( $entry['input'] ?? null ) && is_int( $entry['output'] ?? null ) && is_string( $entry['date'] ?? null ) ) {
+		foreach ( array( $model->adapter, $model->provider, $model->model ) as $key ) {
+			if ( ! is_array( $entry ) ) {
+				break;
+			}
+
+			if ( ! array_key_exists( $key, $entry ) ) {
+				return $model;
+			}
+
+			$entry = $entry[ $key ];
+		}
+
+		if ( is_array( $entry ) && is_int( $entry['input'] ?? null ) && is_int( $entry['output'] ?? null ) && is_string( $entry['date'] ?? null ) && 'USD' === ( $entry['currency'] ?? 'USD' ) ) {
 			try {
 				$price = new Price( $entry['input'], $entry['output'], $entry['date'] );
 			} catch ( InvalidArgumentException ) {
