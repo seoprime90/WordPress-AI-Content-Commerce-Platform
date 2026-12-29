@@ -784,7 +784,13 @@ final class JobQueueTest extends RealTablesTestCase {
 		);
 
 		$removed_uuid = $queue->dispatch( 'demo.removed', array( 'post_id' => 2 ), $removed_id );
-		wp_delete_user( $removed_id );
+		// Detach the AIW-505 user-deletion hook (which cancels user jobs) to exercise the queue's own guard.
+		remove_action( 'delete_user', array( Kernel::class, 'on_delete_user' ), 10 );
+		try {
+			wp_delete_user( $removed_id );
+		} finally {
+			add_action( 'delete_user', array( Kernel::class, 'on_delete_user' ), 10, 1 );
+		}
 
 		$this->execute_scheduled_job( $queue, ActionSchedulerDriver::NAME, $removed_uuid );
 		$this->assertFalse( $removed_ran );
