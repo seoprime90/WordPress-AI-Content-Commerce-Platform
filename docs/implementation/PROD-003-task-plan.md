@@ -161,7 +161,7 @@ Owner: Antigravity, reviewed by Claude Code · Depends on: AIW-402, AIW-103, AIW
 - **Test:** Race, retry, defer and maximum wait (F16), lease, both drivers, early dispatch, failed scheduling call, removed user.
 
 ### AIW-503 REST foundation
-Owner: Claude Code · Depends on: AIW-301, AIW-501, AIW-502 · Risk: Medium · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-301, AIW-501, AIW-502 · Risk: Medium · Effort: M · Status: Done (PR #31, merged)
 
 - **Work:** Route definitions, errors, status and job routes.
 - **Accept:** No route without a capability; stable error codes.
