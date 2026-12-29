@@ -209,6 +209,53 @@ final class MigrationRunner implements SchemaStatus {
 	}
 
 	/**
+	 * Applies all of a component's steps now, ignoring a recorded failure and its wait.
+	 *
+	 * For repairing rows that only a step creates. Steps are additive and safe to repeat.
+	 *
+	 * @param string $component Component.
+	 * @return void
+	 */
+	public function rerun( string $component ): void {
+		$steps = $this->components[ $component ] ?? null;
+
+		if ( ! $steps ) {
+			return;
+		}
+
+		$lease = SchemaLease::acquire( $this->store, $this->clock, bin2hex( random_bytes( 16 ) ) );
+
+		if ( null === $lease ) {
+			return;
+		}
+
+		try {
+			$stored = $lease->version( $component );
+
+			// Read under the lease: a newer version's tables are not ours to touch.
+			if ( ! is_int( $stored ) || $stored > count( $steps ) ) {
+				return;
+			}
+
+			foreach ( $steps as $step ) {
+				$step->up( $this->schema );
+
+				if ( ! $step->verify( $this->schema ) ) {
+					$this->logger->log( 'error', 'database', 'A schema repair did not verify.', array( 'component' => $component ) );
+					return;
+				}
+			}
+
+			// The stored version never goes down, so other requests do not see the component as pending.
+			$lease->commit( $component, count( $steps ) );
+		} catch ( Throwable $error ) {
+			$this->logger->log( 'error', 'database', 'A schema repair failed.', self::details( $component, $error ) );
+		} finally {
+			$lease->release();
+		}
+	}
+
+	/**
 	 * Applies steps one at a time while this worker owns the row.
 	 *
 	 * @param SchemaLease $lease     Ownership.

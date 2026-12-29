@@ -127,8 +127,9 @@ final class BudgetLedger {
 		$reserved_micros = 0;
 
 		if ( $request->costed ) {
-			$this->assert_gateway_schema_ready();
+			// Recovery first: resolving a sent attempt is what lets a failed gateway step repair the lock row.
 			$this->run_recovery_before_admission();
+			$this->assert_gateway_schema_ready();
 
 			$config = $this->config_store->read();
 
@@ -798,7 +799,8 @@ final class BudgetLedger {
 				);
 
 				if ( ! $applied ) {
-					return new SettlementResult( false, $cost_micros, $cost_source, false, null, false, null );
+					return $this->settle_late( $reservation, $input, $cost_micros, $cost_source, $flags, $now_utc )
+						?? new SettlementResult( false, $cost_micros, $cost_source, false, null, false, null );
 				}
 
 				if ( $blocking ) {
@@ -863,6 +865,161 @@ final class BudgetLedger {
 			self::BLOCK_UNRECORDED_OUTCOME,
 			true,
 			'The provider reply was received, but billing settlement could not be recorded; further real AI requests are paused until resolved.'
+		);
+	}
+
+	/**
+	 * Records a reply that arrives after recovery gave up on its attempt, once.
+	 *
+	 * Only a reply that carries the provider's own usage replaces the recorded cost; anything else leaves
+	 * the provisional charge. It never clears a block. An amount an administrator reconciled is only ever
+	 * raised, and a resolved attempt that now exceeds its reservation blocks again.
+	 *
+	 * @param Reservation     $reservation Reservation.
+	 * @param SettlementInput $input       Reply.
+	 * @param int|null        $cost_micros Computed cost.
+	 * @param CostSource      $cost_source Computed cost source.
+	 * @param string[]        $flags       Computed flags.
+	 * @param string          $now_utc     UTC time.
+	 * @return SettlementResult|null Null when there is no recovered attempt to update.
+	 */
+	private function settle_late( Reservation $reservation, SettlementInput $input, ?int $cost_micros, CostSource $cost_source, array $flags, string $now_utc ): ?SettlementResult {
+		$over = in_array( self::BLOCK_OVER_RESERVATION, $flags, true );
+
+		// With one token count missing, the other may already prove an overage; that much is known.
+		if ( SettlementInput::OUTCOME_SUCCEEDED !== $input->outcome || null === $input->usage || ( ! $over && in_array( 'unknown_usage', $flags, true ) ) ) {
+			$cost_micros = null;
+		}
+
+		$result = $this->transactions->run(
+			function ( TransactionContext $tx ) use ( $reservation, $input, $cost_micros, $cost_source, $over, $now_utc ): ?array {
+				$this->lock_execution_row_or_null( $tx );
+				$this->lock_counter_row( $tx, self::SCOPE_SITE, self::SITE_SCOPE_ID, $reservation->site_period );
+
+				if ( $reservation->user_id > 0 ) {
+					$this->lock_counter_row( $tx, self::SCOPE_USER, $reservation->user_id, $reservation->user_period );
+				}
+
+				$rows = $tx->select_rows(
+					$tx->prepare(
+						"SELECT state, cost_micros, cost_source, flags, blocking, resolution FROM %i WHERE id = %d AND request_uuid = %s AND costed = 1 AND block_reason = %s AND (state = %s OR resolution IS NOT NULL) AND FIND_IN_SET('late_reply', COALESCE(flags, '')) = 0 FOR UPDATE",
+						$tx->requests_table(),
+						$reservation->attempt_id,
+						$reservation->request_uuid,
+						self::BLOCK_UNRECORDED_OUTCOME,
+						self::STATE_UNRESOLVED
+					)
+				);
+
+				if ( ! isset( $rows[0] ) ) {
+					return null;
+				}
+
+				$row     = $rows[0];
+				$old     = (int) $row->cost_micros;
+				$new     = $cost_micros ?? $old;
+				$source  = null === $cost_micros ? (string) $row->cost_source : $cost_source->value;
+				$blocked = 1 === (int) $row->blocking;
+
+				if ( ResolutionKind::Reconciled->value === $row->resolution && $new <= $old ) {
+					$new    = $old;
+					$source = (string) $row->cost_source;
+				}
+
+				// Resolved, and now known to cost more than was held for it: block again.
+				$reblock = ! $blocked && ( ( $over && null === $cost_micros ) || $new > max( $old, $reservation->reserved_micros ) );
+				$marks   = array_filter( array( (string) $row->flags, 'late_reply', $over ? self::BLOCK_OVER_RESERVATION : '' ) );
+				$usage   = $input->usage;
+
+				$updated = $tx->execute(
+					$tx->prepare(
+						'UPDATE %i SET outcome = %s, cost_micros = %d, cost_source = %s, flags = %s, blocking = %d, block_reason = CASE WHEN %d = 1 THEN %s ELSE block_reason END, input_tokens = CASE WHEN %d = 1 THEN %d ELSE input_tokens END, output_tokens = CASE WHEN %d = 1 THEN %d ELSE output_tokens END, thought_tokens = CASE WHEN %d = 1 THEN %d ELSE thought_tokens END, latency_ms = CASE WHEN %d = 1 THEN %d ELSE latency_ms END WHERE id = %d AND @aiw_tx_guard = %s',
+						$tx->requests_table(),
+						$input->outcome,
+						$new,
+						$source,
+						implode( ',', array_unique( $marks ) ),
+						$blocked || $reblock ? 1 : 0,
+						$reblock ? 1 : 0,
+						self::BLOCK_OVER_RESERVATION,
+						null !== $usage ? 1 : 0,
+						$usage->inputTokens ?? 0, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+						null !== $usage ? 1 : 0,
+						$usage->outputTokens ?? 0, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+						null !== $usage ? 1 : 0,
+						$usage->thoughtTokens ?? 0, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+						null !== $input->latency_ms ? 1 : 0,
+						$input->latency_ms ?? 0,
+						$reservation->attempt_id,
+						$tx->guard()
+					)
+				);
+
+				if ( 1 !== $updated ) {
+					$tx->assert_same_connection();
+					throw new TransactionFailedException( 'Could not record a late reply.' );
+				}
+
+				if ( $new !== $old ) {
+					$periods = array( array( self::SCOPE_SITE, self::SITE_SCOPE_ID, $reservation->site_period ) );
+
+					if ( $reservation->user_id > 0 ) {
+						$periods[] = array( self::SCOPE_USER, $reservation->user_id, $reservation->user_period );
+					}
+
+					foreach ( $periods as $period ) {
+						// spent_micros is unsigned: subtract in its own branch so it cannot wrap below zero.
+						$tx->execute(
+							$tx->prepare(
+								'UPDATE %i SET spent_micros = CASE WHEN spent_micros + %d >= %d THEN spent_micros + %d - %d ELSE 0 END, updated_at = %s WHERE scope_type = %s AND scope_id = %d AND period_key = %s AND @aiw_tx_guard = %s',
+								$tx->counters_table(),
+								$new,
+								$old,
+								$new,
+								$old,
+								$now_utc,
+								$period[0],
+								$period[1],
+								$period[2],
+								$tx->guard()
+							)
+						);
+					}
+
+					$tx->assert_same_connection();
+				}
+
+				return array( $new, $source, $blocked || $reblock, $reblock );
+			}
+		);
+
+		if ( null === $result ) {
+			return null;
+		}
+
+		list( $new, $source, $blocking, $reblocked ) = $result;
+
+		if ( $reblocked ) {
+			$this->fire_action(
+				'aiw_budget_locked',
+				array(
+					'attempt_id'      => $reservation->attempt_id,
+					'request_uuid'    => $reservation->request_uuid,
+					'block_reason'    => self::BLOCK_OVER_RESERVATION,
+					'reserved_micros' => $reservation->reserved_micros,
+					'cost_micros'     => $new,
+				)
+			);
+		}
+
+		return new SettlementResult(
+			true,
+			$new,
+			CostSource::tryFrom( $source ) ?? CostSource::Estimated,
+			$blocking,
+			$blocking ? ( $reblocked ? self::BLOCK_OVER_RESERVATION : self::BLOCK_UNRECORDED_OUTCOME ) : null,
+			false,
+			$blocking ? 'The reply arrived after its deadline; real AI requests are locked until an administrator resolves it.' : null
 		);
 	}
 
