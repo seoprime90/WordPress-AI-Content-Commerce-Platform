@@ -29,4 +29,11 @@ interface AdapterRegistry {
 	 * @return ProviderAdapter|null The adapter, or null.
 	 */
 	public function get( string $id ): ?ProviderAdapter;
+
+	/**
+	 * Every adapter.
+	 *
+	 * @return ProviderAdapter[]
+	 */
+	public function all(): array;
 }

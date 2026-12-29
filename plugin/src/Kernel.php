@@ -67,11 +67,13 @@ use Aiw\Gateway\Budget\LedgerTransaction;
 use Aiw\Gateway\Budget\PeriodClock;
 use Aiw\Gateway\Budget\Recovery;
 use Aiw\Gateway\Budget\RecoveryJob;
+use Aiw\Gateway\Budget\SpendingLockResolver;
 use Aiw\Gateway\Disclosure;
 use Aiw\Gateway\Pipeline;
 use Aiw\Gateway\Privacy\AiCountersPrivacy;
 use Aiw\Gateway\Privacy\AiRequestsPrivacy;
 use Aiw\Gateway\Privacy\DisclosurePrivacy;
+use Aiw\Gateway\Rest\AiRoutes;
 use Aiw\Gateway\TaskList;
 use Closure;
 use Throwable;
@@ -186,7 +188,10 @@ final class Kernel {
 		self::$container->bindCore(
 			TaskRegistry::class,
 			static function (): TaskRegistry {
-				return new TaskList();
+				$tasks = new TaskList();
+				$tasks->add( AiRoutes::test_task() );
+
+				return $tasks;
 			}
 		);
 		self::$container->bindCore(
@@ -470,6 +475,38 @@ final class Kernel {
 		$routes = new RestRoutes( $permissions, $logger );
 		$routes->register( StatusRoute::define( self::status_sections( $services, $logger ), $logger ) );
 		$routes->register( JobRoute::define( $jobs ) );
+
+		foreach ( self::ai_routes( $services, $permissions, $logger )->routes() as $route ) {
+			$routes->register( $route );
+		}
+	}
+
+	/**
+	 * Builds the /ai routes.
+	 *
+	 * @param Container   $services    Services.
+	 * @param Permissions $permissions Capability checks.
+	 * @param Logger      $logger      Logger.
+	 * @return AiRoutes
+	 */
+	private static function ai_routes( Container $services, Permissions $permissions, Logger $logger ): AiRoutes {
+		$gateway  = $services->get( AiGateway::class );
+		$adapters = $services->get( AdapterRegistry::class );
+		$audit    = $services->get( AuditLog::class );
+		assert( $gateway instanceof AiGateway && $adapters instanceof AdapterRegistry && $audit instanceof AuditLog );
+
+		$clock        = new PeriodClock();
+		$transactions = new LedgerTransaction();
+
+		return new AiRoutes(
+			$gateway,
+			$adapters,
+			new SpendingLockResolver( $permissions, $audit, $transactions, $clock, $logger ),
+			new BudgetLedger( new BudgetConfigStore(), new CostCalculator(), $transactions, $clock, null, null, $logger ),
+			new Disclosure( $audit ),
+			$audit,
+			$clock
+		);
 	}
 
 	/**

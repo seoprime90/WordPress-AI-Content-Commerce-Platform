@@ -6,6 +6,10 @@ msgstr ""
 msgid "A database crash could lose the record of an AI call: innodb_flush_log_at_trx_commit is not 1 or cannot be read."
 msgstr ""
 
+#: src/Gateway/Rest/AiRoutes.php
+msgid "A model is listed twice."
+msgstr ""
+
 #: src/Gateway/Privacy/DisclosurePrivacy.php
 msgid "AI Client Warning Acknowledgement Version"
 msgstr ""
@@ -140,6 +144,14 @@ msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Finished (UTC)"
+msgstr ""
+
+#: src/Gateway/Rest/AiRoutes.php
+msgid "Give at least one of global, studios or tasks."
+msgstr ""
+
+#: src/Gateway/Rest/AiRoutes.php
+msgid "Give user_daily_micros and user_requests_per_minute; null means no limit."
 msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
@@ -288,6 +300,10 @@ msgstr ""
 
 #: src/Core/Rest/RestRoutes.php
 msgid "The request has arguments this route does not accept."
+msgstr ""
+
+#: src/Gateway/Rest/AiRoutes.php
+msgid "There is no blocking attempt with this id."
 msgstr ""
 
 #: src/Core/Rest/JobRoute.php

@@ -237,7 +237,7 @@ Owner: Claude Code · Depends on: AIW-605, AIW-701 · Risk: High · Effort: M ·
 ## Stage 8. First end-to-end AI request
 
 ### AIW-801 Milestone REST routes
-Owner: Claude Code · Depends on: AIW-503, AIW-605, AIW-702 · Risk: Medium · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-503, AIW-605, AIW-702 · Risk: Medium · Effort: M · Status: Done (PR #34, merged)
 
 - **Work:** Models, policy, budgets, prices, test request, usage, reconciliation resolution, warning and acknowledgement.
 - **Accept:** Administrator can configure and run a request; others cannot; a real adapter is refused until a budget is set and the warning acknowledged; only aiw_manage_ai can resolve a blocking attempt, with a note.

@@ -252,3 +252,15 @@ msgstr "شناسه‌های کاربر و مقادیر شخصی از گزارش 
 
 msgid "User identifiers were removed from AI usage records; anonymised usage and cost totals were retained."
 msgstr "شناسه‌های کاربر از سوابق مصرف هوش مصنوعی حذف شد؛ مصرف بی‌نام و جمع هزینه‌ها نگه داشته شدند."
+
+msgid "Give at least one of global, studios or tasks."
+msgstr "دست‌کم یکی از global، studios یا tasks را بفرستید."
+
+msgid "Give user_daily_micros and user_requests_per_minute; null means no limit."
+msgstr "هر دو مقدار user_daily_micros و user_requests_per_minute را بفرستید؛ null یعنی بدون محدودیت."
+
+msgid "A model is listed twice."
+msgstr "یک مدل دو بار آمده است."
+
+msgid "There is no blocking attempt with this id."
+msgstr "هیچ تلاش مسدودکننده‌ای با این شناسه وجود ندارد."

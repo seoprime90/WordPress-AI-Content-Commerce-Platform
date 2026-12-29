@@ -93,6 +93,25 @@ final class ModelResolver {
 	}
 
 	/**
+	 * Every model of every configured adapter, with our price.
+	 *
+	 * @return ModelInfo[]
+	 */
+	public function catalogue(): array {
+		$models = array();
+
+		foreach ( $this->adapters->all() as $adapter ) {
+			if ( $adapter->isConfigured() ) {
+				foreach ( $adapter->models() as $model ) {
+					$models[] = $this->priced( $model );
+				}
+			}
+		}
+
+		return $models;
+	}
+
+	/**
 	 * The policy of the most specific level that has one, checked.
 	 *
 	 * @param TaskDefinition $task Task.
