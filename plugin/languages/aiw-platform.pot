@@ -1,0 +1,55 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: src/Kernel.php
+msgid "A database crash could lose the record of an AI call: innodb_flush_log_at_trx_commit is not 1 or cannot be read."
+msgstr ""
+
+#: requirements.php
+msgid "AI Content and Commerce Platform could not start. Details are in the server error log."
+msgstr ""
+
+#: requirements.php
+msgid "AI Content and Commerce Platform is not running. It requires: %s."
+msgstr ""
+
+#: src/Kernel.php
+msgid "AI Content and Commerce Platform: the database for \"%s\" was written by a newer version, so that part is off. Reinstall the newer version or restore a backup."
+msgstr ""
+
+#: src/Kernel.php
+msgid "AI Content and Commerce Platform: the database update for \"%s\" failed, so that part is off. Details are in the server error log."
+msgstr ""
+
+#: src/Core/Jobs/WpCronDriver.php
+msgid "Every %d seconds (AI Platform)"
+msgstr ""
+
+#: src/Gateway/Disclosure.php
+msgid "Other active plugins on this site can read what you send through the WordPress AI Client and what the AI returns. This plugin cannot keep that content confidential from plugins that have the same WordPress access. Do not submit anything you would not want them to see."
+msgstr ""
+
+#: requirements.php
+msgid "PHP %s or newer"
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
+msgid "Something went wrong. The reference identifies it in the log."
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
+msgid "The request has arguments this route does not accept."
+msgstr ""
+
+#: src/Core/Rest/JobRoute.php
+msgid "There is no such job."
+msgstr ""
+
+#: requirements.php
+msgid "WordPress %s or newer"
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
+msgid "You are not allowed to do this."
+msgstr ""
