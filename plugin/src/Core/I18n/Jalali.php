@@ -24,6 +24,11 @@ final class Jalali {
 	private const BREAKS = array( -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178 );
 
 	/**
+	 * Last year whose end the table can tell.
+	 */
+	private const LAST_YEAR = 3176;
+
+	/**
 	 * Converts a Gregorian date.
 	 *
 	 * @param int $year  Year.
@@ -33,7 +38,8 @@ final class Jalali {
 	 * @throws InvalidArgumentException When the date does not exist or is out of range.
 	 */
 	public static function from_gregorian( int $year, int $month, int $day ): array {
-		if ( ! checkdate( $month, $day, $year ) ) {
+		// Also keeps the year to the four digits the date parser reads.
+		if ( ! checkdate( $month, $day, $year ) || $year < 622 || $year > 3798 ) {
 			throw new InvalidArgumentException( 'That Gregorian date does not exist.' );
 		}
 
@@ -42,6 +48,10 @@ final class Jalali {
 
 		if ( $date < self::first_day( $jalali ) ) {
 			--$jalali;
+		}
+
+		if ( $jalali < 1 || $jalali > self::LAST_YEAR ) {
+			throw new InvalidArgumentException( 'The year is outside the supported range.' );
 		}
 
 		$passed = (int) self::first_day( $jalali )->diff( $date )->days;
@@ -61,7 +71,7 @@ final class Jalali {
 	 * @throws InvalidArgumentException When the date does not exist or is out of range.
 	 */
 	public static function to_gregorian( int $year, int $month, int $day ): array {
-		if ( $month < 1 || $month > 12 || $day < 1 || $day > ( $month <= 6 ? 31 : 30 ) ) {
+		if ( $year < 1 || $year > self::LAST_YEAR || $month < 1 || $month > 12 || $day < 1 || $day > ( $month <= 6 ? 31 : 30 ) ) {
 			throw new InvalidArgumentException( 'That Jalali date does not exist.' );
 		}
 

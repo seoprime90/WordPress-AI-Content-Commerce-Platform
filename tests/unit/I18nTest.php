@@ -91,6 +91,15 @@ class I18nTest extends TestCase {
 	}
 
 	/**
+	 * The first and last supported years come back unchanged.
+	 */
+	public function test_jalali_range_boundaries_round_trip() {
+		foreach ( array( array( 1, 1, 1 ), array( 3176, 12, 29 ) ) as $date ) {
+			$this->assertSame( $date, Jalali::from_gregorian( ...Jalali::to_gregorian( ...$date ) ) );
+		}
+	}
+
+	/**
 	 * Impossible dates are refused, never rolled over.
 	 */
 	public function test_invalid_dates_are_rejected() {
@@ -101,6 +110,12 @@ class I18nTest extends TestCase {
 			static fn() => Jalali::to_gregorian( 1404, 13, 1 ),
 			static fn() => Jalali::to_gregorian( 4000, 1, 1 ),
 			static fn() => Jalali::from_gregorian( 2026, 2, 30 ),
+			static fn() => Jalali::to_gregorian( 3177, 10, 12 ),
+			static fn() => Jalali::to_gregorian( 0, 1, 1 ),
+			static fn() => Jalali::from_gregorian( 10000, 1, 1 ),
+			static fn() => Jalali::from_gregorian( 560, 4, 1 ),
+			static fn() => Jalali::from_gregorian( 3799, 1, 1 ),
+			static fn() => $display->parse_date( '۰۰۰۰/۰۱/۰۱' ),
 			static fn() => $display->parse_date( '1405/10-08' ),
 			static fn() => $display->parse_date( 'yesterday' ),
 			static fn() => $display->parse_date( "1405/10/08\nx" ),
