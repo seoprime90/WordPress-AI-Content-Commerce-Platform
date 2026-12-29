@@ -16,3 +16,6 @@ require dirname( __DIR__ ) . '/fixtures/FixtureModule.php';
 foreach ( array( 'CrashPoint', 'SimulatedCrash', 'FakeAdapter' ) as $aiw_fixture ) {
 	require dirname( __DIR__ ) . '/fixtures/Ai/' . $aiw_fixture . '.php';
 }
+foreach ( array( 'InMemoryJobStore', 'FakeJobDriver' ) as $aiw_job_fixture ) {
+	require dirname( __DIR__ ) . '/fixtures/Jobs/' . $aiw_job_fixture . '.php';
+}
