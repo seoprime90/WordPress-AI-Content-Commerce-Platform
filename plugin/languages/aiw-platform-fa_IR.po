@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"Language: fa_IR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "A database crash could lose the record of an AI call: innodb_flush_log_at_trx_commit is not 1 or cannot be read."
+msgstr "خرابی پایگاه داده می‌تواند سابقه‌ی یک فراخوانی هوش مصنوعی را از بین ببرد: مقدار innodb_flush_log_at_trx_commit برابر ۱ نیست یا خوانده نمی‌شود."
+
+msgid "AI Content and Commerce Platform could not start. Details are in the server error log."
+msgstr "پلتفرم محتوا و تجارت هوش مصنوعی اجرا نشد. جزئیات در گزارش خطای سرور ثبت شده است."
+
+msgid "AI Content and Commerce Platform is not running. It requires: %s."
+msgstr "پلتفرم محتوا و تجارت هوش مصنوعی فعال نیست. پیش‌نیازها: %s."
+
+msgid "AI Content and Commerce Platform: the database for \"%s\" was written by a newer version, so that part is off. Reinstall the newer version or restore a backup."
+msgstr "پلتفرم محتوا و تجارت هوش مصنوعی: پایگاه داده‌ی «%s» را نسخه‌ی جدیدتری نوشته است، بنابراین آن بخش غیرفعال است. نسخه‌ی جدیدتر را دوباره نصب کنید یا نسخه‌ی پشتیبان را بازگردانید."
+
+msgid "AI Content and Commerce Platform: the database update for \"%s\" failed, so that part is off. Details are in the server error log."
+msgstr "پلتفرم محتوا و تجارت هوش مصنوعی: به‌روزرسانی پایگاه داده‌ی «%s» ناموفق بود، بنابراین آن بخش غیرفعال است. جزئیات در گزارش خطای سرور ثبت شده است."
+
+msgid "Every %d seconds (AI Platform)"
+msgstr "هر %d ثانیه (پلتفرم هوش مصنوعی)"
+
+msgid "Other active plugins on this site can read what you send through the WordPress AI Client and what the AI returns. This plugin cannot keep that content confidential from plugins that have the same WordPress access. Do not submit anything you would not want them to see."
+msgstr "افزونه‌های فعال دیگر در این سایت می‌توانند آنچه را از طریق WordPress AI Client می‌فرستید و آنچه هوش مصنوعی برمی‌گرداند بخوانند. این افزونه نمی‌تواند آن محتوا را از افزونه‌هایی که همان دسترسی وردپرس را دارند پنهان نگه دارد. چیزی را ارسال نکنید که نمی‌خواهید آن‌ها ببینند."
+
+msgid "PHP %s or newer"
+msgstr "PHP نسخه‌ی %s یا جدیدتر"
+
+msgid "Something went wrong. The reference identifies it in the log."
+msgstr "خطایی رخ داد. با کد پیگیری می‌توان آن را در گزارش پیدا کرد."
+
+msgid "The request has arguments this route does not accept."
+msgstr "درخواست پارامترهایی دارد که این مسیر نمی‌پذیرد."
+
+msgid "There is no such job."
+msgstr "چنین کاری وجود ندارد."
+
+msgid "WordPress %s or newer"
+msgstr "وردپرس نسخه‌ی %s یا جدیدتر"
+
+msgid "You are not allowed to do this."
+msgstr "شما اجازه‌ی انجام این کار را ندارید."

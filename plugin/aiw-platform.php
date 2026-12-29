@@ -26,6 +26,21 @@ define( 'AIW_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once AIW_PLUGIN_DIR . 'requirements.php';
 
+/**
+ * Makes the bundled translations available; WordPress.org does not host them.
+ *
+ * @return void
+ */
+function aiw_platform_load_translations() {
+	load_plugin_textdomain( 'aiw-platform', false, dirname( plugin_basename( AIW_PLUGIN_FILE ) ) . '/languages' );
+}
+
+// Activation includes this file after init, and its refusal message must be translated too.
+if ( did_action( 'init' ) ) {
+	aiw_platform_load_translations();
+} else {
+	add_action( 'init', 'aiw_platform_load_translations', 5 );
+}
 register_activation_hook( __FILE__, 'aiw_platform_activate' );
 
 aiw_platform_run();
