@@ -897,7 +897,16 @@ final class BudgetLedger {
 				$this->lock_counter_row( $tx, self::SCOPE_SITE, self::SITE_SCOPE_ID, $reservation->site_period );
 
 				if ( $reservation->user_id > 0 ) {
-					$this->lock_counter_row( $tx, self::SCOPE_USER, $reservation->user_id, $reservation->user_period );
+					// Erasing the user removes this row; the site total must still be corrected.
+					$tx->select_rows(
+						$tx->prepare(
+							'SELECT spent_micros FROM %i WHERE scope_type = %s AND scope_id = %d AND period_key = %s FOR UPDATE',
+							$tx->counters_table(),
+							self::SCOPE_USER,
+							$reservation->user_id,
+							$reservation->user_period
+						)
+					);
 				}
 
 				$rows = $tx->select_rows(

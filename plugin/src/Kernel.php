@@ -624,7 +624,7 @@ final class Kernel {
 			$logger
 		);
 
-		$queue->register( PurgeJob::TYPE, new PurgeJob( $runner ) );
+		$queue->register( PurgeJob::TYPE, new PurgeJob( $runner, self::privacy_coordinator() ) );
 		$queue->recurring( PurgeJob::TYPE, PurgeJob::INTERVAL_SECONDS );
 	}
 

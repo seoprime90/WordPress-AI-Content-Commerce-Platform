@@ -43,6 +43,7 @@ use Aiw\Gateway\Privacy\AiCountersPrivacy;
 use Aiw\Gateway\Privacy\AiRequestsPrivacy;
 use Aiw\Gateway\Privacy\DisclosurePrivacy;
 use Aiw\Kernel;
+use Aiw\Gateway\Budget\Recovery;
 use DateTimeZone;
 use RuntimeException;
 
@@ -94,6 +95,7 @@ final class PrivacyTest extends RealTablesTestCase {
 
 		( new BudgetConfigStore() )->save( new BudgetConfig( 500000, 100000, 60, false ) );
 		delete_option( 'aiw_privacy_settings' );
+		delete_option( 'aiw_pending_erasures' );
 
 		$this->admin = self::factory()->user->create(
 			array(
@@ -123,6 +125,7 @@ final class PrivacyTest extends RealTablesTestCase {
 		( new LedgerTables() )->up( new WpSchemaBuilder() );
 		delete_option( BudgetConfigStore::OPTION );
 		delete_option( 'aiw_privacy_settings' );
+		delete_option( 'aiw_pending_erasures' );
 
 		foreach ( array( $this->admin, $this->alice, $this->bob ) as $user_id ) {
 			if ( $user_id > 0 && false !== get_userdata( $user_id ) ) {
@@ -403,7 +406,9 @@ final class PrivacyTest extends RealTablesTestCase {
 		$cnt_first = $erasers['aiw-ai-counters']['callback']( 'alice-privacy@example.test', 1 );
 		$this->assertFalse( $cnt_first['items_removed'] );
 		$this->assertTrue( $cnt_first['items_retained'] );
-		$this->assertFalse( $cnt_first['done'] );
+		// Done for now, so WordPress stops asking; the daily job finishes it.
+		$this->assertTrue( $cnt_first['done'] );
+		$this->assertSame( array( $this->alice ), get_option( 'aiw_pending_erasures' ) );
 		$this->assertNotEmpty( $cnt_first['messages'] );
 		$this->assertGreaterThan( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE scope_type = 'user' AND scope_id = %d", $wpdb->prefix . 'aiw_ai_counters', $this->alice ) ) );
 
@@ -429,6 +434,21 @@ final class PrivacyTest extends RealTablesTestCase {
 		$this->assertFalse( $cnt_second['items_retained'] );
 		$this->assertTrue( $cnt_second['done'] );
 		$this->assertSame( 0, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE scope_type IN (%s, %s) AND scope_id = %d', $wpdb->prefix . 'aiw_ai_counters', 'user', 'rate', $this->alice ) ) );
+	}
+
+	/**
+	 * Erasing a user with an unresolved attempt still lets its late reply correct the site total.
+	 */
+	public function test_late_reply_after_erasure_corrects_the_site_total(): void {
+		global $wpdb;
+
+		$lease      = $this->ledger()->acquire_and_mark_sent( $this->ledger()->reserve( $this->reservation_request( $this->alice, 'req-late', 'idem-late' ) ), 30 );
+		$this->now += 200;
+		( new Recovery( new LedgerTransaction(), $this->clock() ) )->run();
+		Kernel::on_remove_user_from_blog( $this->alice, get_current_blog_id() );
+
+		$this->assertTrue( $this->ledger()->settle( $lease, SettlementInput::succeeded( new TokenUsage( 100, 200 ), 40 ) )->applied );
+		$this->assertSame( 300, (int) $wpdb->get_var( $wpdb->prepare( "SELECT spent_micros FROM %i WHERE scope_type = 'site'", $wpdb->prefix . 'aiw_ai_counters' ) ) );
 	}
 
 	/**
@@ -505,8 +525,13 @@ final class PrivacyTest extends RealTablesTestCase {
 		$this->assertSame( $charlie, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT user_id FROM %i WHERE id = %d', $wpdb->prefix . 'aiw_ai_requests', $lease->reservation->attempt_id ) ) );
 		$this->assertTrue( $this->ledger()->settle( $lease, SettlementInput::succeeded( new TokenUsage( 200, 200 ), 40 ) )->applied );
 
-		// Subsequent remove_user_from_blog / erase_user cleans up now-settled records.
-		Kernel::on_remove_user_from_blog( $charlie, get_current_blog_id() );
+		// The deleted user cannot be looked up again: the daily job must finish the clean-up.
+		$this->assertContains( $charlie, get_option( 'aiw_pending_erasures' ) );
+		Kernel::schedule_privacy_purge();
+		$queue = Kernel::container()->get( JobQueue::class );
+		$uuid  = $queue->run_recurring( 'core.privacy_purge' );
+		$queue->run_job( (string) $uuid );
+		$this->assertNotContains( $charlie, get_option( 'aiw_pending_erasures' ) );
 		$this->assertSame( 0, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE user_id = %d', $wpdb->prefix . 'aiw_ai_requests', $charlie ) ) );
 		$this->assertSame( 0, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE scope_type IN (%s, %s) AND scope_id = %d', $wpdb->prefix . 'aiw_ai_counters', 'user', 'rate', $charlie ) ) );
 	}

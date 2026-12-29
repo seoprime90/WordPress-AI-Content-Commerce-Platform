@@ -31,6 +31,11 @@ final class PrivacyCoordinator {
 	private const MAX_DELETE_PAGES = 1000;
 
 	/**
+	 * Users whose clean-up waits for open records to close.
+	 */
+	public const PENDING_OPTION = 'aiw_pending_erasures';
+
+	/**
 	 * Creates the privacy coordinator.
 	 *
 	 * @param PersonalDataHandler[] $handlers Ordered list of personal data handlers.
@@ -153,11 +158,20 @@ final class PrivacyCoordinator {
 		try {
 			$result = $handler->erase_page( (int) $user->ID, $page, max( 1, $this->per_page ) );
 
+			$done = $result->done;
+
+			// Nothing more can go until open records close. Answering "not done" would make WordPress ask
+			// for pages without end, so the daily job finishes it instead.
+			if ( ! $done && ! $result->items_removed ) {
+				$this->remember( (int) $user->ID, true );
+				$done = true;
+			}
+
 			return array(
 				'items_removed'  => $result->items_removed,
 				'items_retained' => $result->items_retained,
 				'messages'       => $result->messages,
-				'done'           => $result->done,
+				'done'           => $done,
 			);
 		} catch ( Throwable $error ) {
 			$this->logger->log(
@@ -239,7 +253,40 @@ final class PrivacyCoordinator {
 			}
 		}
 
+		$this->remember( $user_id, ! $all_done );
+
 		return $all_done;
+	}
+
+	/**
+	 * Finishes the clean-up that open records held back. Safe to repeat.
+	 *
+	 * @return void
+	 */
+	public function retry_pending(): void {
+		foreach ( (array) get_option( self::PENDING_OPTION, array() ) as $user_id ) {
+			$this->erase_user( (int) $user_id );
+		}
+	}
+
+	/**
+	 * Adds or removes a user from the pending list.
+	 *
+	 * @param int  $user_id User id; the user may no longer exist.
+	 * @param bool $pending Whether clean-up is unfinished.
+	 * @return void
+	 */
+	private function remember( int $user_id, bool $pending ): void {
+		$ids  = array_map( 'intval', (array) get_option( self::PENDING_OPTION, array() ) );
+		$next = array_values( array_diff( $ids, array( $user_id ) ) );
+
+		if ( $pending ) {
+			$next[] = $user_id;
+		}
+
+		if ( $next !== $ids ) {
+			update_option( self::PENDING_OPTION, $next, false );
+		}
 	}
 
 	/**

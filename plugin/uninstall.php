@@ -50,6 +50,7 @@ if ( in_array( get_option( 'aiw_remove_data_on_uninstall' ), array( true, 1, '1'
 
 	delete_option( 'aiw_capability_grants' );
 	delete_option( 'aiw_disabled_modules' );
+	delete_option( 'aiw_pending_erasures' );
 	delete_option( 'aiw_schema_state' );
 	delete_option( 'aiw_remove_data_on_uninstall' );
 }

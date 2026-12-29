@@ -31,9 +31,10 @@ final class PurgeJob implements JobHandler {
 	/**
 	 * Creates the purge job handler.
 	 *
-	 * @param PurgeRunner $runner Retention purge runner.
+	 * @param PurgeRunner             $runner      Retention purge runner.
+	 * @param PrivacyCoordinator|null $coordinator Finishes erasures that open records held back.
 	 */
-	public function __construct( private readonly PurgeRunner $runner ) {
+	public function __construct( private readonly PurgeRunner $runner, private readonly ?PrivacyCoordinator $coordinator = null ) {
 	}
 
 	/**
@@ -43,6 +44,8 @@ final class PurgeJob implements JobHandler {
 	 * @return JobOutcome
 	 */
 	public function handle( JobContext $job ): JobOutcome {
+		$this->coordinator?->retry_pending();
+
 		$summary = $this->runner->run_batch();
 		$pass    = isset( $job->cursor['pass'] ) && is_int( $job->cursor['pass'] ) ? $job->cursor['pass'] : 0;
 
