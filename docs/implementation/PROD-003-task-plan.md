@@ -168,14 +168,14 @@ Owner: Claude Code · Depends on: AIW-301, AIW-501, AIW-502 · Risk: Medium · E
 - **Test:** Route permission matrix.
 
 ### AIW-504 Internationalization and RTL base
-Owner: Claude Code · Depends on: AIW-101 · Risk: Low · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-101 · Risk: Low · Effort: M · Status: Done (PR #32, merged)
 
 - **Work:** Text domain, fa_IR files including the AI Client warning, normalizer, Jalali formatter.
 - **Accept:** Persian strings load; normalization is repeatable.
 - **Test:** Unit tests and catalogue check.
 
 ### AIW-505 Privacy callbacks and purge jobs
-Owner: Claude Code · Depends on: AIW-403, AIW-502 · Risk: High · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-403, AIW-502 · Risk: High · Effort: M · Status: Done (PR #33, merged)
 
 - **Work:** Export, erase, user deletion and purge for milestone tables and warning acknowledgements.
 - **Accept:** No user id left except anonymous records; unresolved overages are never purged; retention values configurable.
