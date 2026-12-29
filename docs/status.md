@@ -6,8 +6,8 @@ ADR-024 (database migrations) is approved; AIW-401 (PR #11) and AIW-402 (core ta
 are merged, as is AIW-403 (ledger tables, PR #14, commit `9cb78d9`).
 ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
-**Progress (30 tasks):** 21 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 502, 503, 601,
-602, 603, 604, 605, 701 and 702), 9 not started.
+**Progress (30 tasks):** 23 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 502, 503, 504,
+505, 601, 602, 603, 604, 605, 701 and 702), 7 not started.
 
 ## Roadmap
 1. Foundation (done)
@@ -103,3 +103,6 @@ Project-level risks. Implementation risks are in the
   recovery was not exercised with separate processes. 10 tasks not started.
 - 2026-12-29: AIW-503 (REST foundation, PR #31) merged: the status and job routes. The AI routes are
   AIW-801. 9 tasks not started.
+- 2026-12-29: AIW-504 (i18n base, PR #32) and AIW-505 (privacy and purge, PR #33) merged. No retention
+  period is active until ADR-021 is approved. The Persian wording needs a native speaker's review.
+  Multisite clean-up was not run on a network install. 7 tasks not started.

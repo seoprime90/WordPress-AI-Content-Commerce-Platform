@@ -46,8 +46,11 @@ if ( in_array( get_option( 'aiw_remove_data_on_uninstall' ), array( true, 1, '1'
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'aiw_' . $aiw_table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Removal the owner chose.
 	}
 
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key = %s', $wpdb->usermeta, $wpdb->get_blog_prefix() . 'aiw_ai_disclosure' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Removal the owner chose.
+
 	delete_option( 'aiw_capability_grants' );
 	delete_option( 'aiw_disabled_modules' );
+	delete_option( 'aiw_pending_erasures' );
 	delete_option( 'aiw_schema_state' );
 	delete_option( 'aiw_remove_data_on_uninstall' );
 }

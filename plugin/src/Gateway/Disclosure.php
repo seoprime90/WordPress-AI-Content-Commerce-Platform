@@ -22,7 +22,7 @@ final class Disclosure {
 	 */
 	public const VERSION = 1;
 
-	private const OPTION = 'aiw_ai_disclosure';
+	public const OPTION = 'aiw_ai_disclosure';
 
 	/**
 	 * Creates the service.

@@ -45,6 +45,13 @@ use Aiw\Core\Modules\ModuleSwitches;
 use Aiw\Core\Permissions\CapabilityGrants;
 use Aiw\Core\Permissions\CapabilityMap;
 use Aiw\Core\Permissions\UserPermissions;
+use Aiw\Core\Privacy\AuditLogPrivacy;
+use Aiw\Core\Privacy\DiagnosticLogPrivacy;
+use Aiw\Core\Privacy\JobsPrivacy;
+use Aiw\Core\Privacy\PrivacyCoordinator;
+use Aiw\Core\Privacy\PurgeJob;
+use Aiw\Core\Privacy\PurgeRunner;
+use Aiw\Core\Privacy\RetentionSettings;
 use Aiw\Core\Rest\JobRoute;
 use Aiw\Core\Rest\RestRoutes;
 use Aiw\Core\Rest\StatusRoute;
@@ -62,6 +69,9 @@ use Aiw\Gateway\Budget\Recovery;
 use Aiw\Gateway\Budget\RecoveryJob;
 use Aiw\Gateway\Disclosure;
 use Aiw\Gateway\Pipeline;
+use Aiw\Gateway\Privacy\AiCountersPrivacy;
+use Aiw\Gateway\Privacy\AiRequestsPrivacy;
+use Aiw\Gateway\Privacy\DisclosurePrivacy;
 use Aiw\Gateway\TaskList;
 use Closure;
 use Throwable;
@@ -258,7 +268,10 @@ final class Kernel {
 				assert( $permissions instanceof Permissions && $redactor instanceof Redactor && $logger instanceof Logger );
 				assert( $audit instanceof AuditLog );
 
-				return new OptionSettings( $permissions, $redactor, $logger, $audit );
+				$settings = new OptionSettings( $permissions, $redactor, $logger, $audit );
+				$settings->declare( RetentionSettings::MODULE, RetentionSettings::schema() );
+
+				return $settings;
 			}
 		);
 
@@ -298,6 +311,13 @@ final class Kernel {
 		add_action( 'init', array( $modules, 'boot_all' ), 25 );
 		add_action( 'init', array( self::class, 'grant_capabilities' ), 30 );
 		add_action( 'init', array( self::class, 'schedule_recovery' ), 10, 0 );
+		add_action( 'init', array( self::class, 'schedule_privacy_purge' ), 10, 0 );
+		add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'register_privacy_exporters' ), 10, 1 );
+		add_filter( 'wp_privacy_personal_data_erasers', array( self::class, 'register_privacy_erasers' ), 10, 1 );
+		add_action( 'delete_user', array( self::class, 'on_delete_user' ), 10, 1 );
+		add_action( 'remove_user_from_blog', array( self::class, 'on_remove_user_from_blog' ), 10, 2 );
+		add_action( 'wpmu_delete_user', array( self::class, 'on_wpmu_delete_user' ), 10, 1 );
+		add_action( 'admin_init', array( self::class, 'register_privacy_policy_content' ), 10, 0 );
 		add_action( 'rest_api_init', array( self::class, 'register_routes' ), 10, 0 );
 		add_action( 'admin_notices', array( self::class, 'report_schema_problems' ) );
 		add_action( 'network_admin_notices', array( self::class, 'report_schema_problems' ) );
@@ -573,6 +593,155 @@ final class Kernel {
 
 		$queue->register( RecoveryJob::TYPE, new RecoveryJob( self::recovery( $logger ) ) );
 		$queue->recurring( RecoveryJob::TYPE, RecoveryJob::INTERVAL_SECONDS );
+	}
+
+	/**
+	 * Schedules the daily retention purge job. Unset retention settings purge nothing.
+	 *
+	 * @return void
+	 */
+	public static function schedule_privacy_purge(): void {
+		$queue    = self::core_schema_ready() ? self::job_queue() : null;
+		$settings = self::$container?->get( Settings::class );
+		$logger   = self::$container?->get( Logger::class );
+		$schema   = self::$container?->get( SchemaStatus::class );
+
+		if ( null === $queue || ! $settings instanceof Settings || ! $logger instanceof Logger || ! $schema instanceof SchemaStatus ) {
+			return;
+		}
+
+		$transactions = new LedgerTransaction();
+		$clock        = new PeriodClock();
+		$runner       = new PurgeRunner(
+			new RetentionSettings( $settings ),
+			array(
+				new JobsPrivacy( $queue ),
+				new AuditLogPrivacy(),
+				new DiagnosticLogPrivacy(),
+				new AiRequestsPrivacy( $transactions, $schema ),
+				new AiCountersPrivacy( $transactions, $clock, $schema ),
+			),
+			$logger
+		);
+
+		$queue->register( PurgeJob::TYPE, new PurgeJob( $runner, self::privacy_coordinator() ) );
+		$queue->recurring( PurgeJob::TYPE, PurgeJob::INTERVAL_SECONDS );
+	}
+
+	/**
+	 * Registers the plugin's WordPress personal data exporters.
+	 *
+	 * @param array<string, array<string, mixed>> $exporters Existing exporters.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function register_privacy_exporters( array $exporters ): array {
+		$coordinator = self::privacy_coordinator();
+
+		return null === $coordinator ? $exporters : $coordinator->register_exporters( $exporters );
+	}
+
+	/**
+	 * Registers the plugin's WordPress personal data erasers.
+	 *
+	 * @param array<string, array<string, mixed>> $erasers Existing erasers.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function register_privacy_erasers( array $erasers ): array {
+		$coordinator = self::privacy_coordinator();
+
+		return null === $coordinator ? $erasers : $coordinator->register_erasers( $erasers );
+	}
+
+	/**
+	 * Runs personal data clean-up when a user is deleted on a single site.
+	 *
+	 * @param mixed $user_id Deleted user id.
+	 * @return void
+	 */
+	public static function on_delete_user( mixed $user_id ): void {
+		if ( ! is_numeric( $user_id ) ) {
+			return;
+		}
+
+		self::privacy_coordinator()?->on_delete_user( (int) $user_id );
+	}
+
+	/**
+	 * Runs personal data clean-up for a blog when a user is removed from it on multisite.
+	 *
+	 * @param mixed $user_id User id.
+	 * @param mixed $blog_id Blog id.
+	 * @return void
+	 */
+	public static function on_remove_user_from_blog( mixed $user_id, mixed $blog_id ): void {
+		if ( ! is_numeric( $user_id ) || ! is_numeric( $blog_id ) ) {
+			return;
+		}
+
+		self::privacy_coordinator()?->on_remove_user_from_blog( (int) $user_id, (int) $blog_id );
+	}
+
+	/**
+	 * Runs personal data clean-up across sites when a user is deleted network-wide on multisite.
+	 *
+	 * @param mixed $user_id Deleted user id.
+	 * @return void
+	 */
+	public static function on_wpmu_delete_user( mixed $user_id ): void {
+		if ( ! is_numeric( $user_id ) ) {
+			return;
+		}
+
+		self::privacy_coordinator()?->on_wpmu_delete_user( (int) $user_id );
+	}
+
+	/**
+	 * Registers suggested privacy policy text in the WordPress Privacy Policy Guide.
+	 *
+	 * @return void
+	 */
+	public static function register_privacy_policy_content(): void {
+		$coordinator = self::privacy_coordinator();
+		$audit       = self::$container?->get( AuditLog::class );
+
+		if ( null === $coordinator || ! $audit instanceof AuditLog ) {
+			return;
+		}
+
+		$coordinator->add_privacy_policy_content( ( new Disclosure( $audit ) )->text() );
+	}
+
+	/**
+	 * Builds the privacy coordinator for all milestone tables and warning acknowledgements.
+	 *
+	 * @return PrivacyCoordinator|null
+	 */
+	private static function privacy_coordinator(): ?PrivacyCoordinator {
+		if ( null === self::$container ) {
+			return null;
+		}
+
+		$jobs   = self::$container->get( JobQueue::class );
+		$logger = self::$container->get( Logger::class );
+
+		if ( ! $jobs instanceof JobQueue || ! $logger instanceof Logger ) {
+			return null;
+		}
+
+		$transactions = new LedgerTransaction();
+		$clock        = new PeriodClock();
+
+		return new PrivacyCoordinator(
+			array(
+				new JobsPrivacy( $jobs ),
+				new AuditLogPrivacy(),
+				new DiagnosticLogPrivacy(),
+				new AiRequestsPrivacy( $transactions ),
+				new AiCountersPrivacy( $transactions, $clock ),
+				new DisclosurePrivacy(),
+			),
+			$logger
+		);
 	}
 
 	/**
