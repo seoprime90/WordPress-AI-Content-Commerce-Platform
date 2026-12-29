@@ -67,21 +67,28 @@ class RestTest extends RealTablesTestCase {
 	 */
 	public function test_no_route_is_open_to_anonymous_callers() {
 		$uuid   = wp_generate_uuid4();
-		$routes = array_keys( rest_get_server()->get_routes( RestRoutes::API_NAMESPACE ) );
+		$routes = rest_get_server()->get_routes( RestRoutes::API_NAMESPACE );
 		$closed = 0;
 
-		foreach ( $routes as $route ) {
+		foreach ( $routes as $route => $endpoints ) {
 			// The namespace index is WordPress's own.
 			if ( '/' . RestRoutes::API_NAMESPACE === $route ) {
 				continue;
 			}
 
-			$path = preg_replace( '/\(\?P<uuid>[^)]*\)/', $uuid, $route );
-			$this->assertSame( 401, $this->get( $path )->get_status(), $route );
-			++$closed;
+			$path = preg_replace( array( '/\(\?P<uuid>[^)]*\)/', '/\(\?P<id>[^)]*\)/' ), array( $uuid, '1' ), $route );
+
+			foreach ( $endpoints as $endpoint ) {
+				foreach ( array_keys( $endpoint['methods'] ) as $method ) {
+					$status = rest_get_server()->dispatch( new WP_REST_Request( $method, $path ) )->get_status();
+					// Required arguments are checked before the permission, and reveal nothing.
+					$this->assertContains( $status, array( 400, 401 ), $method . ' ' . $route );
+					++$closed;
+				}
+			}
 		}
 
-		$this->assertSame( 2, $closed );
+		$this->assertSame( 13, $closed );
 	}
 
 	/**

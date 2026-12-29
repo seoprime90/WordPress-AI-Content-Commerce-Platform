@@ -517,7 +517,7 @@ callbacks; these routes.
 | Route (`aiw/v1`) | Capability |
 |---|---|
 | `GET /status` (modules, schema, queue, providers) | `aiw_manage` |
-| `GET /ai/models`, `GET`/`PUT /ai/policy`, `PUT /ai/budgets`, `PUT /ai/prices` | `aiw_manage_ai` |
+| `GET /ai/models`, `GET`/`PUT /ai/policy`, `GET`/`PUT /ai/budgets`, `PUT /ai/prices` | `aiw_manage_ai` |
 | `POST /ai/test-requests` | `aiw_manage_ai` and `aiw_use_ai` |
 | `GET /ai/requests` | `aiw_view_usage` |
 | `POST /ai/reconciliations/{id}/resolve` | `aiw_manage_ai` |
@@ -526,6 +526,9 @@ callbacks; these routes.
 
 **Real providers need a budget:** `POST /ai/test-requests` to a real provider fails until
 `PUT /ai/budgets` has set the monthly site budget.
+
+The `PUT` routes replace the whole setting and audit the change. A test request runs the platform task
+`core.test` (studio `core`), so the ordinary policy, warning and budget rules apply to it.
 
 **Excluded:** every studio and its screens, admin UI, Skills (only the empty `SkillResolver`),
 streaming, embeddings, image, audio and video, direct and OpenAI-compatible adapters, automatic model

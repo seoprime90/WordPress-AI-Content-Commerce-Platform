@@ -11,6 +11,7 @@ return array (
   'messages' => 
   array (
     'A database crash could lose the record of an AI call: innodb_flush_log_at_trx_commit is not 1 or cannot be read.' => 'خرابی پایگاه داده می‌تواند سابقه‌ی یک فراخوانی هوش مصنوعی را از بین ببرد: مقدار innodb_flush_log_at_trx_commit برابر ۱ نیست یا خوانده نمی‌شود.',
+    'A model is listed twice.' => 'یک مدل دو بار آمده است.',
     'AI Client Warning Acknowledgement Version' => 'نسخه‌ی تأیید هشدار AI Client',
     'AI Content and Commerce Platform' => 'پلتفرم محتوا و تجارت هوش مصنوعی',
     'AI Content and Commerce Platform could not start. Details are in the server error log.' => 'پلتفرم محتوا و تجارت هوش مصنوعی اجرا نشد. جزئیات در گزارش خطای سرور ثبت شده است.',
@@ -45,6 +46,8 @@ return array (
     'Error Class' => 'رده‌ی خطا',
     'Every %d seconds (AI Platform)' => 'هر %d ثانیه (پلتفرم هوش مصنوعی)',
     'Finished (UTC)' => 'پایان (UTC)',
+    'Give at least one of global, studios or tasks.' => 'دست‌کم یکی از global، studios یا tasks را بفرستید.',
+    'Give user_daily_micros and user_requests_per_minute; null means no limit.' => 'هر دو مقدار user_daily_micros و user_requests_per_minute را بفرستید؛ null یعنی بدون محدودیت.',
     'Input Tokens' => 'توکن‌های ورودی',
     'Job UUID' => 'شناسه‌ی کار',
     'Latency (ms)' => 'تأخیر (میلی‌ثانیه)',
@@ -82,6 +85,7 @@ return array (
     'Status' => 'وضعیت',
     'Task' => 'وظیفه',
     'The request has arguments this route does not accept.' => 'درخواست پارامترهایی دارد که این مسیر نمی‌پذیرد.',
+    'There is no blocking attempt with this id.' => 'هیچ تلاش مسدودکننده‌ای با این شناسه وجود ندارد.',
     'There is no such job.' => 'چنین کاری وجود ندارد.',
     'This site uses AI Content and Commerce Platform to record background jobs, audited actions, diagnostic logs, AI request usage and cost counters, and user warning acknowledgements. Prompts and AI outputs are not stored in diagnostic logs.' => 'این سایت از پلتفرم محتوا و تجارت هوش مصنوعی برای ثبت کارهای پس‌زمینه، عملیات ممیزی، گزارش‌های عیب‌یابی، مصرف و شمارنده‌های هزینه‌ی درخواست‌های هوش مصنوعی و تأیید هشدار توسط کاربران استفاده می‌کند. متن درخواست‌ها و خروجی‌های هوش مصنوعی در گزارش‌های عیب‌یابی ذخیره نمی‌شود.',
     'Thought Tokens' => 'توکن‌های استدلال',
