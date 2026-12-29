@@ -708,6 +708,36 @@ final class JobQueueTest extends RealTablesTestCase {
 	}
 
 	/**
+	 * A deadlock aborts one statement; the job's state change must still happen, or it would run twice.
+	 */
+	public function test_a_deadlocked_state_change_is_retried(): void {
+		$store = new WpJobStore();
+		$uuid  = wp_generate_uuid4();
+		$store->insert( $uuid, 'core', 'core.deadlock', array(), null, 3, null, time() );
+		$claimed = $store->claim( $uuid, 60, time() );
+
+		$deadlocks = 1;
+		$fail_once = static function ( $query ) use ( &$deadlocks ) {
+			if ( $deadlocks > 0 && str_starts_with( ltrim( $query ), 'UPDATE' ) ) {
+				--$deadlocks;
+
+				return "SIGNAL SQLSTATE '40001' SET MYSQL_ERRNO = 1213, MESSAGE_TEXT = 'Deadlock found when trying to get lock'";
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $fail_once );
+
+		$finished = $store->finish_succeeded( $claimed, time() );
+
+		remove_filter( 'query', $fail_once );
+
+		$this->assertTrue( $finished );
+		$this->assertSame( 0, $deadlocks );
+		$this->assertSame( JobState::Succeeded, $store->find( $uuid )->status );
+	}
+
+	/**
 	 * Handlers never run with current user set, removed users fail without running,
 	 * and explicit capability re-checks via Permissions stop jobs when a user loses permission.
 	 */

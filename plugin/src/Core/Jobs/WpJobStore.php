@@ -150,7 +150,7 @@ final class WpJobStore implements JobStore {
 		$lease_str = gmdate( 'Y-m-d H:i:s', $now + $lease_seconds );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic conditional claim.
-		$affected = $wpdb->query(
+		$affected = $this->change(
 			$wpdb->prepare(
 				'UPDATE %i
 				SET status = %s,
@@ -208,7 +208,7 @@ final class WpJobStore implements JobStore {
 		$now_str = gmdate( 'Y-m-d H:i:s', $now );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Lease-fenced transition.
-		$affected = $wpdb->query(
+		$affected = $this->change(
 			$wpdb->prepare(
 				'UPDATE %i
 				SET status = %s,
@@ -253,7 +253,7 @@ final class WpJobStore implements JobStore {
 		$final_attempts = null === $attempts_override ? $claimed->attempts : max( 0, $attempts_override );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Lease-fenced transition.
-		$affected = $wpdb->query(
+		$affected = $this->change(
 			$wpdb->prepare(
 				'UPDATE %i
 				SET status = %s,
@@ -324,7 +324,7 @@ final class WpJobStore implements JobStore {
 		$has_error = null !== $error && '' !== $error;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Lease-fenced transition.
-		$affected = $wpdb->query(
+		$affected = $this->change(
 			$wpdb->prepare(
 				'UPDATE %i
 				SET status = %s,
@@ -374,7 +374,7 @@ final class WpJobStore implements JobStore {
 		$now_str = gmdate( 'Y-m-d H:i:s', $now );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Conditional cancel.
-		$affected = $wpdb->query(
+		$affected = $this->change(
 			$wpdb->prepare(
 				'UPDATE %i
 				SET status = %s,
@@ -475,7 +475,7 @@ final class WpJobStore implements JobStore {
 		$now_str = gmdate( 'Y-m-d H:i:s', $now );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Fenced lease recovery.
-		$affected = $wpdb->query(
+		$affected = $this->change(
 			$wpdb->prepare(
 				'UPDATE %i
 				SET status = %s,
@@ -518,7 +518,7 @@ final class WpJobStore implements JobStore {
 		$now_str = gmdate( 'Y-m-d H:i:s', $now );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Fenced lease expiry failure.
-		$affected = $wpdb->query(
+		$affected = $this->change(
 			$wpdb->prepare(
 				'UPDATE %i
 				SET status = %s,
@@ -573,6 +573,31 @@ final class WpJobStore implements JobStore {
 		);
 
 		return $this->hydrate_many( $rows );
+	}
+
+	/**
+	 * One conditional update. The database may abort it as a deadlock when processes race; that says
+	 * nothing about who owns the job, so it is tried again rather than reported as lost.
+	 *
+	 * @param string $query Prepared statement.
+	 * @return int|false Rows changed.
+	 */
+	private function change( string $query ): int|false {
+		global $wpdb;
+
+		$quiet = $wpdb->suppress_errors( true );
+
+		try {
+			$tries = 0;
+
+			do {
+				$affected = $wpdb->query( $query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- Prepared by every caller.
+			} while ( false === $affected && ++$tries < 3 && 1 === preg_match( '/Deadlock found|Lock wait timeout/i', $wpdb->last_error ) );
+		} finally {
+			$wpdb->suppress_errors( $quiet );
+		}
+
+		return false === $affected ? false : (int) $affected;
 	}
 
 	/**
