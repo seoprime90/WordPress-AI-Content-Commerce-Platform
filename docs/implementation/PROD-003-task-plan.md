@@ -154,7 +154,7 @@ Owner: Claude Code · Depends on: AIW-402, AIW-203, AIW-301 · Risk: Medium · E
 - **Test:** Failure injection and canary tests.
 
 ### AIW-502 Job queue with two drivers
-Owner: Claude Code · Depends on: AIW-402, AIW-103, AIW-501, AIW-301 · Risk: High · Effort: L · Status: Not started
+Owner: Antigravity, reviewed by Claude Code · Depends on: AIW-402, AIW-103, AIW-501, AIW-301 · Risk: High · Effort: L · Status: Done (PR #26, merged)
 
 - **Work:** Claim, retry, defer, lease, cancel, identity rules, sweep, deferred scheduling until Action Scheduler is ready.
 - **Accept:** Only the five approved statuses (D2); each job reaches one final status; duplicate trigger has no effect.
@@ -212,7 +212,7 @@ Owner: Claude Code · Depends on: AIW-603, AIW-502 · Risk: Critical · Effort: 
 - **Test:** Failure injection F4 to F9 and F15, crash points, dropped connection.
 
 ### AIW-605 Gateway pipeline and error handling
-Owner: Claude Code · Depends on: AIW-602, AIW-603, AIW-301, AIW-501 · Risk: High · Effort: L · Status: Not started
+Owner: Claude Code · Depends on: AIW-602, AIW-603, AIW-301, AIW-501 · Risk: High · Effort: L · Status: Done (PR #27, merged)
 
 - **Work:** The nine steps and warning gate, attempts, fallback, events, usage records.
 - **Accept:** Fallback, refusal, unknown usage and overage cases pass with the fake adapter; a 429 settles as possibly billed; fake works without a budget; unacknowledged users are refused before any reservation; a lock stops fallback; busy releases the reservation; recorded may-be-billed errors do not block (F11); paid checks only under the lock (F17).

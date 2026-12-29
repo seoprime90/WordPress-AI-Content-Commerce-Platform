@@ -6,8 +6,8 @@ ADR-024 (database migrations) is approved; AIW-401 (PR #11) and AIW-402 (core ta
 are merged, as is AIW-403 (ledger tables, PR #14, commit `9cb78d9`).
 ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
 
-**Progress (30 tasks):** 17 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 601, 602, 603,
-701 and 702), 13 not started.
+**Progress (30 tasks):** 19 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 502, 601, 602,
+603, 605, 701 and 702), 11 not started.
 
 ## Roadmap
 1. Foundation (done)
@@ -95,3 +95,6 @@ Project-level risks. Implementation risks are in the
 - 2026-12-28: AIW-601 merged (PR #21). 15 tasks not started.
 - 2026-12-29: AIW-602 (policy, model and price resolution, PR #23) and AIW-603 (budget reservation and
   settlement, PR #24) merged; neither is wired into the gateway until AIW-605. 13 tasks not started.
+- 2026-12-29: AIW-502 (job queue, PR #26) and AIW-605 (gateway pipeline, PR #27) merged. Open: a job
+  delayed over 24 hours fails on its first defer; a repeatedly failing provider is not yet skipped;
+  no REST route yet accepts the AI Client warning. 11 tasks not started.
