@@ -53,6 +53,8 @@ use Aiw\Gateway\Budget\BudgetLedger;
 use Aiw\Gateway\Budget\CostCalculator;
 use Aiw\Gateway\Budget\LedgerTransaction;
 use Aiw\Gateway\Budget\PeriodClock;
+use Aiw\Gateway\Budget\Recovery;
+use Aiw\Gateway\Budget\RecoveryJob;
 use Aiw\Gateway\Disclosure;
 use Aiw\Gateway\Pipeline;
 use Aiw\Gateway\TaskList;
@@ -289,6 +291,7 @@ final class Kernel {
 		add_action( 'init', array( $modules, 'register_all' ), 5 );
 		add_action( 'init', array( $modules, 'boot_all' ), 25 );
 		add_action( 'init', array( self::class, 'grant_capabilities' ), 30 );
+		add_action( 'init', array( self::class, 'schedule_recovery' ), 10, 0 );
 		add_action( 'admin_notices', array( self::class, 'report_schema_problems' ) );
 		add_action( 'network_admin_notices', array( self::class, 'report_schema_problems' ) );
 	}
@@ -413,11 +416,45 @@ final class Kernel {
 			$tasks,
 			$adapters,
 			$permissions,
-			new BudgetLedger( new BudgetConfigStore(), $calculator, new LedgerTransaction(), $clock, null, $schema, $logger ),
+			new BudgetLedger( new BudgetConfigStore(), $calculator, new LedgerTransaction(), $clock, self::recovery( $logger ), $schema, $logger ),
 			$calculator,
 			$clock,
 			new Disclosure( $audit ),
 			$logger
+		);
+	}
+
+	/**
+	 * Schedules recovery of interrupted AI attempts. It needs the job tables, not the gateway's.
+	 *
+	 * @return void
+	 */
+	public static function schedule_recovery(): void {
+		$queue  = self::core_schema_ready() ? self::job_queue() : null;
+		$logger = self::$container?->get( Logger::class );
+
+		if ( null === $queue || ! $logger instanceof Logger ) {
+			return;
+		}
+
+		$queue->register( RecoveryJob::TYPE, new RecoveryJob( self::recovery( $logger ) ) );
+		$queue->recurring( RecoveryJob::TYPE, RecoveryJob::INTERVAL_SECONDS );
+	}
+
+	/**
+	 * Builds recovery. A missing lock row is repaired by running the gateway migration again.
+	 *
+	 * @param Logger $logger Logger.
+	 * @return Recovery
+	 */
+	private static function recovery( Logger $logger ): Recovery {
+		return new Recovery(
+			new LedgerTransaction(),
+			new PeriodClock(),
+			$logger,
+			static function (): void {
+				self::$migrations?->rerun( 'gateway' );
+			}
 		);
 	}
 

@@ -209,6 +209,36 @@ final class MigrationRunner implements SchemaStatus {
 	}
 
 	/**
+	 * Applies a component's steps again from the first, now, forgetting a recorded failure and its wait.
+	 *
+	 * For repairing rows that only a step creates. Steps are additive and safe to repeat.
+	 *
+	 * @param string $component Component.
+	 * @return void
+	 */
+	public function rerun( string $component ): void {
+		$state = $this->state( $component );
+
+		if ( SchemaState::Newer === $state || SchemaState::Unknown === $state ) {
+			return;
+		}
+
+		$lease = SchemaLease::acquire( $this->store, $this->clock, bin2hex( random_bytes( 16 ) ) );
+
+		if ( null === $lease ) {
+			return;
+		}
+
+		try {
+			$lease->commit( $component, 0 );
+		} finally {
+			$lease->release();
+		}
+
+		$this->run( $component );
+	}
+
+	/**
 	 * Applies steps one at a time while this worker owns the row.
 	 *
 	 * @param SchemaLease $lease     Ownership.
