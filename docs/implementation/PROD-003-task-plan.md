@@ -205,7 +205,7 @@ Owner: Antigravity, reviewed by Claude Code · Depends on: AIW-403, AIW-201 · R
 - **Test:** Parallel processes, rollback, duplicate, missing-budget, overage, lock-before-send, month rollover, raised limit and failed-audit tests.
 
 ### AIW-604 Recovery and reconciliation
-Owner: Claude Code · Depends on: AIW-603, AIW-502 · Risk: Critical · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-603, AIW-502 · Risk: Critical · Effort: M · Status: Done (PR #29, merged)
 
 - **Work:** Failed settlement handling, stale lock recovery, unresolved state, recovery before admission, late replies, counter reconciliation.
 - **Accept:** Every crash point ends in a correct ledger; a killed process or failed write never lets another costed request start; recovery frees the lock only together with a block; provisional charge applied once (F4 to F9, F15).
