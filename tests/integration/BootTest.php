@@ -103,4 +103,24 @@ final class BootTest extends WP_UnitTestCase {
 		}
 		$this->assertSame( array( 'kept' => true ), get_option( 'aiw_ai_policy' ) );
 	}
+
+	/**
+	 * Before Action Scheduler is ready its functions exist but must not be called; this test case fails on the notice.
+	 */
+	public function test_deactivation_leaves_an_unready_action_scheduler_alone(): void {
+		$ready = new \ReflectionProperty( \ActionScheduler::class, 'data_store_initialized' );
+		$ready->setAccessible( true );
+		as_schedule_single_action( time() + HOUR_IN_SECONDS, 'aiw_job_sweep', array(), 'aiw' );
+		wp_schedule_single_event( time() + HOUR_IN_SECONDS, 'aiw_job_sweep' );
+		$ready->setValue( null, false );
+
+		try {
+			aiw_platform_deactivate();
+		} finally {
+			$ready->setValue( null, true );
+		}
+
+		$this->assertFalse( wp_next_scheduled( 'aiw_job_sweep' ) );
+		$this->assertTrue( as_has_scheduled_action( 'aiw_job_sweep' ) );
+	}
 }
