@@ -181,6 +181,11 @@ final class SecretRedactor implements Redactor {
 			}
 		}
 
-		return strlen( $text ) > self::MAX_STRING ? substr( $text, 0, self::MAX_STRING ) . '[cut]' : $text;
+		if ( strlen( $text ) <= self::MAX_STRING ) {
+			return $text;
+		}
+
+		// Drops the last multi-byte character, so the cut never leaves half of one. Needs no extension.
+		return preg_replace( '/[\xC0-\xF7][\x80-\xBF]*\z/', '', substr( $text, 0, self::MAX_STRING ) ) . '[cut]';
 	}
 }

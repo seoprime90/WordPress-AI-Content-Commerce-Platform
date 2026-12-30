@@ -2,12 +2,20 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+#: src/Core/Rest/RestRoutes.php
+msgid "A budget must be set before this request can run."
+msgstr ""
+
 #: src/Kernel.php
 msgid "A database crash could lose the record of an AI call: innodb_flush_log_at_trx_commit is not 1 or cannot be read."
 msgstr ""
 
 #: src/Gateway/Rest/AiRoutes.php
 msgid "A model is listed twice."
+msgstr ""
+
+#: src/Gateway/Rest/AiRoutes.php
+msgid "A value is not valid: %s"
 msgstr ""
 
 #: src/Gateway/Privacy/DisclosurePrivacy.php
@@ -62,6 +70,10 @@ msgstr ""
 msgid "AI request usage and billing records associated with this user."
 msgstr ""
 
+#: src/Core/Rest/RestRoutes.php
+msgid "AI spending is locked until an administrator resolves an uncertain request."
+msgstr ""
+
 #: src/Gateway/Privacy/AiCountersPrivacy.php
 msgid "AI usage counters were retained while open reservations are still in progress; re-run erasure after they settle."
 msgstr ""
@@ -70,12 +82,20 @@ msgstr ""
 msgid "Action"
 msgstr ""
 
+#: src/Gateway/Budget/BudgetLedger.php
+msgid "Actual request cost exceeded the reservation; real AI requests are locked until an administrator resolves it."
+msgstr ""
+
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Adapter"
 msgstr ""
 
 #: src/Core/Privacy/AuditLogPrivacy.php
 msgid "After"
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
+msgid "Another AI request is in progress. Try again shortly."
 msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
@@ -112,6 +132,10 @@ msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Cost Source"
+msgstr ""
+
+#: src/Gateway/Budget/BudgetLedger.php
+msgid "Could not record test attempt settlement."
 msgstr ""
 
 #: src/Gateway/Privacy/DisclosurePrivacy.php
@@ -180,6 +204,14 @@ msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Module"
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
+msgid "No AI policy allows this request."
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
+msgid "No allowed model can do this task."
 msgstr ""
 
 #: src/Core/Privacy/AuditLogPrivacy.php
@@ -299,6 +331,26 @@ msgid "Task"
 msgstr ""
 
 #: src/Core/Rest/RestRoutes.php
+msgid "The AI provider could not complete the request."
+msgstr ""
+
+#: src/Gateway/Pipeline.php
+msgid "The cost of this request was not recorded."
+msgstr ""
+
+#: src/Gateway/Budget/BudgetLedger.php
+msgid "The provider reply was received, but billing settlement could not be recorded; further real AI requests are paused until resolved."
+msgstr ""
+
+#: src/Gateway/Budget/BudgetLedger.php
+msgid "The reply arrived after its deadline; real AI requests are locked until an administrator resolves it."
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
+msgid "The request does not fit in the remaining budget."
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
 msgid "The request has arguments this route does not accept."
 msgstr ""
 
@@ -308,6 +360,10 @@ msgstr ""
 
 #: src/Core/Rest/JobRoute.php
 msgid "There is no such job."
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
+msgid "This request was already received."
 msgstr ""
 
 #: src/Core/Privacy/PrivacyCoordinator.php
@@ -320,6 +376,10 @@ msgstr ""
 
 #: src/Core/Privacy/AuditLogPrivacy.php
 msgid "Time (UTC)"
+msgstr ""
+
+#: src/Core/Rest/RestRoutes.php
+msgid "Too many AI requests. Try again later."
 msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php

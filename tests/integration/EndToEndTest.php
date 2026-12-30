@@ -282,6 +282,11 @@ final class EndToEndTest extends RealTablesTestCase {
 		$this->assertGreaterThan( 0, (int) $row['reserved_micros'] );
 		$this->assertSame( $row['reserved_micros'], $row['cost_micros'] );
 		$this->assert_money( (int) $row['reserved_micros'] );
+
+		// Neither the reply nor any record repeats what the provider echoed.
+		$stored = (string) wp_json_encode( array( $response->get_data(), array_map( $this->rows( ... ), self::TABLES ) ) );
+		$this->assertStringNotContainsString( self::KEY, $stored );
+		$this->assertStringNotContainsString( self::PROMPT, $stored );
 	}
 
 	/**
@@ -399,6 +404,11 @@ final class EndToEndTest extends RealTablesTestCase {
 				'completion_tokens' => $this->usage[1],
 				'total_tokens'      => array_sum( $this->usage ),
 			);
+		}
+
+		// A provider that repeats the key and the prompt in its error.
+		if ( $this->status >= 400 ) {
+			$body = array( 'error' => array( 'message' => 'Rejected ' . self::KEY . ' for ' . self::PROMPT ) );
 		}
 
 		return $this->reply( $this->status, $body );

@@ -151,7 +151,7 @@ final class WpAiClientAdapter implements ProviderAdapter {
 				throw $this->from_wp_error( $result ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 			}
 
-			return $this->result( $result, $request );
+			return $this->result( $result );
 		} catch ( ProviderError $error ) {
 			throw $error;
 		} catch ( Throwable $thrown ) {
@@ -314,12 +314,11 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	/**
 	 * Turns the reply into our result.
 	 *
-	 * @param GenerativeAiResult $result  Reply.
-	 * @param AiRequest          $request What was sent.
+	 * @param GenerativeAiResult $result Reply.
 	 * @return ProviderResult
 	 * @throws ProviderError When the reply cannot be used.
 	 */
-	private function result( GenerativeAiResult $result, AiRequest $request ): ProviderResult {
+	private function result( GenerativeAiResult $result ): ProviderResult {
 		if ( $result->getCandidates()[0]->getFinishReason()->isContentFilter() ) {
 			throw $this->error( ErrorClass::ContentRefused, true, 'The provider refused the content.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		}
@@ -328,12 +327,6 @@ final class WpAiClientAdapter implements ProviderAdapter {
 			$output = $result->toText();
 		} catch ( \RuntimeException $thrown ) {
 			throw $this->error( ErrorClass::BadOutput, true, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
-		}
-
-		json_decode( $output );
-
-		if ( OutputKind::Json === $request->outputKind && JSON_ERROR_NONE !== json_last_error() ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-			throw $this->error( ErrorClass::BadOutput, true, 'The reply is not valid JSON.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		}
 
 		$reported = $result->getAdditionalData()['model'] ?? null;
@@ -347,8 +340,8 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	}
 
 	/**
-	 * Token counts, or null when unknown: providers report a missing count as zero.
-	 * A generation always reads and writes something, so a zero on either side is missing.
+	 * Token counts, or null when both are unknown: providers report a missing count as zero.
+	 * One known count is kept, because it may already prove an overage.
 	 *
 	 * @param GenerativeAiResult $result Reply.
 	 * @return TokenUsage|null
@@ -358,9 +351,12 @@ final class WpAiClientAdapter implements ProviderAdapter {
 		$input  = $usage->getPromptTokens();
 		$output = $usage->getCompletionTokens();
 
-		if ( $input <= 0 || $output <= 0 ) {
+		if ( $input <= 0 && $output <= 0 ) {
 			return null;
 		}
+
+		$input  = max( 0, $input );
+		$output = max( 0, $output );
 
 		$thought = $usage->getThoughtTokens() ?? 0;
 

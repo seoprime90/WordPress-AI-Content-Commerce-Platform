@@ -196,8 +196,10 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 		);
 		$this->assertNull( $this->run_request()->usage );
 
+		// One known count may already prove an overage, so it is kept; the ledger never bills below the reservation.
 		$this->chat_reply = $this->chat( 'x', array( 'prompt_tokens' => 9 ) );
-		$this->assertNull( $this->run_request()->usage );
+		$usage            = $this->run_request()->usage;
+		$this->assertSame( array( 9, 0 ), array( $usage?->inputTokens, $usage?->outputTokens ) );
 	}
 
 	/**
@@ -209,8 +211,16 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 		$this->chat_reply = $this->chat( '{"ok":true}' );
 		$this->assertSame( '{"ok":true}', $this->run_request( $json )->output );
 
-		$this->chat_reply = $this->chat( 'not json' );
-		$this->assert_failure( ErrorClass::BadOutput, true, $json );
+		// The pipeline rejects broken JSON; the adapter keeps the token counts the money follows.
+		$this->chat_reply = $this->chat(
+			'not json',
+			array(
+				'prompt_tokens'     => 4,
+				'completion_tokens' => 6,
+				'total_tokens'      => 10,
+			)
+		);
+		$this->assertSame( 6, $this->run_request( $json )->usage?->outputTokens );
 
 		$this->chat_reply = $this->chat( 'no', finish: 'content_filter' );
 		$this->assert_failure( ErrorClass::ContentRefused, true );
@@ -327,6 +337,39 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 		AiClient::getCache()->clear();
 		$adapter->models();
 		$this->assertCount( $count, $this->calls );
+	}
+
+	/**
+	 * F17: while a request is in flight, asking what is available makes no paid call, even with a cold cache.
+	 */
+	public function test_f17_availability_during_a_request_makes_no_paid_call(): void {
+		$adapter = $this->adapter();
+		$during  = null;
+		$probe   = function ( $reply, array $args, string $url ) use ( $adapter, &$during ) {
+			if ( null === $during && str_ends_with( $url, '/chat/completions' ) ) {
+				$before = count( $this->calls );
+				delete_transient( 'aiw_ai_models' );
+				AiClient::getCache()->clear();
+				$adapter->isConfigured();
+				$adapter->models();
+				$during = array_slice( $this->calls, $before );
+			}
+
+			return $reply;
+		};
+		add_filter( 'pre_http_request', $probe, 20, 3 );
+
+		try {
+			$this->run_request();
+		} finally {
+			remove_filter( 'pre_http_request', $probe, 20 );
+		}
+
+		$this->assertNotEmpty( $during );
+
+		foreach ( $during as $call ) {
+			$this->assertStringStartsWith( 'GET ', $call );
+		}
 	}
 
 	/**

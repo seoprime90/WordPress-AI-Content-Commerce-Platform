@@ -130,4 +130,16 @@ final class SecretRedactorTest extends TestCase {
 		$this->assertSame( 2005, strlen( $redactor->redact( str_repeat( 'a ', 3000 ) ) ) );
 		$this->assertSame( 50, $redactor->redact( range( 1, 150 ) )['[more]'] );
 	}
+
+	/**
+	 * The byte limit never splits a character, wherever it falls.
+	 */
+	public function test_cut_keeps_utf8_whole(): void {
+		foreach ( array( '', 'a', 'aa', 'aaa' ) as $shift ) {
+			$text = ( new SecretRedactor() )->redact( $shift . str_repeat( 'خطا‌ ', 500 ) );
+
+			$this->assertSame( 1, preg_match( '//u', (string) $text ), "shift $shift" );
+			$this->assertStringEndsWith( '[cut]', (string) $text );
+		}
+	}
 }

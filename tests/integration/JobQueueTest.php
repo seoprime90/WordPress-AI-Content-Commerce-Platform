@@ -155,6 +155,31 @@ final class JobQueueTest extends RealTablesTestCase {
 	}
 
 	/**
+	 * A long Persian failure is cut at a byte limit and must still be stored as valid UTF-8.
+	 */
+	public function test_long_persian_error_is_stored_as_valid_utf8(): void {
+		$queue = $this->make_queue( 'wp_cron' );
+		// Three-byte and two-byte characters, so that the byte limit falls inside one.
+		$message = 'a' . str_repeat( 'خطای نمونه‌ی فارسی؛ ', 200 );
+		$queue->register(
+			'demo.persian',
+			$this->handler(
+				static function () use ( $message ): JobOutcome {
+					throw new RuntimeException( esc_html( $message ) );
+				}
+			)
+		);
+
+		$uuid = $queue->dispatch( 'demo.persian', array( 'item_id' => 1 ), null );
+		$this->execute_scheduled_job( $queue, 'wp_cron', $uuid );
+
+		$job = $queue->find( $uuid );
+		$this->assertSame( 1, $job?->attempts );
+		$this->assertStringContainsString( 'خطای نمونه‌ی فارسی', (string) $job?->error );
+		$this->assertTrue( mb_check_encoding( (string) $job?->error, 'UTF-8' ) );
+	}
+
+	/**
 	 * Wraps a closure as a JobHandler.
 	 *
 	 * @param callable(JobContext): JobOutcome $callback Handler callback.

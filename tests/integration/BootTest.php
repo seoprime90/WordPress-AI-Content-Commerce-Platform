@@ -63,4 +63,44 @@ final class BootTest extends WP_UnitTestCase {
 		include AIW_PLUGIN_DIR . 'uninstall.php';
 		$this->assertFalse( get_option( 'aiw_remove_data_on_uninstall' ) );
 	}
+
+	/**
+	 * Removal covers the AI settings too, which do not end in "_settings".
+	 */
+	public function test_uninstall_removes_ai_settings(): void {
+		defined( 'WP_UNINSTALL_PLUGIN' ) || define( 'WP_UNINSTALL_PLUGIN', 'aiw-platform/aiw-platform.php' );
+		$options = array( 'aiw_ai_policy', 'aiw_ai_prices', 'aiw_ai_budgets' );
+		foreach ( $options as $option ) {
+			update_option( $option, array( 'kept' => true ) );
+		}
+		set_transient( 'aiw_ai_models', array( 'model' ), HOUR_IN_SECONDS );
+
+		update_option( 'aiw_remove_data_on_uninstall', 1 );
+		include AIW_PLUGIN_DIR . 'uninstall.php';
+
+		foreach ( $options as $option ) {
+			$this->assertFalse( get_option( $option ), $option );
+		}
+		$this->assertFalse( get_transient( 'aiw_ai_models' ) );
+	}
+
+	/**
+	 * Deactivation leaves nothing scheduled, in either scheduler, and keeps the data.
+	 */
+	public function test_deactivation_unschedules_and_keeps_data(): void {
+		$hooks = array( 'aiw_run_job', 'aiw_run_recurring', 'aiw_job_sweep' );
+		foreach ( $hooks as $hook ) {
+			as_schedule_single_action( time() + HOUR_IN_SECONDS, $hook, array( 'x' ), 'aiw' );
+			wp_schedule_single_event( time() + HOUR_IN_SECONDS, $hook, array( 'x' ) );
+		}
+		update_option( 'aiw_ai_policy', array( 'kept' => true ) );
+
+		do_action( 'deactivate_' . plugin_basename( AIW_PLUGIN_FILE ), false );
+
+		foreach ( $hooks as $hook ) {
+			$this->assertFalse( as_has_scheduled_action( $hook ), $hook );
+			$this->assertFalse( wp_next_scheduled( $hook, array( 'x' ) ), $hook );
+		}
+		$this->assertSame( array( 'kept' => true ), get_option( 'aiw_ai_policy' ) );
+	}
 }

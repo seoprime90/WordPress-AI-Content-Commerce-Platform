@@ -264,3 +264,49 @@ msgstr "یک مدل دو بار آمده است."
 
 msgid "There is no blocking attempt with this id."
 msgstr "هیچ تلاش مسدودکننده‌ای با این شناسه وجود ندارد."
+
+msgid "No AI policy allows this request."
+msgstr "هیچ خط‌مشی هوش مصنوعی این درخواست را مجاز نمی‌کند."
+
+msgid "No allowed model can do this task."
+msgstr "هیچ‌یک از مدل‌های مجاز نمی‌تواند این کار را انجام دهد."
+
+msgid "A budget must be set before this request can run."
+msgstr "پیش از اجرای این درخواست باید بودجه تعیین شود."
+
+msgid "The request does not fit in the remaining budget."
+msgstr "این درخواست در بودجه‌ی باقی‌مانده نمی‌گنجد."
+
+msgid "AI spending is locked until an administrator resolves an uncertain request."
+msgstr "هزینه‌کردن هوش مصنوعی قفل است تا مدیر یک درخواستِ نامشخص را تعیین تکلیف کند."
+
+msgid "This request was already received."
+msgstr "این درخواست پیش‌تر دریافت شده است."
+
+msgid "Too many AI requests. Try again later."
+msgstr "تعداد درخواست‌های هوش مصنوعی زیاد است. بعداً دوباره تلاش کنید."
+
+msgid "Another AI request is in progress. Try again shortly."
+msgstr "درخواست هوش مصنوعی دیگری در حال اجراست. کمی بعد دوباره تلاش کنید."
+
+msgid "The AI provider could not complete the request."
+msgstr "ارائه‌دهنده‌ی هوش مصنوعی نتوانست درخواست را کامل کند."
+
+#. translators: %s: which value is wrong, in English.
+msgid "A value is not valid: %s"
+msgstr "یک مقدار معتبر نیست: %s"
+
+msgid "Actual request cost exceeded the reservation; real AI requests are locked until an administrator resolves it."
+msgstr "هزینه‌ی واقعی درخواست از مقدار رزروشده بیشتر شد؛ درخواست‌های واقعی هوش مصنوعی تا تعیین تکلیف مدیر قفل‌اند."
+
+msgid "The provider reply was received, but billing settlement could not be recorded; further real AI requests are paused until resolved."
+msgstr "پاسخ ارائه‌دهنده دریافت شد، اما ثبت تسویه‌ی هزینه ممکن نشد؛ درخواست‌های واقعی بعدی هوش مصنوعی تا رفع مشکل متوقف‌اند."
+
+msgid "The reply arrived after its deadline; real AI requests are locked until an administrator resolves it."
+msgstr "پاسخ پس از مهلت رسید؛ درخواست‌های واقعی هوش مصنوعی تا تعیین تکلیف مدیر قفل‌اند."
+
+msgid "Could not record test attempt settlement."
+msgstr "ثبت تسویه‌ی تلاش آزمایشی ممکن نشد."
+
+msgid "The cost of this request was not recorded."
+msgstr "هزینه‌ی این درخواست ثبت نشد."

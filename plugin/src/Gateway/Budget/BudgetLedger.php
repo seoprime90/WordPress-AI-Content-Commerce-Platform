@@ -129,7 +129,7 @@ final class BudgetLedger {
 		if ( $request->costed ) {
 			// Recovery first: resolving a sent attempt is what lets a failed gateway step repair the lock row.
 			$this->run_recovery_before_admission();
-			$this->assert_gateway_schema_ready();
+			$this->assert_schema_ready();
 
 			$config = $this->config_store->read();
 
@@ -337,7 +337,7 @@ final class BudgetLedger {
 			return $this->mark_non_costed_sent( $reservation, $sent_at, $expires_at, $send_by_ts );
 		}
 
-		$this->assert_gateway_schema_ready();
+		$this->assert_schema_ready();
 
 		$token        = bin2hex( random_bytes( 32 ) );
 		$verify_guard = bin2hex( random_bytes( 16 ) );
@@ -819,7 +819,7 @@ final class BudgetLedger {
 				$this->maybe_fire_budget_exceeded_after_settlement( $reservation );
 
 				$warning = $blocking
-					? 'Actual request cost exceeded the reservation; real AI requests are locked until an administrator resolves it.'
+					? __( 'Actual request cost exceeded the reservation; real AI requests are locked until an administrator resolves it.', 'aiw-platform' )
 					: null;
 
 				return new SettlementResult( true, $cost_micros, $cost_source, $blocking, $block_reason, false, $warning );
@@ -864,7 +864,7 @@ final class BudgetLedger {
 			true,
 			self::BLOCK_UNRECORDED_OUTCOME,
 			true,
-			'The provider reply was received, but billing settlement could not be recorded; further real AI requests are paused until resolved.'
+			__( 'The provider reply was received, but billing settlement could not be recorded; further real AI requests are paused until resolved.', 'aiw-platform' )
 		);
 	}
 
@@ -1028,7 +1028,7 @@ final class BudgetLedger {
 			$blocking,
 			$blocking ? ( $reblocked ? self::BLOCK_OVER_RESERVATION : self::BLOCK_UNRECORDED_OUTCOME ) : null,
 			false,
-			$blocking ? 'The reply arrived after its deadline; real AI requests are locked until an administrator resolves it.' : null
+			$blocking ? __( 'The reply arrived after its deadline; real AI requests are locked until an administrator resolves it.', 'aiw-platform' ) : null
 		);
 	}
 
@@ -1153,15 +1153,26 @@ final class BudgetLedger {
 	}
 
 	/**
-	 * Ensures the gateway schema is ready when SchemaStatus was supplied.
+	 * Refuses unless both platform schemas are ready, when SchemaStatus was supplied (ADR-024).
 	 *
 	 * @return void
 	 */
-	private function assert_gateway_schema_ready(): void {
-		if ( null !== $this->schema_status && SchemaState::Ready !== $this->schema_status->state( 'gateway' ) ) {
+	private function assert_schema_ready(): void {
+		if ( null === $this->schema_status ) {
+			return;
+		}
+
+		try {
+			$ready = SchemaState::Ready === $this->schema_status->state( 'core' )
+				&& SchemaState::Ready === $this->schema_status->state( 'gateway' );
+		} catch ( Throwable ) {
+			$ready = false;
+		}
+
+		if ( ! $ready ) {
 			$this->refuse(
 				GatewayErrorCode::SpendingLock,
-				'The gateway database schema is not ready.'
+				'The database schema is not ready.'
 			);
 		}
 	}
@@ -1811,7 +1822,7 @@ final class BudgetLedger {
 
 			return new SettlementResult( $applied, $cost_micros, $cost_source, false, null, false, null );
 		} catch ( ConnectionLostException | TransactionFailedException ) {
-			return new SettlementResult( false, $cost_micros, $cost_source, false, null, true, 'Could not record test attempt settlement.' );
+			return new SettlementResult( false, $cost_micros, $cost_source, false, null, true, __( 'Could not record test attempt settlement.', 'aiw-platform' ) );
 		}
 	}
 

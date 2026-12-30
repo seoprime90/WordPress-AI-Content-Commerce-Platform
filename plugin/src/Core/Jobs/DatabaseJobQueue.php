@@ -935,7 +935,8 @@ final class DatabaseJobQueue implements JobQueue {
 		$redacted = (string) $this->redactor->redact( $message );
 
 		if ( strlen( $redacted ) > self::MAX_ERROR_BYTES ) {
-			$redacted = substr( $redacted, 0, self::MAX_ERROR_BYTES );
+			// Never leave half of a multi-byte character.
+			$redacted = (string) preg_replace( '/[\xC0-\xF7][\x80-\xBF]*\z/', '', substr( $redacted, 0, self::MAX_ERROR_BYTES ) );
 		}
 
 		if ( function_exists( 'wp_check_invalid_utf8' ) ) {

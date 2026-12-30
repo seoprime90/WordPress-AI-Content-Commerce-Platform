@@ -231,7 +231,8 @@ final class AiRoutes {
 			try {
 				new Price( $entry['input'], $entry['output'], $entry['date'] );
 			} catch ( InvalidArgumentException $error ) {
-				throw new RestError( 'aiw_invalid_request', $error->getMessage(), 400 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
+				/* translators: %s: which value is wrong, in English. */
+				throw new RestError( 'aiw_invalid_request', sprintf( __( 'A value is not valid: %s', 'aiw-platform' ), $error->getMessage() ), 400 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
 			}
 
 			if ( isset( $stored[ $entry['adapter'] ][ $entry['provider'] ][ $entry['model'] ] ) ) {
@@ -354,7 +355,8 @@ final class AiRoutes {
 			$result = $this->resolver->resolve( $id, $user, ResolutionKind::from( $args['resolution'] ), $args['note'], $args['final_cost_micros'] ?? null );
 		} catch ( InvalidArgumentException $error ) {
 			// The resolver's messages are fixed sentences about the arguments.
-			throw new RestError( 'aiw_invalid_request', $error->getMessage(), 400 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
+			/* translators: %s: which value is wrong, in English. */
+			throw new RestError( 'aiw_invalid_request', sprintf( __( 'A value is not valid: %s', 'aiw-platform' ), $error->getMessage() ), 400 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
 		}
 
 		return array(

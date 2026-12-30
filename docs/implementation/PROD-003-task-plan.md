@@ -260,25 +260,28 @@ Owner: Product Owner · Depends on: AIW-802 · Risk: Medium · Effort: S · Stat
 ## Stage 9. Security and integration quality gates
 
 ### AIW-901 Concurrency and interruption gate
-Owner: Claude Code · Depends on: AIW-802 · Risk: Critical · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-802 · Risk: Critical · Effort: M · Status: Done
 
 - **Work:** Sustained parallel and fault runs on both databases.
 - **Accept:** No admission above the budget, overages recorded in full, zero double settlement, F1 to F18 pass on both databases, fake provider usable while locked.
 - **Test:** Repeated stress runs.
+- **Evidence:** F1 to F18 are covered by tests; processes are killed mid-request and race settlement, recovery and late replies. The full suite passed, and the interruption, contention and claim tests passed 25 repetitions on MySQL 8.4 and on MariaDB 10.11; CI runs the suite on MariaDB 11.4 too.
 
 ### AIW-902 Security gate
-Owner: Claude Code · Depends on: AIW-802 · Risk: High · Effort: M · Status: Not started
+Owner: Claude Code · Depends on: AIW-802 · Risk: High · Effort: M · Status: Done
 
 - **Work:** Secret leakage, authorization, input, warning behaviour, privacy wording and event privacy review.
 - **Accept:** No High or Critical finding open.
 - **Test:** Canary scan and route review.
+- **Evidence:** route, capability, input, SQL, gateway-path, warning, privacy wording and event review; canary scans including a provider error that echoes the key and prompt; independent review by Google Antigravity. No High or Critical finding open.
 
 ### AIW-903 Compatibility and Persian gate
-Owner: Claude Code · Depends on: AIW-802, AIW-504 · Risk: Medium · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-802, AIW-504 · Risk: Medium · Effort: S · Status: Done
 
 - **Work:** Matrix, shared-hosting limits, WooCommerce on and off, Persian and RTL.
 - **Accept:** All combinations pass.
 - **Test:** Matrix run and checklist.
+- **Evidence:** full CI matrix (PHP 8.2 to 8.5, WordPress 7.0 and latest, MySQL 8.4, MariaDB 10.11 and 11.4), WooCommerce and activation jobs; integration suite within 128 MB; Persian round trips and catalogue check. There is no admin screen yet, so right-to-left layout is not verified and must be checked with each screen.
 
 ### AIW-904 Milestone report and documentation
 Owner: Claude Code · Depends on: AIW-803, AIW-901, AIW-902, AIW-903 · Risk: Low · Effort: S · Status: Not started
