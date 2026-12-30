@@ -227,6 +227,39 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 
 		$this->chat_reply = $this->json( 200, array( 'nonsense' => true ) );
 		$this->assert_failure( ErrorClass::BadOutput, true );
+
+		// A reply with no text keeps its token counts.
+		$this->chat_reply = $this->json(
+			200,
+			array(
+				'id'      => 'chatcmpl-2',
+				'model'   => 'fake-alpha-0101',
+				'choices' => array(
+					array(
+						'message'       => array(
+							'role'       => 'assistant',
+							'tool_calls' => array(
+								array(
+									'id'       => 'call-1',
+									'type'     => 'function',
+									'function' => array(
+										'name'      => 'noop',
+										'arguments' => '{}',
+									),
+								),
+							),
+						),
+						'finish_reason' => 'tool_calls',
+					),
+				),
+				'usage'   => array(
+					'prompt_tokens'     => 4,
+					'completion_tokens' => 6,
+					'total_tokens'      => 10,
+				),
+			)
+		);
+		$this->assertSame( 6, $this->assert_failure( ErrorClass::BadOutput, true )->usage?->outputTokens );
 	}
 
 	/**

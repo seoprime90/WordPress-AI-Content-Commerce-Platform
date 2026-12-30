@@ -123,6 +123,46 @@ class RecoveryTest extends RealTablesTestCase {
 	}
 
 	/**
+	 * A failed reply arriving after recovery changes the amount only when its tokens prove an overage.
+	 *
+	 * @dataProvider late_failed_replies
+	 * @param int  $output   Reported output tokens.
+	 * @param bool $resolved Whether an administrator resolved the attempt first.
+	 * @param int  $cost     Expected cost.
+	 * @param int  $blocking Expected blocking flag.
+	 */
+	public function test_a_late_failed_reply_raises_the_charge_only_for_a_proven_overage( int $output, bool $resolved, int $cost, int $blocking ) {
+		$lease      = $this->sent();
+		$this->now += 90;
+		$this->recovery()->run();
+
+		if ( $resolved ) {
+			$this->now += 400;
+			$this->resolver()->resolve( $lease->attempt_id(), 1, ResolutionKind::Override, 'Accepted.' );
+		}
+
+		$this->ledger()->settle( $lease, SettlementInput::failed( ErrorClass::ContentRefused, true, usage: new TokenUsage( 1, $output ) ) );
+
+		$row = $this->row( $lease->attempt_id() );
+		$this->assertSame( array( $cost, $blocking ), array( (int) $row->cost_micros, (int) $row->blocking ) );
+		$this->assertSame( array( $cost, 0 ), $this->money() );
+	}
+
+	/**
+	 * Output tokens, resolved first, expected cost and block.
+	 *
+	 * @return array<string, array{int, bool, int, int}>
+	 */
+	public static function late_failed_replies(): array {
+		return array(
+			'under, unresolved' => array( 1, false, 1000, 1 ),
+			'under, resolved'   => array( 1, true, 1000, 0 ),
+			'over, unresolved'  => array( 1499, false, 1500, 1 ),
+			'over, resolved'    => array( 1499, true, 1500, 1 ),
+		);
+	}
+
+	/**
 	 * An attempt that was never sent is released; a fake one is settled at zero.
 	 */
 	public function test_expired_unsent_and_fake_attempts_cost_nothing() {

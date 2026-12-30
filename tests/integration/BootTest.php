@@ -109,15 +109,15 @@ final class BootTest extends WP_UnitTestCase {
 	 */
 	public function test_deactivation_leaves_an_unready_action_scheduler_alone(): void {
 		$ready = new \ReflectionProperty( \ActionScheduler::class, 'data_store_initialized' );
-		$ready->setAccessible( true );
 		as_schedule_single_action( time() + HOUR_IN_SECONDS, 'aiw_job_sweep', array(), 'aiw' );
 		wp_schedule_single_event( time() + HOUR_IN_SECONDS, 'aiw_job_sweep' );
+		$was_ready = $ready->getValue();
 		$ready->setValue( null, false );
 
 		try {
 			aiw_platform_deactivate();
 		} finally {
-			$ready->setValue( null, true );
+			$ready->setValue( null, $was_ready );
 		}
 
 		$this->assertFalse( wp_next_scheduled( 'aiw_job_sweep' ) );

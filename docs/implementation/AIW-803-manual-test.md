@@ -23,7 +23,7 @@ time, and do not raise a limit to get past a refusal.
 ## 1. Prerequisites
 
 - A new WordPress 7.0+ test site with PHP 8.2+, holding no real data and no plugins except those below.
-- No web server, PHP-FPM or proxy limit under 60 seconds on a request: one provider call may wait 30
+- No web server, PHP-FPM or proxy limit under 90 seconds on a request: one provider call may wait 30
   seconds, and a request cut off mid-call locks real AI requests (see FU-3 in the task plan).
 - HTTPS, or `define( 'WP_ENVIRONMENT_TYPE', 'local' );` in `wp-config.php` (needed for application passwords).
 - Permalinks other than "Plain" (**Settings → Permalinks**).

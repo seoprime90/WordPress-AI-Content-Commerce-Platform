@@ -234,7 +234,8 @@ final class BudgetLedger {
 								$this->refuse_duplicate( $existing );
 							}
 
-							// Released means nothing was ever sent, so the retry may take the key over.
+							// Released means nothing was ever sent, so the retry may take the key over. This row
+							// is locked before the counters, unlike release(); a rare deadlock is retried.
 							$freed = $tx->execute(
 								$tx->prepare(
 									'UPDATE %i SET idempotency_key = NULL WHERE id = %d AND state = %s AND @aiw_tx_guard = %s',
@@ -902,6 +903,7 @@ final class BudgetLedger {
 	 * @return SettlementResult|null Null when there is no recovered attempt to update.
 	 */
 	private function settle_late( Reservation $reservation, SettlementInput $input, ?int $cost_micros, CostSource $cost_source, array $flags, string $now_utc ): ?SettlementResult {
+		// A failed reply under its reservation never changes a recorded or reconciled amount.
 		$over = in_array( self::BLOCK_OVER_RESERVATION, $flags, true );
 
 		// With one token count missing, the other may already prove an overage; that much is known.
