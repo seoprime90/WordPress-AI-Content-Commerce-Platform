@@ -1,8 +1,8 @@
 # ADR-009 (revision 2): Hybrid credential management
 
-**Status:** Proposed. The Product Owner approved the direction (hybrid credential management) on
-30 December 2026; this text awaits their approval. Until then the approved ADR-009 stays in force:
-WordPress Connectors is the only credential mechanism and no code of ours obtains a key.
+**Status:** Approved by the Product Owner on 30 December 2026 (D12 to D14). It replaces the first
+ADR-009. Until the vault is built, the implementation is unchanged: WordPress Connectors is the only
+credential mechanism and no code of ours obtains a key.
 Related: [ADR-016](ADR-016-hybrid-providers.md). Nothing here is implemented.
 
 ## Decision

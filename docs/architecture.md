@@ -46,8 +46,8 @@ interface Module {
 
 **AI Gateway and providers.** The gateway is independent of the WordPress AI Client, which is its
 primary adapter. Other adapters plug in through the documented contract when credential access and
-provider capabilities are supported ([AI Control Center](studios/ai-control-center.md); proposed hybrid
-design in [ADR-016](ADRs/ADR-016-hybrid-providers.md)).
+provider capabilities are supported ([AI Control Center](studios/ai-control-center.md); approved hybrid
+design, not yet built, in [ADR-016](ADRs/ADR-016-hybrid-providers.md)).
 
 **Core contracts:** `AiGateway`, `JobQueue`, `Logger`, `AuditLog`, `Settings`, `SkillResolver`.
 `SkillResolver` is implemented by the Skills module; when it is off, core returns an empty result,
@@ -117,7 +117,7 @@ interface JobQueue {
 ## 6. Settings
 - One option per module (`aiw_<module>_settings`), registered with a schema and sanitizer.
 - Large or rarely used options are not autoloaded. Personal preferences go in user meta.
-- Settings hold no provider keys. Today we store none at all; the proposed
+- Settings hold no provider keys. Today we store none at all; the approved
   [ADR-009 revision](ADRs/ADR-009-credential-management.md) adds an encrypted store for our own adapters.
 
 ## 7. Database install and upgrades
@@ -152,7 +152,7 @@ tables by itself; see [Personal data](#personal-data).
 - **Secrets:** one redactor runs before anything is written to logs, audit records, job errors, events
   or REST errors. It removes authorization headers, secret-named fields and
   key-like strings. It does not match exact key values: today our code has none, and under the
-  proposed ADR-009 revision a secret must never reach it.
+  approved ADR-009 revision a secret must never reach it.
   Provider error text is truncated and treated as untrusted.
 - **No confidentiality against other plugins.** WordPress announces AI Client messages and results
   through public actions. Users are warned before submitting content, and nothing calls it private
@@ -219,7 +219,7 @@ pages, and report anything kept and why. The same clean-up runs when a user acco
 | Imported files, web pages, Skills | Data only. They cannot change permissions, policy or limits |
 | Outbound calls | HTTPS with safe remote requests; custom endpoints set only by administrators |
 | AI actions | V1 gives models no tools and no ability to act on the site |
-| Keys | WordPress Connectors only; our code does not retrieve them ([revision proposed](ADRs/ADR-009-credential-management.md)). Never logged or sent to the browser |
+| Keys | WordPress Connectors only; our code does not retrieve them ([approved vault for our own adapters](ADRs/ADR-009-credential-management.md), not yet built). Never logged or sent to the browser |
 | Privacy | Screens state which content is sent to which provider |
 
 Limit to state openly: any other active plugin can read keys and data on the same site.

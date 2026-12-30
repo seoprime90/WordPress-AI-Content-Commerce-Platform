@@ -25,8 +25,8 @@
 | R15 | Cron is broken or slow | Medium | Status route reports a stalled queue; server cron guidance | AIW-502 |
 | R16 | Core AI Client changes between releases (7.0 and 7.2 already differ) | Medium | Use public calls only, no subclassing; test both | AIW-702 |
 | R17 | V1 media and keyword features lack a supported credential route | High | Outside this milestone; decide before those stages (D7) | none |
-| R24 | Proposed hybrid design: a changed endpoint or reference sends a secret or server variable elsewhere | Critical | Fixed name prefix, origin bound to every secret, permanent provider origin ([ADR-009 revision](../ADRs/ADR-009-credential-management.md)) | not scheduled |
-| R25 | Proposed: stored secrets are read by other PHP on the site, or lost with the vault key | High | Cannot be prevented for other code; warn, prefer environment, fail closed, document re-entry | not scheduled |
+| R24 | Hybrid design: a changed endpoint or reference sends a secret or server variable elsewhere | Critical | Fixed name prefix, origin bound to every secret, permanent provider origin ([ADR-009 revision](../ADRs/ADR-009-credential-management.md)) | not scheduled |
+| R25 | Hybrid design: stored secrets are read by other PHP on the site, or lost with the vault key | High | Cannot be prevented for other code; warn, prefer environment, fail closed, document re-entry | not scheduled |
 | R26 | Code bypasses the Gateway: modules can reach `AdapterRegistry` through the container and `Kernel::container()` today | High | Close before any Studio module or direct adapter ([ADR-016](../ADRs/ADR-016-hybrid-providers.md#gateway-enforcement)) | FU-1 (not scheduled) |
 | R27 | Direct endpoints: DNS rebinding or a private IPv6 address passes core's URL check | Medium | HTTPS, no redirects, administrator-only endpoints; state the limit | not scheduled |
 | R23 | **Closed.** The provisional shapes are settled by approved [ADR-023](../ADRs/ADR-023-settings-contract.md) (settings) and [ADR-024](../ADRs/ADR-024-database-migrations.md) (`SchemaBuilder`) | Medium | AIW-401 replaces the provisional `SchemaBuilder` as ADR-024 describes | AIW-401 |
@@ -46,12 +46,12 @@
 | D9 | Legal view on keeping anonymised audit and cost records. Needed before any release | Pending |
 | D10 | V1 allows one in-flight cost-incurring request per site, fail-closed | **Approved**, 22 December 2026 |
 | D11 | Recorded may-have-been-billed errors (429 by default, timeouts, unclear network, 5xx) do not by themselves block | **Approved**, 22 December 2026 |
-| D12 | Approve the [ADR-009 revision](../ADRs/ADR-009-credential-management.md) and [ADR-016](../ADRs/ADR-016-hybrid-providers.md) texts | Pending (direction approved, 30 December 2026) |
-| D13 | Keep allowing WordPress's unencrypted database keys for AI Client providers, with a warning (recommended: yes; the new encryption rule cannot cover them) | Pending |
-| D14 | Require an origin declared on the server for environment and constant secrets (recommended: yes) | Pending |
-| D15 | Do not offer a model of our own adapters without a price (recommended: yes) | Pending |
+| D12 | Approve the [ADR-009 revision](../ADRs/ADR-009-credential-management.md) and [ADR-016](../ADRs/ADR-016-hybrid-providers.md) texts | **Approved**, 30 December 2026 |
+| D13 | Keep WordPress Connectors for AI Client providers; the plugin cannot add encryption to keys WordPress stores | **Approved**, 30 December 2026 |
+| D14 | Environment and constant secrets need an origin declared on the server | **Approved**, 30 December 2026 |
+| D15 | Our own adapters refuse unpriced models; the AI Client behaviour is unchanged | **Approved**, 30 December 2026 |
 
-The ADR-009 revision, ADR-016 and the provider API part of ADR-019 stay Proposed and are not part of this
+The provider API part of ADR-019 stays Proposed. It, the ADR-009 revision and ADR-016 are not part of this
 milestone.
 
 ## Routine engineering choices (made in the blueprint, no approval needed)

@@ -1,7 +1,7 @@
 # ADR-016: Hybrid provider architecture
 
-**Status:** Proposed. The Product Owner approved the direction (hybrid providers) on 30 December 2026;
-this text awaits their approval. Not part of Milestone 1; nothing here is implemented.
+**Status:** Approved by the Product Owner on 30 December 2026 (D12 and D15). Not part of Milestone 1;
+nothing here is implemented.
 Related: [ADR-009 revision](ADR-009-credential-management.md),
 [AI Control Center](../studios/ai-control-center.md).
 
