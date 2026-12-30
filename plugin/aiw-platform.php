@@ -41,6 +41,24 @@ if ( did_action( 'init' ) ) {
 } else {
 	add_action( 'init', 'aiw_platform_load_translations', 5 );
 }
+
+/**
+ * Unschedules the platform's jobs and keeps all data. Every boot schedules them again.
+ *
+ * @return void
+ */
+function aiw_platform_deactivate() {
+	// shortcut: the current site only, like uninstall; revisit with multisite support.
+	foreach ( array( 'aiw_run_job', 'aiw_run_recurring', 'aiw_job_sweep' ) as $hook ) {
+		wp_unschedule_hook( $hook );
+
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( $hook );
+		}
+	}
+}
+
 register_activation_hook( __FILE__, 'aiw_platform_activate' );
+register_deactivation_hook( __FILE__, 'aiw_platform_deactivate' );
 
 aiw_platform_run();

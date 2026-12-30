@@ -48,6 +48,10 @@ if ( in_array( get_option( 'aiw_remove_data_on_uninstall' ), array( true, 1, '1'
 
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key = %s', $wpdb->usermeta, $wpdb->get_blog_prefix() . 'aiw_ai_disclosure' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Removal the owner chose.
 
+	delete_option( 'aiw_ai_policy' );
+	delete_option( 'aiw_ai_prices' );
+	delete_option( 'aiw_ai_budgets' );
+	delete_transient( 'aiw_ai_models' );
 	delete_option( 'aiw_capability_grants' );
 	delete_option( 'aiw_disabled_modules' );
 	delete_option( 'aiw_pending_erasures' );
