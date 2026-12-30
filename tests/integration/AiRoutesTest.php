@@ -44,6 +44,20 @@ final class AiRoutesTest extends RealTablesTestCase {
 	private array $usage = array( 7, 3 );
 
 	/**
+	 * Text the fake provider answers with.
+	 *
+	 * @var string
+	 */
+	private string $answer = 'Hello back';
+
+	/**
+	 * Body of the last generation request.
+	 *
+	 * @var string
+	 */
+	private string $sent_body = '';
+
+	/**
 	 * Administrator.
 	 *
 	 * @var int
@@ -70,8 +84,9 @@ final class AiRoutesTest extends RealTablesTestCase {
 		AiClient::getCache()->clear();
 		delete_transient( 'aiw_ai_models' );
 
-		$this->calls = array();
-		$this->usage = array( 7, 3 );
+		$this->calls  = array();
+		$this->usage  = array( 7, 3 );
+		$this->answer = 'Hello back';
 		add_filter( 'pre_http_request', array( $this, 'intercept' ), 10, 3 );
 
 		$wp_rest_server = null;
@@ -110,6 +125,10 @@ final class AiRoutesTest extends RealTablesTestCase {
 	public function intercept( $pre, array $args, string $url ): array {
 		$this->calls[] = $args['method'] . ' ' . $url;
 
+		if ( 'POST' === $args['method'] ) {
+			$this->sent_body = (string) $args['body'];
+		}
+
 		$body = str_ends_with( $url, '/models' )
 			? array(
 				'data' => array(
@@ -127,7 +146,7 @@ final class AiRoutesTest extends RealTablesTestCase {
 					array(
 						'message'       => array(
 							'role'    => 'assistant',
-							'content' => 'Hello back',
+							'content' => $this->answer,
 						),
 						'finish_reason' => 'stop',
 					),
@@ -263,6 +282,36 @@ final class AiRoutesTest extends RealTablesTestCase {
 		$this->assertSame( 13, $usage->get_data()[0]['cost_micros'] );
 		$this->assertStringNotContainsString( 'Hello', (string) wp_json_encode( $usage->get_data() ) );
 		$this->assertSame( array(), $this->call( 'GET', '/ai/requests', array( 'page' => 2 ) )->get_data() );
+	}
+
+	/**
+	 * Persian text, with a half-space, Arabic letter forms and both digit sets, is not altered.
+	 */
+	public function test_persian_text_is_sent_and_returned_unchanged() {
+		$this->configure();
+		$input        = "می‌خواهم «کتاب» ي ك ۱۲۳ ٤٥٦\nخط دوم / half";
+		$this->answer = 'پاسخ: نیم‌فاصله و ۷۸۹';
+
+		$response = $this->call( 'POST', '/ai/test-requests', array( 'input' => $input ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( $this->answer, $response->get_data()['output'] );
+		$sent = json_decode( $this->sent_body, true );
+		$this->assertStringContainsString( $input, implode( '', array_column( array_merge( ...array_column( $sent['messages'], 'content' ) ), 'text' ) ) );
+	}
+
+	/**
+	 * A refusal reads in Persian on a Persian site; the code stays and the English detail is kept.
+	 */
+	public function test_a_refusal_is_translated() {
+		$this->assertTrue( load_textdomain( 'aiw-platform', AIW_PLUGIN_DIR . 'languages/aiw-platform-fa_IR.l10n.php', 'fa_IR' ) );
+
+		$data = $this->call( 'POST', '/ai/test-requests', array( 'input' => 'Hello' ) )->get_data();
+		unload_textdomain( 'aiw-platform', true );
+
+		$this->assertSame( 'aiw_no_policy', $data['code'] );
+		$this->assertSame( 'هیچ خط‌مشی هوش مصنوعی این درخواست را مجاز نمی‌کند.', $data['message'] );
+		$this->assertSame( 'No AI policy covers this task.', $data['data']['detail'] );
 	}
 
 	/**

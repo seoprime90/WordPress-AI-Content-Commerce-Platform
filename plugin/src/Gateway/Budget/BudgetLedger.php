@@ -819,7 +819,7 @@ final class BudgetLedger {
 				$this->maybe_fire_budget_exceeded_after_settlement( $reservation );
 
 				$warning = $blocking
-					? 'Actual request cost exceeded the reservation; real AI requests are locked until an administrator resolves it.'
+					? __( 'Actual request cost exceeded the reservation; real AI requests are locked until an administrator resolves it.', 'aiw-platform' )
 					: null;
 
 				return new SettlementResult( true, $cost_micros, $cost_source, $blocking, $block_reason, false, $warning );
@@ -864,7 +864,7 @@ final class BudgetLedger {
 			true,
 			self::BLOCK_UNRECORDED_OUTCOME,
 			true,
-			'The provider reply was received, but billing settlement could not be recorded; further real AI requests are paused until resolved.'
+			__( 'The provider reply was received, but billing settlement could not be recorded; further real AI requests are paused until resolved.', 'aiw-platform' )
 		);
 	}
 
@@ -1028,7 +1028,7 @@ final class BudgetLedger {
 			$blocking,
 			$blocking ? ( $reblocked ? self::BLOCK_OVER_RESERVATION : self::BLOCK_UNRECORDED_OUTCOME ) : null,
 			false,
-			$blocking ? 'The reply arrived after its deadline; real AI requests are locked until an administrator resolves it.' : null
+			$blocking ? __( 'The reply arrived after its deadline; real AI requests are locked until an administrator resolves it.', 'aiw-platform' ) : null
 		);
 	}
 
@@ -1811,7 +1811,7 @@ final class BudgetLedger {
 
 			return new SettlementResult( $applied, $cost_micros, $cost_source, false, null, false, null );
 		} catch ( ConnectionLostException | TransactionFailedException ) {
-			return new SettlementResult( false, $cost_micros, $cost_source, false, null, true, 'Could not record test attempt settlement.' );
+			return new SettlementResult( false, $cost_micros, $cost_source, false, null, true, __( 'Could not record test attempt settlement.', 'aiw-platform' ) );
 		}
 	}
 

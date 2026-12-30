@@ -154,6 +154,29 @@ final class RestRoutes {
 	}
 
 	/**
+	 * The refusal in the reader's language; the gateway's own sentence travels as data.detail.
+	 *
+	 * @param GatewayError $error Refusal.
+	 * @return string
+	 */
+	private function gateway_message( GatewayError $error ): string {
+		return match ( $error->error ) {
+			// The warning text is already translated and is what the user must read.
+			GatewayErrorCode::DisclosureRequired => $error->getMessage(),
+			GatewayErrorCode::Forbidden => __( 'You are not allowed to do this.', 'aiw-platform' ),
+			GatewayErrorCode::NoPolicy => __( 'No AI policy allows this request.', 'aiw-platform' ),
+			GatewayErrorCode::NoModel => __( 'No allowed model can do this task.', 'aiw-platform' ),
+			GatewayErrorCode::BudgetRequired => __( 'A budget must be set before this request can run.', 'aiw-platform' ),
+			GatewayErrorCode::Budget => __( 'The request does not fit in the remaining budget.', 'aiw-platform' ),
+			GatewayErrorCode::SpendingLock => __( 'AI spending is locked until an administrator resolves an uncertain request.', 'aiw-platform' ),
+			GatewayErrorCode::Duplicate => __( 'This request was already received.', 'aiw-platform' ),
+			GatewayErrorCode::Rate => __( 'Too many AI requests. Try again later.', 'aiw-platform' ),
+			GatewayErrorCode::Busy => __( 'Another AI request is in progress. Try again shortly.', 'aiw-platform' ),
+			GatewayErrorCode::Provider => __( 'The AI provider could not complete the request.', 'aiw-platform' ),
+		};
+	}
+
+	/**
 	 * A gateway refusal with its HTTP status, and Retry-After when it has one.
 	 *
 	 * @param GatewayError $error Refusal.
@@ -169,7 +192,16 @@ final class RestRoutes {
 			GatewayErrorCode::Budget, GatewayErrorCode::SpendingLock, GatewayErrorCode::Duplicate => 409,
 		};
 
-		$response = rest_convert_error_to_response( new WP_Error( $error->error->value, $error->getMessage(), array( 'status' => $status ) ) );
+		$response = rest_convert_error_to_response(
+			new WP_Error(
+				$error->error->value,
+				$this->gateway_message( $error ),
+				array(
+					'status' => $status,
+					'detail' => $error->getMessage(),
+				)
+			)
+		);
 
 		if ( null !== $error->retryAfterSeconds ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 			$response->header( 'Retry-After', (string) $error->retryAfterSeconds ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase

@@ -281,7 +281,7 @@ final class Pipeline implements AiGateway {
 			return $error ?? ErrorClass::Unknown;
 		}
 
-		$warnings = array_filter( array( $settled->warning, $settled->applied || $settled->settlement_failed ? null : 'The cost of this request was not recorded.' ) );
+		$warnings = array_filter( array( $settled->warning, $settled->applied || $settled->settlement_failed ? null : __( 'The cost of this request was not recorded.', 'aiw-platform' ) ) );
 
 		return new AiResult( $uuid, $result->output, $model->provider, $model->model, $result->usage, $settled->cost_micros, $settled->cost_source, $number, array_values( $warnings ) );
 	}
