@@ -41,22 +41,23 @@ A provider is `slug`, label, base URL, credential reference and enabled flag, on
 - The slug is permanent and never reused; a provider with history is disabled, not deleted.
 - The base URL's **origin cannot be changed**. A different origin is a new provider with its own
   secret and prices.
-- The base URL is HTTPS on port 443 or 8080, with no user name, query or fragment, and is not the
-  site's own host (core would allow that even on a private address).
+- The base URL is HTTPS on port 443 or 8080, with no user information (name or password), query or
+  fragment. Its host is neither the `home_url()` nor the `site_url()` host, compared without case or
+  trailing dot (core allows the site's own host even on a private address).
 - Saving it needs `aiw_manage_ai` and is audited.
 
-**Models** are entered by the administrator: exact id, capabilities, maximum output tokens and price.
-We do not trust or call a discovery endpoint in the first version. The same model name at two providers
+**Models** are entered by the administrator: exact id, capabilities and maximum output tokens. Prices
+live only in the existing `aiw_ai_prices`, not in the provider registry. We do not trust or call a discovery endpoint in the first version. The same model name at two providers
 is two models.
 
 **Identity** is the existing triple (`adapter`, `provider`, `model`), for example
 (`openai-compatible`, `acme`, `acme-large`). Policy, prices and the ledger already use it. A different
-model name returned by the server is recorded, never adopted.
+model name returned by the server is noted, never adopted.
 
 **Price and estimate.** USD per million input and output tokens with a date, as today. The estimate
 formula, unknown-usage rule and over-reservation lock are unchanged. A model of **our own adapters is
-not offered without a price** (stricter than the gateway's `allow_unknown_price`, which is unchanged
-for the AI Client). Prices do not model cached tokens, per-request fees or other surcharges, so figures
+refused without a price**, including a malformed price entry, whatever `allow_unknown_price` says. The
+Gateway enforces this before reserving; the setting is unchanged for the AI Client. Prices do not model cached tokens, per-request fees or other surcharges, so figures
 remain estimates, and a server that ignores the output limit triggers the over-reservation lock.
 
 `isConfigured()` and `models()` read local data and the credential status only. They make no request.
@@ -65,6 +66,8 @@ remain estimates, and a server that ignores the output limit triggers the over-r
 
 - `wp_safe_remote_post()` with `redirection` 0, certificate checks on (not configurable), the
   Gateway's timeout and a response size limit.
+- 401 and 403 bodies are dropped and the exact secret is removed from other provider text
+  ([ADR-009](ADR-009-credential-management.md#redaction-and-audit)).
 - The vault is asked for the secret with the URL's origin, immediately before sending.
 - Errors map to the existing [error classes](../studios/ai-control-center.md#errors-retries-and-fallback):
   429, timeouts and unclear failures may have been billed. Provider error text is truncated and redacted.
@@ -82,16 +85,26 @@ Every request that can cost money, from a Studio, module, job or route, goes thr
 Policy, reservation, the one-request execution lock (D10), usage, settlement, spending lock and audit
 apply to all three adapter kinds unchanged. Our adapters return `incursCost() === true`.
 
-**Current gap.** `Module::register()` receives the service container, which holds `AdapterRegistry`.
-A module could call `execute()` directly. No module does, but before any Studio module or direct
-adapter ships:
+**Current gaps.** These must be closed before any Studio module or direct adapter ships:
 
-1. Modules must not be able to reach an adapter that can execute (for example, give them a read-only
-   model catalogue).
-2. A static rule allows outbound HTTP calls only under `Gateway/Adapters/`, as the AI Client is already
-   limited to its adapter.
-3. Each adapter's warning is checked by its own `disclosureId`. Today there is one AI Client text; a
-   direct adapter needs one that names the endpoint and says other plugins can read the traffic.
+1. `AdapterRegistry`, whose adapters can `execute()`, is in the service container. Modules receive the
+   container in `register()` and `boot()`, and `Kernel::container()` is public. No module calls an
+   adapter today. Keep the executing registry private to the kernel and Gateway and expose only a
+   read-only model catalogue. A future third-party registration hook is add-only and gets no
+   `CredentialReader`.
+2. Extend the static dependency rule: outbound network calls (`wp_remote_*`, `wp_safe_remote_*`,
+   `WP_Http`, `WpOrg\Requests`, `curl_*`, `fsockopen`, `stream_socket_client`) only under
+   `Gateway/Adapters/`; vault contracts only there and in management routes; no `connectors_ai_*` access
+   anywhere.
+3. The warning is one global text and acknowledgement about the AI Client; `disclosureId()` takes no
+   model and the Gateway ignores its value. Direct providers need a warning per (adapter, provider) that
+   names the endpoint: `ProviderAdapter`, `Disclosure`, the Gateway, the `/ai/disclosure` routes and the
+   privacy handler all change.
+4. The Gateway's 30-second timeout is private and the AI Client adapter repeats the number. Pass it to
+   adapters, so a call cannot outlast the execution lock's deadline.
+5. `ModelInfo` has no maximum output tokens and nothing enforces one per model.
+6. The provider's returned model name (`ProviderResult::$reportedModel`) is not recorded. The approved
+   design already asks for this (verification V4).
 
 These guard our code. Third-party PHP on the site can always bypass the Gateway; no design prevents it.
 
