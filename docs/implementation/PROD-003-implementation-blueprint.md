@@ -255,7 +255,7 @@ approved before any release.
 | `ProviderAdapter` | The contract | |
 | WordPress AI Client adapter | `wp_ai_client_prompt`, SDK registry | Budgets, policy |
 | Fake adapter (`tests/fixtures`) | Scripted responses | Network |
-| Future direct adapters | Their API | Unsupported while they need a credential |
+| Future direct adapters ([ADR-016](../ADRs/ADR-016-hybrid-providers.md), Proposed) | Their API | Outside this milestone; unsupported while they need a credential |
 
 ### Contracts
 ```php

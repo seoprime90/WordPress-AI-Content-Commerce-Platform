@@ -1,8 +1,8 @@
 # Decision records
 
 **Approved** = approved by the Product Owner (PROD-002 and its review, 22 December 2026).
-**Proposed** = awaiting approval. Still Proposed: ADR-011 (except its job statuses), ADR-016, ADR-021 and the provider API part
-of ADR-019. Capabilities not yet proven are listed as
+**Proposed** = awaiting approval. Still Proposed: ADR-011 (except its job statuses), the revision of ADR-009, ADR-016, ADR-021 and the
+provider API part of ADR-019. Capabilities not yet proven are listed as
 [implementation tests](studios/ai-control-center.md#implementation-tests-not-yet-proven), not decisions.
 
 | ADR | Decision | Why | Status |
@@ -15,14 +15,14 @@ of ADR-019. Capabilities not yet proven are listed as
 | 006 | Action Scheduler with WP-Cron integration and fallback | Proven queue; both depend on a working site cron | Approved |
 | 007 | External services for heavy media; no server-side audio or video processing | Shared hosting cannot be relied on | Approved |
 | 008 | No workflow engine in this phase | Module-level approval states are enough | Approved |
-| 009 | WordPress Connectors is the only credential storage and retrieval mechanism; without a connector the provider is disabled | One place for keys. Core does not encrypt database keys | Approved |
+| 009 | WordPress Connectors is the only credential storage and retrieval mechanism; without a connector the provider is disabled. [Revision 2](ADRs/ADR-009-credential-management.md) (hybrid credentials) is proposed | One place for keys. Core does not encrypt database keys | Approved; revision Proposed |
 | 010 | WordPress hooks as the event system | No new abstraction | Approved |
 | 011 | [Workflow state and execution](ADRs/ADR-011-workflow-state-and-execution.md) | Module-owned states, no engine. Job statuses approved (22 December 2026); change-approval states not yet approved | Proposed |
 | 012 | Technical prefix `aiw_`, independent of the future brand | Renaming stored data later is costly | Approved |
 | 013 | Our code GPL-2.0-or-later; Action Scheduler bundled in the ZIP | Action Scheduler is GPL-3.0, so the shipped package is GPL-3; buyers may redistribute GPL code | Approved |
 | 014 | Markdown Skills with keyed sections, lockable, fixed precedence | Predictable inheritance in any language | Approved |
 | 015 | Prompt and output logging off by default | Privacy and database size | Approved |
-| 016 | OpenAI-compatible adapter with configurable endpoint | Market choice without depending on one provider. Keyed endpoints are unsupported | Proposed |
+| 016 | [Hybrid providers](ADRs/ADR-016-hybrid-providers.md): AI Client, OpenAI-compatible endpoints and native adapters, all behind the Gateway | Market choice without depending on one provider. Keyed endpoints stay unsupported until it and the ADR-009 revision are approved | Proposed |
 | 017 | Embeddings and streaming are optional, detected at run time | Only in WordPress 7.1+ | Approved |
 | 018 | `product_type` means the WooCommerce product type, built-in or custom; `product_category` is a separate scope | Type and classification are different things | Approved |
 | 019 | Keyword data: (a) CSV import; (b) direct APIs of user-owned data-provider accounts that need credentials | Real figures without reselling data | (a) Approved. (b) Proposed; unsupported until a supported credential integration is proven |

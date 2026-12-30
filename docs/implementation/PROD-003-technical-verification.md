@@ -75,6 +75,21 @@ Confirmed by execution in `test_error_information_per_failure_class` on WP 7.0 a
 | Retrieving a key in our code | **Unsupported** | No documented function for feature plugins | `connectors.php` |
 | Direct PHP read (`get_option` / SDK accessor) | **Confirmed; Do not use** | Both `get_option( setting_name )` (DB keys) and `ProviderRegistry::getProviderRequestAuthentication()->getApiKey()` (DB and env keys) return the raw key in PHP. Deliberately excluded by policy | `ProviderRegistry.php`, `ApiKeyRequestAuthentication.php`; E3 |
 
+## Checks for the hybrid design (30 December 2026)
+Source read of WordPress 7.0 and 7.2 (latest), for the [ADR-009 revision](../ADRs/ADR-009-credential-management.md)
+and [ADR-016](../ADRs/ADR-016-hybrid-providers.md). Line-level behaviour of 7.2 was read unless stated.
+
+| Finding | Reference |
+|---|---|
+| Connector API keys resolve as environment (non-empty), constant, then database; the source function is private | `connectors.php`, `_wp_connectors_get_api_key_source` (7.0 and 7.2) |
+| WordPress loads `sodium_compat` when `sodium_crypto_box` is missing, so `function_exists` does not prove native sodium | `compat.php` |
+| `wp_salt()` can use values stored as site options | `pluggable.php` |
+| `wp_safe_remote_request` resolves with `gethostbyname` (IPv4), refuses private ranges except the site's own host, allows ports 80, 443, 8080; filters can widen both | `http.php`, `wp_http_validate_url` |
+| `http_request_args`, `pre_http_request` and `http_api_debug` receive request arguments, including headers | `class-wp-http.php` |
+
+Executed: a native XChaCha20-Poly1305 round trip and changed-context rejection on PHP 8.2.37
+(libsodium 1.0.18 and 1.0.22) in containers without network.
+
 ## Source-read only / not executed in AIW-701
 - **Official third-party provider plugins** (Anthropic, Google, OpenAI): not installed or inspected. Their actual availability check class, custom HTTP retries, usage/thought-token parsing, `createRequest()` timeout forwarding, and live error text remain **Experiment (AIW-803)**.
 - **Real network / private-IP blocking:** `wp_safe_remote_request` private-IP rejection and live TLS/socket timeouts were not exercised over real sockets (all HTTP intercepted via `pre_http_request`).

@@ -52,11 +52,15 @@ they are optional features detected at run time.
 ## Provider adapters
 - **WordPress AI Client adapter (primary).** For providers installed as WordPress AI provider add-ons. It must select one exact model, because a "preference" can silently switch model and break policy and cost figures (to be proven, see below). The requested model is recorded, because the response normally repeats it; a different name returned by a provider is noted.
 - **Direct adapters** for what the AI Client does not cover, registered through `aiw_register_provider_adapters`. A direct adapter that needs a credential is **unsupported** today (see Credentials).
-- **OpenAI-compatible adapter** with an administrator-set endpoint: **Proposed** ([ADR-016](../decisions.md)), not an approved feature. Endpoints that need a key are unsupported.
+- **OpenAI-compatible and native adapters** with their own credentials: **Proposed** ([ADR-016](../ADRs/ADR-016-hybrid-providers.md)), not an approved feature. Until it and the ADR-009 revision are approved and built, endpoints that need a key are unsupported.
 
 ## Credentials
 WordPress Connectors is the only credential mechanism ([ADR-009](../decisions.md)). Storing a
 credential and retrieving it are separate things.
+
+A [revision](../ADRs/ADR-009-credential-management.md) is **proposed**: Connectors stays the path for AI
+Client providers, and our own adapters get a separate vault. The rules below describe what is in force
+and implemented.
 
 | | What WordPress provides | What we do |
 |---|---|---|
