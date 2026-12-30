@@ -58,7 +58,8 @@ characters is unusable. This is stricter than core, which skips an empty variabl
 active source and whether a stored record is being ignored.
 
 `AIW_VAULT_KEY` and `AIW_VAULT_KEY_PREVIOUS` each follow the same order (environment, then constant).
-The previous key **only decrypts**, records that carry its key id, both at send time and during
+Both values are decoded with strict base64 (`base64_decode( $value, true )`) and must give exactly
+32 bytes. The previous key **only decrypts** records that carry its key id, both at send time and during
 re-encryption. If it is set but empty or malformed it is not used, records that need it fail, and status
 reports it.
 
@@ -116,15 +117,16 @@ confirmation of this warning, which is audited:
 |---|---|
 | Algorithm | XChaCha20-Poly1305 (IETF), authenticated, from the **native** `sodium` extension |
 | Nonce | 24 random bytes per write (`random_bytes`) |
-| Record | `aiw1.<key id>.<nonce>.<ciphertext>`: key id in hex, the other two in strictly decoded base64. `aiw1` fixes the format and algorithm |
-| Key id | `sodium_crypto_generichash('aiw-vault-key-id', $key, 16)`, 16 bytes (the function's minimum); tells which key sealed a record |
+| Record | `aiw1.<key id>.<nonce>.<ciphertext>`: key id as below, the other two in strictly decoded base64. `aiw1` fixes the format and algorithm |
+| Key id | `sodium_crypto_generichash('aiw-vault-key-id', $key, 16)`, 16 bytes (the function's minimum), as lower-case hex grouped 8-4-4-4-12; tells which key sealed a record. The same text is used in the record, the context and audit. The grouping is required: the redactor masks a plain 32-character run |
 | Authenticated context | `aiw1`, key id, site id, reference and canonical origin, in that order, joined with `\n` (none can contain it) |
 | Storage | Non-autoloaded option `aiw_vault_cred_<ref>` holding `record`, `origin` and `updated_at`; not a registered setting, never in REST. Uninstall removes the prefix |
 | Writes | Re-encryption covers every record, ignored ones included, and replaces a value only if it is unchanged since it was read, so a concurrent replace or delete wins |
 
 **Fail closed.** No database secret is stored or used when native sodium is unavailable
 (`extension_loaded('sodium')` and `function_exists()` for the exact AEAD and hash functions, which an old
-libsodium may lack; WordPress's `sodium_compat` fallback does not count), the vault key is
+libsodium may lack, and each must be internal (`ReflectionFunction::isInternal()`), so a
+`sodium_compat` polyfill from WordPress or another plugin does not count), the vault key is
 absent or not exactly 32 bytes, the record format or key id is unknown, or authentication fails. There
 is no plaintext fallback and no other cipher. The vault never derives its key from `wp_salt()`, because
 WordPress can keep salts in the database.

@@ -94,8 +94,8 @@ apply to all three adapter kinds unchanged. Our adapters return `incursCost() ==
    `CredentialReader`.
 2. Extend the static dependency rule: outbound network calls (`wp_remote_*`, `wp_safe_remote_*`,
    `WP_Http`, `WpOrg\Requests`, `curl_*`, `fsockopen`, `stream_socket_client`) only under
-   `Gateway/Adapters/`; vault contracts only there and in management routes; no `connectors_ai_*` access
-   anywhere.
+   `Gateway/Adapters/`; `CredentialReader` only there and `CredentialAdmin` only in management routes
+   (apart from the vault itself and the kernel); no `connectors_ai_*` access anywhere.
 3. The warning is one global text and acknowledgement about the AI Client; `disclosureId()` takes no
    model and the Gateway ignores its value. Direct providers need a warning per (adapter, provider) that
    names the endpoint: `ProviderAdapter`, `Disclosure`, the Gateway, the `/ai/disclosure` routes and the
