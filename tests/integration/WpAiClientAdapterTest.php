@@ -330,6 +330,39 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * F17: while a request is in flight, asking what is available makes no paid call, even with a cold cache.
+	 */
+	public function test_f17_availability_during_a_request_makes_no_paid_call(): void {
+		$adapter = $this->adapter();
+		$during  = null;
+		$probe   = function ( $reply, array $args, string $url ) use ( $adapter, &$during, &$probe ) {
+			if ( null === $during && str_ends_with( $url, '/chat/completions' ) ) {
+				$before = count( $this->calls );
+				delete_transient( 'aiw_ai_models' );
+				AiClient::getCache()->clear();
+				$adapter->isConfigured();
+				$adapter->models();
+				$during = array_slice( $this->calls, $before );
+			}
+
+			return $reply;
+		};
+		add_filter( 'pre_http_request', $probe, 20, 3 );
+
+		try {
+			$this->run_request();
+		} finally {
+			remove_filter( 'pre_http_request', $probe, 20 );
+		}
+
+		$this->assertIsArray( $during );
+
+		foreach ( $during as $call ) {
+			$this->assertStringStartsWith( 'GET ', $call );
+		}
+	}
+
+	/**
 	 * The adapter listens to no AI Client event, so it can store none of their content.
 	 */
 	public function test_no_event_listeners(): void {

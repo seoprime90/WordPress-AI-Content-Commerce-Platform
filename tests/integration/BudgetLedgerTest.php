@@ -21,6 +21,7 @@ use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Core\Logging\SecretRedactor;
 use Aiw\Gateway\Budget\AdmissionRecovery;
+use Aiw\Gateway\Budget\Recovery;
 use Aiw\Gateway\Budget\BudgetConfig;
 use Aiw\Gateway\Budget\BudgetConfigStore;
 use Aiw\Gateway\Budget\BudgetLedger;
@@ -602,6 +603,112 @@ class BudgetLedgerTest extends RealTablesTestCase {
 		// Even with blocking = 0, the held execution lock refuses every subsequent costed request.
 		$err = $this->catch_gateway_error( fn() => $ledger->reserve( $this->reservation_request( request_uuid: 'after-both-fail', user_id: 9 ) ) );
 		$this->assertSame( GatewayErrorCode::Busy, $err->error );
+	}
+
+	/**
+	 * F6: the database is unavailable for the whole settlement and comes back; nothing further is admitted.
+	 */
+	public function test_f6_database_down_during_settlement_stays_closed_until_recovered() {
+		$this->save_budget( 100000, 100000, 10 );
+		$ledger = $this->ledger();
+		$res    = $ledger->reserve( $this->reservation_request( request_uuid: 'f6', user_id: 2 ) );
+		$lease  = $ledger->acquire_and_mark_sent( $res, 30 );
+
+		$down = static fn(): string => 'SELECT * FROM aiw_database_is_down';
+		add_filter( 'query', $down );
+
+		try {
+			$result = $ledger->settle( $lease, SettlementInput::succeeded( new TokenUsage( 100, 100 ), 40 ) );
+		} finally {
+			remove_filter( 'query', $down );
+		}
+
+		$this->assertFalse( $result->applied );
+		$this->assertTrue( $result->settlement_failed );
+		$this->assertTrue( $ledger->lock_status()->held );
+		$this->assertSame( 'sent', $this->request_row( $res->attempt_id )->state );
+
+		$err = $this->catch_gateway_error( fn() => $ledger->reserve( $this->reservation_request( request_uuid: 'f6-next', user_id: 9 ) ) );
+		$this->assertSame( GatewayErrorCode::Busy, $err->error );
+
+		$this->now += 3600;
+		( new Recovery( new LedgerTransaction(), $this->clock() ) )->run();
+
+		$row = $this->request_row( $res->attempt_id );
+		$this->assertSame( array( 'unresolved', '1' ), array( $row->state, (string) $row->blocking ) );
+		$this->assertSame( $row->reserved_micros, $row->cost_micros );
+		$this->assertFalse( $ledger->lock_status()->held );
+		$err = $this->catch_gateway_error( fn() => $ledger->reserve( $this->reservation_request( request_uuid: 'f6-later', user_id: 9 ) ) );
+		$this->assertSame( GatewayErrorCode::SpendingLock, $err->error );
+	}
+
+	/**
+	 * F11: a recorded 429, timeout or 5xx is charged and frees the lock without blocking, and the next attempt sends.
+	 *
+	 * @dataProvider may_have_been_billed
+	 * @param ErrorClass $error Failure.
+	 */
+	public function test_f11_recorded_uncertain_failure_frees_the_lock_and_allows_the_next_attempt( ErrorClass $error ) {
+		$this->save_budget( 100000, 100000, 10 );
+		$ledger = $this->ledger();
+		$res    = $ledger->reserve( $this->reservation_request( request_uuid: 'f11', user_id: 2 ) );
+		$done   = $ledger->settle( $ledger->acquire_and_mark_sent( $res, 30 ), SettlementInput::failed( $error, true, 10 ) );
+
+		$this->assertTrue( $done->applied );
+		$this->assertSame( 1000, $done->cost_micros );
+		$this->assertFalse( $done->blocking );
+		$this->assertFalse( $ledger->lock_status()->held );
+
+		$next = $ledger->reserve( $this->reservation_request( request_uuid: 'f11', attempt_no: 2, user_id: 2 ) );
+		$ledger->acquire_and_mark_sent( $next, 30 );
+
+		$this->assertSame( $next->attempt_id, $ledger->lock_status()->holder_attempt_id );
+		$this->assertSame( 1000, $this->counter_value( 'site', 0, '2026-12', 'spent_micros' ) );
+		$this->assertSame( 1000, $this->counter_value( 'site', 0, '2026-12', 'reserved_micros' ) );
+	}
+
+	/**
+	 * The failures that may still be billed.
+	 *
+	 * @return array<string, array{ErrorClass}>
+	 */
+	public function may_have_been_billed(): array {
+		return array(
+			'429'     => array( ErrorClass::RateLimited ),
+			'timeout' => array( ErrorClass::Timeout ),
+			'5xx'     => array( ErrorClass::ProviderDown ),
+		);
+	}
+
+	/**
+	 * F9: an unusable uploads directory changes nothing; neither lock is a file.
+	 */
+	public function test_f9_locks_do_not_depend_on_the_uploads_directory() {
+		$this->save_budget( 100000, 100000, 10 );
+		$ledger  = $this->ledger();
+		$missing = static function ( array $dirs ): array {
+			$dirs['basedir'] = '/proc/aiw-no-uploads';
+			$dirs['path']    = '/proc/aiw-no-uploads';
+			$dirs['error']   = 'Uploads are unavailable.';
+			return $dirs;
+		};
+		add_filter( 'upload_dir', $missing );
+
+		try {
+			$res   = $ledger->reserve( $this->reservation_request( request_uuid: 'f9', user_id: 2 ) );
+			$lease = $ledger->acquire_and_mark_sent( $res, 30 );
+
+			$busy = $this->catch_gateway_error( fn() => $ledger->reserve( $this->reservation_request( request_uuid: 'f9-b', user_id: 9 ) ) );
+			$this->assertSame( GatewayErrorCode::Busy, $busy->error );
+
+			// Over the reservation: the spending lock engages too.
+			$this->assertTrue( $ledger->settle( $lease, SettlementInput::succeeded( new TokenUsage( 1000, 500 ) ) )->blocking );
+
+			$locked = $this->catch_gateway_error( fn() => $ledger->reserve( $this->reservation_request( request_uuid: 'f9-c', user_id: 9 ) ) );
+			$this->assertSame( GatewayErrorCode::SpendingLock, $locked->error );
+		} finally {
+			remove_filter( 'upload_dir', $missing );
+		}
 	}
 
 	/**
