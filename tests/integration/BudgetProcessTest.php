@@ -168,6 +168,23 @@ class BudgetProcessTest extends RealTablesTestCase {
 	}
 
 	/**
+	 * Retries racing for a key that was released before sending admit exactly one.
+	 */
+	public function test_parallel_retries_of_a_released_key_admit_one() {
+		( new BudgetConfigStore() )->save( new BudgetConfig( 100000, 100000, 100 ) );
+		$this->assertStringStartsWith( 'reserved:', $this->run_workers( 1, 'idempotent', 'released-key' )[0] );
+
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET state = 'released'", $wpdb->prefix . 'aiw_ai_requests' ) );
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET request_uuid = %s', $wpdb->prefix . 'aiw_ai_requests', 'released-first' ) );
+
+		$results = $this->run_workers( 20, 'idempotent', 'released-key' );
+
+		$this->assertCount( 1, preg_grep( '/^reserved:/', $results ) );
+		$this->assertCount( 19, preg_grep( '/^error:aiw_duplicate$/', $results ) );
+	}
+
+	/**
 	 * F12: Parallel fake-adapter processes all succeed while the execution lock is held by a real request.
 	 */
 	public function test_f12_parallel_fake_processes_succeed_while_lock_is_held() {

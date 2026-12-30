@@ -225,12 +225,14 @@ final class Pipeline implements AiGateway {
 		$result  = null;
 		$error   = null;
 		$billed  = true;
+		$usage   = null;
 		$started = hrtime( true );
 
 		try {
 			$result = $adapter->execute( $model, $request );
 		} catch ( ProviderError $failure ) {
 			$error  = $failure->errorClass; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			$usage  = $failure->usage;
 			$billed = $failure->mayHaveBeenBilled || in_array( $error, array( ErrorClass::RateLimited, ErrorClass::Timeout, ErrorClass::Unknown ), true ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		} catch ( Throwable $failure ) {
 			// A PHP Error is left alone: the attempt stays sent and keeps the execution lock.
@@ -249,7 +251,7 @@ final class Pipeline implements AiGateway {
 		}
 
 		if ( null === $result ) {
-			$input = SettlementInput::failed( $error ?? ErrorClass::Unknown, $billed, $latency );
+			$input = SettlementInput::failed( $error ?? ErrorClass::Unknown, $billed, $latency, usage: $usage );
 		} elseif ( null === $error ) {
 			$input = SettlementInput::succeeded( $result->usage, $latency );
 		} else {

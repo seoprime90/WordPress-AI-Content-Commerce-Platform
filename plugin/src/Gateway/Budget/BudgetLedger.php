@@ -230,7 +230,25 @@ final class BudgetLedger {
 						$existing = $this->find_idempotent_in_tx( $tx, $user_id, $idempotency_key, $request->attempt_no );
 
 						if ( null !== $existing ) {
-							$this->refuse_duplicate( $existing );
+							if ( self::STATE_RELEASED !== $existing->state ) {
+								$this->refuse_duplicate( $existing );
+							}
+
+							// Released means nothing was ever sent, so the retry may take the key over.
+							$freed = $tx->execute(
+								$tx->prepare(
+									'UPDATE %i SET idempotency_key = NULL WHERE id = %d AND state = %s AND @aiw_tx_guard = %s',
+									$tx->requests_table(),
+									$existing->id,
+									self::STATE_RELEASED,
+									$tx->guard()
+								)
+							);
+
+							if ( 1 !== $freed ) {
+								$tx->assert_same_connection();
+								throw new TransactionFailedException( 'Could not free the released idempotency key.' );
+							}
 						}
 					}
 
@@ -887,7 +905,7 @@ final class BudgetLedger {
 		$over = in_array( self::BLOCK_OVER_RESERVATION, $flags, true );
 
 		// With one token count missing, the other may already prove an overage; that much is known.
-		if ( SettlementInput::OUTCOME_SUCCEEDED !== $input->outcome || null === $input->usage || ( ! $over && in_array( 'unknown_usage', $flags, true ) ) ) {
+		if ( null === $input->usage || ( ! $over && ( SettlementInput::OUTCOME_SUCCEEDED !== $input->outcome || in_array( 'unknown_usage', $flags, true ) ) ) ) {
 			$cost_micros = null;
 		}
 
@@ -1751,7 +1769,10 @@ final class BudgetLedger {
 				return array( null, CostSource::Unknown, $flags, false, null );
 			}
 
-			return array( $reservation->reserved_micros, CostSource::Estimated, $flags, false, null );
+			// Without token counts the reservation is all we know.
+			if ( null === $input->usage ) {
+				return array( $reservation->reserved_micros, CostSource::Estimated, $flags, false, null );
+			}
 		}
 
 		try {
@@ -1767,6 +1788,11 @@ final class BudgetLedger {
 
 		$blocking     = false;
 		$block_reason = null;
+
+		// A failed reply is never charged below its reservation; reported usage can only raise it.
+		if ( SettlementInput::OUTCOME_FAILED === $input->outcome && $settled->cost_micros <= $reservation->reserved_micros ) {
+			return array( $reservation->reserved_micros, CostSource::Estimated, $flags, false, null );
+		}
 
 		if ( null !== $settled->cost_micros && $settled->cost_micros > $reservation->reserved_micros ) {
 			$blocking     = true;
