@@ -7,8 +7,9 @@ are merged, as is AIW-403 (ledger tables, PR #14, commit `9cb78d9`).
 ADR-011's change-approval states, ADR-021 and the provider API part of ADR-019 remain Proposed. The
 ADR-009 revision and ADR-016 are approved and not yet built.
 
-**Progress (30 tasks):** 25 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 502, 503, 504,
-505, 601, 602, 603, 604, 605, 701, 702, 801 and 802), 5 not started.
+**Progress (30 tasks):** 28 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 502, 503, 504,
+505, 601, 602, 603, 604, 605, 701, 702, 801 and 802) and the three gates AIW-901, 902 and 903; 2 not
+started (AIW-803, the owner's manual provider test, and AIW-904, which depends on it).
 
 ## Roadmap
 1. Foundation (done)
@@ -116,3 +117,11 @@ Project-level risks. Implementation risks are in the
 - 2026-12-30: the Product Owner approved the hybrid credential and hybrid provider direction; the ADR-009
   revision and ADR-016 were drafted and await approval. No code changed.
 - 2026-12-30: the Product Owner approved the ADR-009 revision and ADR-016 (D12 to D15). Nothing is built.
+- 2026-12-30: AIW-901, 902 and 903 gates executed with an independent review. Fixed: jobs stayed scheduled
+  after deactivation, data removal left the AI settings, paid requests did not require the `core` schema,
+  a one-sided token count lost a possible overage, byte limits could split Persian characters, and AI
+  refusals were not translated. Open, not blocking: a request refused as busy between reservation and send
+  keeps its idempotency key, so a retry with that key is refused as a duplicate; a transient database
+  deadlock while creating counter rows refuses the request instead of retrying; a failed reply without
+  token counts is charged its reservation; some validation details are English inside a Persian sentence;
+  right-to-left layout is unverified until screens exist. 2 tasks not started.
