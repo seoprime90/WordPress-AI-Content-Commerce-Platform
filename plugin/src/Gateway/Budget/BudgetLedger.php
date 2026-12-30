@@ -129,7 +129,7 @@ final class BudgetLedger {
 		if ( $request->costed ) {
 			// Recovery first: resolving a sent attempt is what lets a failed gateway step repair the lock row.
 			$this->run_recovery_before_admission();
-			$this->assert_gateway_schema_ready();
+			$this->assert_schema_ready();
 
 			$config = $this->config_store->read();
 
@@ -337,7 +337,7 @@ final class BudgetLedger {
 			return $this->mark_non_costed_sent( $reservation, $sent_at, $expires_at, $send_by_ts );
 		}
 
-		$this->assert_gateway_schema_ready();
+		$this->assert_schema_ready();
 
 		$token        = bin2hex( random_bytes( 32 ) );
 		$verify_guard = bin2hex( random_bytes( 16 ) );
@@ -1153,15 +1153,26 @@ final class BudgetLedger {
 	}
 
 	/**
-	 * Ensures the gateway schema is ready when SchemaStatus was supplied.
+	 * Refuses unless both platform schemas are ready, when SchemaStatus was supplied (ADR-024).
 	 *
 	 * @return void
 	 */
-	private function assert_gateway_schema_ready(): void {
-		if ( null !== $this->schema_status && SchemaState::Ready !== $this->schema_status->state( 'gateway' ) ) {
+	private function assert_schema_ready(): void {
+		if ( null === $this->schema_status ) {
+			return;
+		}
+
+		try {
+			$ready = SchemaState::Ready === $this->schema_status->state( 'core' )
+				&& SchemaState::Ready === $this->schema_status->state( 'gateway' );
+		} catch ( Throwable ) {
+			$ready = false;
+		}
+
+		if ( ! $ready ) {
 			$this->refuse(
 				GatewayErrorCode::SpendingLock,
-				'The gateway database schema is not ready.'
+				'The database schema is not ready.'
 			);
 		}
 	}

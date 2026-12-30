@@ -20,6 +20,8 @@ use Aiw\Core\Database\CoreTables;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Core\Logging\SecretRedactor;
+use Aiw\Contracts\Database\SchemaState;
+use Aiw\Contracts\Database\SchemaStatus;
 use Aiw\Gateway\Budget\AdmissionRecovery;
 use Aiw\Gateway\Budget\Recovery;
 use Aiw\Gateway\Budget\BudgetConfig;
@@ -1227,6 +1229,61 @@ class BudgetLedgerTest extends RealTablesTestCase {
 			new LedgerTransaction(),
 			$this->clock(),
 			$recovery
+		);
+	}
+
+	/**
+	 * Paid work needs both platform schemas ready; anything else, or no answer, refuses (ADR-024).
+	 *
+	 * @dataProvider unready_schemas
+	 * @param string           $component Component that is not ready.
+	 * @param SchemaState|null $state     Its state, or null when reading it fails.
+	 */
+	public function test_a_schema_that_is_not_ready_refuses_paid_work( string $component, ?SchemaState $state ) {
+		$this->save_budget( 100000 );
+		$status = new class( $component, $state ) implements SchemaStatus {
+			/**
+			 * Remembers the component to report as not ready.
+			 *
+			 * @param string           $component Component.
+			 * @param SchemaState|null $state     Its state, or null to fail.
+			 */
+			public function __construct( private string $component, private ?SchemaState $state ) {}
+
+			/**
+			 * State of one component.
+			 *
+			 * @param string $component Component.
+			 * @return SchemaState
+			 * @throws RuntimeException When unreadable.
+			 */
+			public function state( string $component ): SchemaState {
+				if ( $component !== $this->component ) {
+					return SchemaState::Ready;
+				}
+
+				return $this->state ?? throw new RuntimeException( 'unreadable' );
+			}
+		};
+		$ledger = new BudgetLedger( new BudgetConfigStore(), new CostCalculator(), new LedgerTransaction(), $this->clock(), null, $status );
+
+		$err = $this->catch_gateway_error( fn() => $ledger->reserve( $this->reservation_request( request_uuid: 'schema', user_id: 2 ) ) );
+
+		$this->assertSame( GatewayErrorCode::SpendingLock, $err->error );
+		$this->assertFalse( $ledger->lock_status()->held );
+	}
+
+	/**
+	 * Component and state.
+	 *
+	 * @return array<string, array{string, SchemaState|null}>
+	 */
+	public static function unready_schemas(): array {
+		return array(
+			'core failed'        => array( 'core', SchemaState::Failed ),
+			'core unreadable'    => array( 'core', null ),
+			'gateway failed'     => array( 'gateway', SchemaState::Failed ),
+			'gateway unreadable' => array( 'gateway', null ),
 		);
 	}
 

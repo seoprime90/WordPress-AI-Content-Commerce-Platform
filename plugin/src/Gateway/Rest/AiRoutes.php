@@ -356,7 +356,7 @@ final class AiRoutes {
 		} catch ( InvalidArgumentException $error ) {
 			// The resolver's messages are fixed sentences about the arguments.
 			/* translators: %s: which value is wrong, in English. */
-				throw new RestError( 'aiw_invalid_request', sprintf( __( 'A value is not valid: %s', 'aiw-platform' ), $error->getMessage() ), 400 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
+			throw new RestError( 'aiw_invalid_request', sprintf( __( 'A value is not valid: %s', 'aiw-platform' ), $error->getMessage() ), 400 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
 		}
 
 		return array(

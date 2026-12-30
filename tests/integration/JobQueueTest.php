@@ -160,7 +160,7 @@ final class JobQueueTest extends RealTablesTestCase {
 	public function test_long_persian_error_is_stored_as_valid_utf8(): void {
 		$queue = $this->make_queue( 'wp_cron' );
 		// Three-byte and two-byte characters, so that the byte limit falls inside one.
-		$message = str_repeat( 'خطای نمونه‌ی فارسی؛ ', 200 );
+		$message = 'a' . str_repeat( 'خطای نمونه‌ی فارسی؛ ', 200 );
 		$queue->register(
 			'demo.persian',
 			$this->handler(

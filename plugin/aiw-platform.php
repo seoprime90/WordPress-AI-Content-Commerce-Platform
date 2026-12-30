@@ -52,7 +52,8 @@ function aiw_platform_deactivate() {
 	foreach ( array( 'aiw_run_job', 'aiw_run_recurring', 'aiw_job_sweep' ) as $hook ) {
 		wp_unschedule_hook( $hook );
 
-		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+		// The functions load before Action Scheduler can use them.
+		if ( class_exists( 'ActionScheduler', false ) && ActionScheduler::is_initialized() ) {
 			as_unschedule_all_actions( $hook );
 		}
 	}
