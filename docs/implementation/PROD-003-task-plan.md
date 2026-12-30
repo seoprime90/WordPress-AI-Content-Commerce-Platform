@@ -306,3 +306,21 @@ Status: Not scheduled
 - **Work:** The Gateway discards `ProviderResult::$reportedModel`. Note it when it differs from the
   requested model, as verification V4 (approved, D8) and the
   [AI Control Center](../studios/ai-control-center.md#provider-adapters) describe.
+
+### FU-3 Prove AI requests under a 30-second host limit
+Status: Not scheduled · Owner: Claude Code · Risk: Medium · Depends on: AIW-803 (real reply times) ·
+Required before any release claims shared-hosting support, or a production job runs AI
+
+Found in the Milestone 1 risk triage. One provider call may wait 30 seconds
+(`Pipeline::TIMEOUT_SECONDS`), and each fallback model adds up to 30 more in the same web or cron
+request. PHP on Linux does not count network waiting against `max_execution_time`, but a web server,
+PHP-FPM or proxy limit does. A process killed mid-call leaves the attempt `sent`; recovery then charges
+it provisionally and blocks real requests until an administrator resolves it.
+
+- **Work:** Measure on a host with a 30-second wall-clock limit; then set the timeout and fallbacks to fit
+  inside it, or move long work to a job that fits.
+- **Accept:** With a provider slower than the limit, a test request and a job both end with a settled
+  attempt and a released lock, with no administrator action; the supported host limits are written down.
+- **Test:** A disposable site behind PHP-FPM with `request_terminate_timeout = 30`, WP-Cron only,
+  128 MB, no persistent object cache; a local fake provider that delays 5, 25 and 40 seconds, with and
+  without a fallback; then check the ledger and the lock.
