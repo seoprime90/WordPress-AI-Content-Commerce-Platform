@@ -4,7 +4,8 @@
 implementation of Milestone 1 (D1). Work follows the [task plan](implementation/PROD-003-task-plan.md).
 ADR-024 (database migrations) is approved; AIW-401 (PR #11) and AIW-402 (core tables, PR #12)
 are merged, as is AIW-403 (ledger tables, PR #14, commit `9cb78d9`).
-ADR-011's change-approval states, ADR-016, ADR-021 and the provider API part of ADR-019 remain Proposed.
+ADR-011's change-approval states, ADR-021 and the provider API part of ADR-019 remain Proposed. The
+ADR-009 revision and ADR-016 are approved and not yet built.
 
 **Progress (30 tasks):** 25 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 502, 503, 504,
 505, 601, 602, 603, 604, 605, 701, 702, 801 and 802), 5 not started.
@@ -44,7 +45,9 @@ Project-level risks. Implementation risks are in the
 - Product name and brand.
 - Retention periods in ADR-021.
 - Change-approval state names in ADR-011 (job statuses are approved).
-- Whether to adopt the OpenAI-compatible adapter (ADR-016).
+- When to schedule the [ADR-009 vault](ADRs/ADR-009-credential-management.md) and
+  [ADR-016](ADRs/ADR-016-hybrid-providers.md) adapters, and the
+  [follow-up tasks](implementation/PROD-003-task-plan.md#follow-up-tasks-not-scheduled) FU-1 and FU-2.
 - How credentialed services outside the AI Client will work. Until proven, keyed OpenAI-compatible
   endpoints, direct keyed media services and keyword data-provider APIs (ADR-019) are unsupported.
 - Legal confirmation that anonymised audit and cost records may be kept after erasure.
@@ -110,3 +113,6 @@ Project-level risks. Implementation risks are in the
   and the platform task `core.test`. 6 tasks not started.
 - 2026-12-29: AIW-802 (end-to-end scenario, PR #35) merged and passed the full CI matrix. No production
   job runs AI yet, so its queue step uses an add-on style handler. 5 tasks not started.
+- 2026-12-30: the Product Owner approved the hybrid credential and hybrid provider direction; the ADR-009
+  revision and ADR-016 were drafted and await approval. No code changed.
+- 2026-12-30: the Product Owner approved the ADR-009 revision and ADR-016 (D12 to D15). Nothing is built.

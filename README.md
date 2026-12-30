@@ -6,7 +6,7 @@ A standalone commercial WordPress plugin for AI-assisted content, SEO, WooCommer
 media, publishing and analytics. Persian and English, including right-to-left screens.
 
 **Stage:** building Milestone 1. The plugin so far only checks requirements and starts; it has no features yet. The overall architecture is approved.
-Still Proposed: ADR-011 (except job statuses), ADR-016, ADR-021 and the keyword provider APIs in ADR-019
+Still Proposed: ADR-011 (except job statuses), ADR-021 and the keyword provider APIs in ADR-019
 ([decisions](docs/decisions.md)).
 
 **Requires:** WordPress 7.0+, PHP 8.2+. WooCommerce only for product features.
@@ -19,7 +19,9 @@ Still Proposed: ADR-011 (except job statuses), ADR-016, ADR-021 and the keyword 
 | [Features](docs/features.md) | Studio inventory and shared requirements |
 | [Architecture](docs/architecture.md) | Core, modules, data model, security, performance, testing |
 | [Decisions](docs/decisions.md) | Decision records and their status |
+| [ADR-009 revision](docs/ADRs/ADR-009-credential-management.md) | Hybrid credential management (Approved, not built) |
 | [ADR-011](docs/ADRs/ADR-011-workflow-state-and-execution.md) | Workflow state and execution (Proposed) |
+| [ADR-016](docs/ADRs/ADR-016-hybrid-providers.md) | Hybrid provider architecture (Approved, not built) |
 | [Implementation blueprint](docs/implementation/PROD-003-implementation-blueprint.md) | How the first milestone is built |
 | [Task plan](docs/implementation/PROD-003-task-plan.md) | Tasks and dependencies |
 | [Risk register](docs/implementation/PROD-003-risk-register.md) | Risks and Product Owner decisions |

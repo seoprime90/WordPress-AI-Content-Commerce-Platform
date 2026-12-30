@@ -22,7 +22,8 @@ schema. Modules may depend only on contracts, so what they declare has to be a c
 
 ## Consequences
 - A name guard cannot stop a secret typed into an ordinary text setting. Provider keys stay in
-  WordPress Connectors (ADR-009).
+  WordPress Connectors (ADR-009; its [approved revision](ADR-009-credential-management.md) adds a vault, still
+  not a setting).
 - Two simultaneous saves to one module can lose one of them. Accepted for this foundation stage;
   concurrency control must be reconsidered before a user-facing settings editor is introduced.
 - Structured data such as price lists needs its own storage or a new type.
