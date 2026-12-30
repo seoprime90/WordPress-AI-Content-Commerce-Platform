@@ -286,3 +286,20 @@ Owner: Claude Code · Depends on: AIW-803, AIW-901, AIW-902, AIW-903 · Risk: Lo
 - **Work:** Update status, risks and verification; report limits.
 - **Accept:** Owner can accept or reject on recorded evidence.
 - **Test:** Document checks.
+
+## Follow-up tasks (not scheduled)
+Found while drafting [ADR-016](../ADRs/ADR-016-hybrid-providers.md). They are implementation work, are not
+among the 30 tasks above and change no acceptance criterion of this milestone.
+
+### FU-1 Keep provider adapters behind the Gateway
+Status: Not scheduled · Required before any Studio module or direct adapter is released
+
+- **Work:** Modules cannot reach an adapter that can execute; static rule for outbound calls
+  ([ADR-016, gaps](../ADRs/ADR-016-hybrid-providers.md#gateway-enforcement)).
+
+### FU-2 Record the model the provider actually used
+Status: Not scheduled
+
+- **Work:** The Gateway discards `ProviderResult::$reportedModel`. Note it when it differs from the
+  requested model, as verification V4 (approved, D8) and the
+  [AI Control Center](../studios/ai-control-center.md#provider-adapters) describe.

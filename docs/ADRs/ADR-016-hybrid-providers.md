@@ -103,8 +103,11 @@ apply to all three adapter kinds unchanged. Our adapters return `incursCost() ==
 4. The Gateway's 30-second timeout is private and the AI Client adapter repeats the number. Pass it to
    adapters, so a call cannot outlast the execution lock's deadline.
 5. `ModelInfo` has no maximum output tokens and nothing enforces one per model.
-6. The provider's returned model name (`ProviderResult::$reportedModel`) is not recorded. The approved
-   design already asks for this (verification V4).
+
+Separately, the provider's returned model name is not recorded today. That is its own implementation
+task ([FU-2](../implementation/PROD-003-task-plan.md#follow-up-tasks-not-scheduled)); the model-identity
+rule above depends on it. Gap 1 and gap 2 are
+[FU-1](../implementation/PROD-003-task-plan.md#follow-up-tasks-not-scheduled).
 
 These guard our code. Third-party PHP on the site can always bypass the Gateway; no design prevents it.
 
