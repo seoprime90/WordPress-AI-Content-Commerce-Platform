@@ -281,7 +281,7 @@ Owner: Claude Code · Depends on: AIW-802, AIW-504 · Risk: Medium · Effort: S 
 - **Work:** Matrix, shared-hosting limits, WooCommerce on and off, Persian and RTL.
 - **Accept:** All combinations pass.
 - **Test:** Matrix run and checklist.
-- **Evidence:** full CI matrix (PHP 8.2 to 8.5, WordPress 7.0 and latest, MySQL 8.4, MariaDB 10.11 and 11.4), WooCommerce and activation jobs; integration suite within 128 MB; Persian round trips and catalogue check. There is no admin screen yet, so right-to-left layout is not verified and must be checked with each screen.
+- **Evidence:** full CI matrix (PHP 8.2 to 8.5, WordPress 7.0 and latest, MySQL 8.4, MariaDB 10.11 and 11.4), WooCommerce and activation jobs; integration suite within 128 MB; Persian round trips and catalogue check. There is no admin screen yet, so right-to-left layout is not verified and must be checked with each screen. The 30-second shared-hosting limit was not tested; see FU-3.
 
 ### AIW-904 Milestone report and documentation
 Owner: Claude Code · Depends on: AIW-803, AIW-901, AIW-902, AIW-903 · Risk: Low · Effort: S · Status: Not started
@@ -306,3 +306,23 @@ Status: Not scheduled
 - **Work:** The Gateway discards `ProviderResult::$reportedModel`. Note it when it differs from the
   requested model, as verification V4 (approved, D8) and the
   [AI Control Center](../studios/ai-control-center.md#provider-adapters) describe.
+
+### FU-3 Prove AI requests under a 30-second host limit
+Status: Not scheduled · Owner: Claude Code · Risk: Medium · Depends on: AIW-803 (real reply times) ·
+Required before any release claims shared-hosting support, or a production job runs AI
+
+Found in the Milestone 1 risk triage. One provider call may wait 30 seconds
+(`Pipeline::TIMEOUT_SECONDS`), and each fallback model adds up to 30 more in the same web or cron
+request. PHP on Linux does not count network waiting against `max_execution_time`, but a web server,
+PHP-FPM or proxy limit does. A process killed mid-call leaves the attempt `sent`; recovery then charges
+it provisionally and blocks real requests until an administrator resolves it. The adapter may also list
+models over HTTP inside the same request, after the lock is taken and without the 30-second option, when
+the cached list has expired. The 30 is written twice (`Pipeline` and the adapter).
+
+- **Work:** Measure on a host with a 30-second wall-clock limit; then give the request one time budget
+  shared by the model list, the call and any fallbacks (one constant), or move long work to a job that fits.
+- **Accept:** With a provider slower than the limit, a test request and a job both end with a settled
+  attempt and a released lock, with no administrator action; the supported host limits are written down.
+- **Test:** A disposable site behind PHP-FPM with `request_terminate_timeout = 30`, WP-Cron only,
+  128 MB, no persistent object cache; a local fake provider that delays its model list and its reply by 5, 25 and
+  40 seconds, with and without a fallback; then check the ledger and the lock.

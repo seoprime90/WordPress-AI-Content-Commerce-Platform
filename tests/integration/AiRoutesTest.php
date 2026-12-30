@@ -44,6 +44,13 @@ final class AiRoutesTest extends RealTablesTestCase {
 	private array $usage = array( 7, 3 );
 
 	/**
+	 * Why the fake provider says it stopped.
+	 *
+	 * @var string
+	 */
+	private string $finish = 'stop';
+
+	/**
 	 * Text the fake provider answers with.
 	 *
 	 * @var string
@@ -87,6 +94,7 @@ final class AiRoutesTest extends RealTablesTestCase {
 		$this->calls  = array();
 		$this->usage  = array( 7, 3 );
 		$this->answer = 'Hello back';
+		$this->finish = 'stop';
 		add_filter( 'pre_http_request', array( $this, 'intercept' ), 10, 3 );
 
 		$wp_rest_server = null;
@@ -148,7 +156,7 @@ final class AiRoutesTest extends RealTablesTestCase {
 							'role'    => 'assistant',
 							'content' => $this->answer,
 						),
-						'finish_reason' => 'stop',
+						'finish_reason' => $this->finish,
 					),
 				),
 				'usage'   => array(
@@ -312,6 +320,18 @@ final class AiRoutesTest extends RealTablesTestCase {
 		$this->assertSame( 'aiw_no_policy', $data['code'] );
 		$this->assertSame( 'هیچ خط‌مشی هوش مصنوعی این درخواست را مجاز نمی‌کند.', $data['message'] );
 		$this->assertSame( 'No AI policy covers this task.', $data['data']['detail'] );
+	}
+
+	/**
+	 * Tokens reported with a filtered reply reach the ledger, so an overage locks spending.
+	 */
+	public function test_a_filtered_reply_over_the_reservation_locks_spending() {
+		$this->configure();
+		$this->finish = 'content_filter';
+		$this->usage  = array( 7, 100000 );
+
+		$this->assertSame( 'aiw_provider', $this->call( 'POST', '/ai/test-requests', array( 'input' => 'Hello' ) )->get_data()['code'] );
+		$this->assertSame( 'aiw_spending_lock', $this->call( 'POST', '/ai/test-requests', array( 'input' => 'Hello' ) )->get_data()['code'] );
 	}
 
 	/**

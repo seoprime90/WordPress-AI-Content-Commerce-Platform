@@ -318,10 +318,13 @@ Money is stored as whole **micro-units** of the budget currency, never as floati
   host's limit (default 30 s).
 - **Results are not stored.** A background caller saves the output to its own record in the same job.
 - **Idempotency:** unique `(user_id, idempotency_key, attempt_no)`. A repeated key never calls the
-  provider again; it returns `aiw_duplicate` with the first request's uuid and state.
+  provider again; it returns `aiw_duplicate` with the first request's uuid and state. An attempt that was
+  `released` never reached the provider, so its key is free again (a job deferred on `aiw_busy` can run).
 - **Estimate:** one token per input character (deliberately high for Persian and English) plus the
   maximum output tokens, at list price.
 - **Unknown usage** (missing or all zero): settle at the reserved amount, source `estimated`.
+- **Failed reply with token counts** (refused or unreadable): charge the reservation, or their cost if that
+  is higher, which counts as an overage.
 - **Unknown price:** blocked while a budget applies, unless the administrator allows it.
 
 ### Ledger

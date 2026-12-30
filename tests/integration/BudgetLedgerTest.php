@@ -320,6 +320,47 @@ class BudgetLedgerTest extends RealTablesTestCase {
 	}
 
 	/**
+	 * A request refused before sending frees its key; once sent, the key is spent for good.
+	 */
+	public function test_a_key_refused_before_sending_can_be_used_again() {
+		$this->save_budget( 100000, 100000, 10 );
+		$ledger  = $this->ledger();
+		$retry   = fn( string $uuid ) => $ledger->reserve( $this->reservation_request( request_uuid: $uuid, user_id: 5, idempotency_key: 'job-1' ) );
+		$refused = $retry( 'first' );
+		$holder  = $ledger->acquire_and_mark_sent( $ledger->reserve( $this->reservation_request( request_uuid: 'holder', user_id: 6 ) ), 30 );
+
+		$this->assertSame( GatewayErrorCode::Busy, $this->catch_gateway_error( fn() => $ledger->acquire_and_mark_sent( $refused, 30 ) )->error );
+		$ledger->settle( $holder, SettlementInput::succeeded( new TokenUsage( 1, 1 ) ) );
+
+		$second = $retry( 'second' );
+		$this->assertNull( $this->request_row( $refused->attempt_id )->idempotency_key );
+		$this->assertSame( GatewayErrorCode::Duplicate, $this->catch_gateway_error( fn() => $retry( 'third' ) )->error );
+
+		$lease = $ledger->acquire_and_mark_sent( $second, 30 );
+		// While it is in flight the lock answers first.
+		$this->assertSame( GatewayErrorCode::Busy, $this->catch_gateway_error( fn() => $retry( 'fourth' ) )->error );
+		$ledger->settle( $lease, SettlementInput::failed( ErrorClass::Timeout, true ) );
+		$this->assertSame( GatewayErrorCode::Duplicate, $this->catch_gateway_error( fn() => $retry( 'fifth' ) )->error );
+	}
+
+	/**
+	 * A failed reply that reports its tokens is never charged below the reservation, and an overage locks.
+	 */
+	public function test_a_failed_reply_with_reported_usage_records_an_overage() {
+		$this->save_budget( 100000, 100000, 10 );
+		$ledger = $this->ledger();
+		$send   = fn( string $uuid ) => $ledger->acquire_and_mark_sent( $ledger->reserve( $this->reservation_request( request_uuid: $uuid, user_id: 2 ) ), 30 );
+
+		$under = $ledger->settle( $send( 'under' ), SettlementInput::failed( ErrorClass::ContentRefused, true, usage: new TokenUsage( 1, 1 ) ) );
+		$this->assertSame( array( 1000, false ), array( $under->cost_micros, $under->blocking ) );
+
+		$over = $ledger->settle( $send( 'over' ), SettlementInput::failed( ErrorClass::ContentRefused, true, usage: new TokenUsage( 500, 1000 ) ) );
+		$this->assertSame( array( 1500, true ), array( $over->cost_micros, $over->blocking ) );
+		$this->assertSame( 2500, $this->counter_value( 'site', 0, '2026-12', 'spent_micros' ) );
+		$this->assertSame( GatewayErrorCode::SpendingLock, $this->catch_gateway_error( fn() => $send( 'next' ) )->error );
+	}
+
+	/**
 	 * Lock-before-send commits state=sent, deadline=timeout+60s, and holder before send; double settle is a no-op.
 	 */
 	public function test_lock_before_send_and_double_settlement_idempotency() {

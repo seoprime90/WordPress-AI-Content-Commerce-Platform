@@ -23,6 +23,8 @@ time, and do not raise a limit to get past a refusal.
 ## 1. Prerequisites
 
 - A new WordPress 7.0+ test site with PHP 8.2+, holding no real data and no plugins except those below.
+- No web server, PHP-FPM or proxy limit under 90 seconds on a request: one provider call may wait 30
+  seconds, and a request cut off mid-call locks real AI requests (see FU-3 in the task plan).
 - HTTPS, or `define( 'WP_ENVIRONMENT_TYPE', 'local' );` in `wp-config.php` (needed for application passwords).
 - Permalinks other than "Plain" (**Settings → Permalinks**).
 - In `wp-config.php`: `define( 'WP_DEBUG', true ); define( 'WP_DEBUG_LOG', true ); define( 'WP_DEBUG_DISPLAY', false );`
@@ -160,10 +162,11 @@ aiw POST /ai/test-requests '{"input":"Reply with exactly: AIW803 ok","idempotenc
 
 | Reply | Meaning |
 |---|---|
+| `aiw_busy` | Another request holds the lock; this one was not sent. Check step 10, then report before resending |
 | `aiw_budget`, `aiw_budget_required` | Refused before sending. The estimate does not fit: use a cheaper model, keep the limits |
 | `aiw_no_policy`, `aiw_no_model`, `aiw_disclosure_required` | Refused before sending: recheck steps 6 and 7 |
 | `aiw_provider`, `aiw_internal`, timeout | The request **may have been billed**. Run steps 10 and 11 anyway |
-| `cost_source` = `estimated`, `usage` null | The provider sent no token counts: the full reservation was charged |
+| `cost_source` = `estimated` | A token count was missing (`usage` null, or one side 0): at least the reservation was charged |
 | A warning, or later `aiw_spending_lock` | The cost went over the reservation or was not recorded |
 
 ## 9. Check usage

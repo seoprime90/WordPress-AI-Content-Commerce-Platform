@@ -32,7 +32,7 @@ final class SettlementInput {
 	 * Creates a settlement input.
 	 *
 	 * @param string          $outcome             'succeeded' or 'failed'.
-	 * @param TokenUsage|null $usage               Reported token usage, or null when unknown/failed.
+	 * @param TokenUsage|null $usage               Reported token usage, or null when unknown.
 	 * @param bool            $may_have_been_billed False only when the provider certainly did not bill.
 	 * @param ErrorClass|null $error_class         Error class when failed, or null on success.
 	 * @param string[]        $flags               Optional short flag tokens.
@@ -78,10 +78,11 @@ final class SettlementInput {
 	/**
 	 * Convenience constructor for a failed provider call.
 	 *
-	 * @param ErrorClass $error_class         Classified provider error.
-	 * @param bool       $may_have_been_billed False only when certainly not billed.
-	 * @param int|null   $latency_ms          Latency in milliseconds.
-	 * @param string[]   $flags               Additional flags.
+	 * @param ErrorClass      $error_class         Classified provider error.
+	 * @param bool            $may_have_been_billed False only when certainly not billed.
+	 * @param int|null        $latency_ms          Latency in milliseconds.
+	 * @param string[]        $flags               Additional flags.
+	 * @param TokenUsage|null $usage         Tokens the failed reply reported, or null.
 	 * @return self
 	 */
 	public static function failed(
@@ -89,10 +90,11 @@ final class SettlementInput {
 		bool $may_have_been_billed,
 		?int $latency_ms = null,
 		array $flags = array(),
+		?TokenUsage $usage = null,
 	): self {
 		return new self(
 			self::OUTCOME_FAILED,
-			null,
+			$usage,
 			$may_have_been_billed,
 			$error_class,
 			$flags,

@@ -125,3 +125,6 @@ Project-level risks. Implementation risks are in the
   deadlock while creating counter rows refuses the request instead of retrying; a failed reply without
   token counts is charged its reservation; some validation details are English inside a Persian sentence;
   right-to-left layout is unverified until screens exist. 2 tasks not started.
+- 2026-12-30: risk triage before AIW-803. Fixed: an idempotency key stayed spent after a refusal that sent
+  nothing, and token counts on a refused or unreadable reply were dropped, hiding a possible overage.
+  FU-3 (30-second host limit) recorded. AIW-803 remains pending.

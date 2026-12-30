@@ -320,13 +320,13 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	 */
 	private function result( GenerativeAiResult $result ): ProviderResult {
 		if ( $result->getCandidates()[0]->getFinishReason()->isContentFilter() ) {
-			throw $this->error( ErrorClass::ContentRefused, true, 'The provider refused the content.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+			throw $this->error( ErrorClass::ContentRefused, true, 'The provider refused the content.', usage: $this->usage( $result ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		}
 
 		try {
 			$output = $result->toText();
 		} catch ( \RuntimeException $thrown ) {
-			throw $this->error( ErrorClass::BadOutput, true, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
+			throw $this->error( ErrorClass::BadOutput, true, $thrown->getMessage(), usage: $this->usage( $result ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		}
 
 		$reported = $result->getAdditionalData()['model'] ?? null;
@@ -421,13 +421,14 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	/**
 	 * A redacted provider error.
 	 *
-	 * @param ErrorClass $error_class Class.
-	 * @param bool       $billed      Whether it may have been billed.
-	 * @param string     $message     Raw message.
-	 * @param int|null   $status      HTTP status from the provider.
+	 * @param ErrorClass      $error_class Class.
+	 * @param bool            $billed      Whether it may have been billed.
+	 * @param string          $message     Raw message.
+	 * @param int|null        $status      HTTP status from the provider.
+	 * @param TokenUsage|null $usage       Tokens the unusable reply reported.
 	 * @return ProviderError
 	 */
-	private function error( ErrorClass $error_class, bool $billed, string $message, ?int $status = null ): ProviderError {
-		return new ProviderError( $error_class, $billed, (string) $this->redactor->redact( $message ), $status );
+	private function error( ErrorClass $error_class, bool $billed, string $message, ?int $status = null, ?TokenUsage $usage = null ): ProviderError {
+		return new ProviderError( $error_class, $billed, (string) $this->redactor->redact( $message ), $status, $usage );
 	}
 }
