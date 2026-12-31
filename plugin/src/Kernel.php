@@ -77,6 +77,7 @@ use Aiw\Gateway\Privacy\AiRequestsPrivacy;
 use Aiw\Gateway\Privacy\DisclosurePrivacy;
 use Aiw\Gateway\Rest\AiReportRoutes;
 use Aiw\Gateway\Rest\AiRoutes;
+use Aiw\Modules\Skills\SkillsModule;
 use Aiw\Gateway\TaskList;
 use Closure;
 use Throwable;
@@ -992,7 +993,8 @@ final class Kernel {
 			$offered = array();
 		}
 
-		foreach ( $offered as $module ) {
+		// Built-in modules first, so an add-on cannot take their ids.
+		foreach ( array_merge( array( new SkillsModule() ), $offered ) as $module ) {
 			if ( $module instanceof Module ) {
 				$modules->add( $module );
 			}

@@ -23,6 +23,7 @@ final class SkillContext {
 	 * @param ?string $productType        WooCommerce product type.
 	 * @param int[]   $productCategoryIds Product category ids.
 	 * @param ?int    $brandId            Brand id.
+	 * @param string  $requestInstructions Instructions for this request; the strongest.
 	 */
 	public function __construct(
 		public readonly string $taskId, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
@@ -31,6 +32,7 @@ final class SkillContext {
 		public readonly ?string $productType = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly array $productCategoryIds = array(), // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 		public readonly ?int $brandId = null, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		public readonly string $requestInstructions = '', // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 	) {
 	}
 }

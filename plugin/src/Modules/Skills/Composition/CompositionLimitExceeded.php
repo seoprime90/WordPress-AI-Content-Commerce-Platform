@@ -8,14 +8,14 @@
 namespace Aiw\Modules\Skills\Composition;
 
 use Aiw\Modules\Skills\Format\SkillMessages;
-use RuntimeException;
+use Aiw\Contracts\Skills\SkillsTooLarge;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Exceeding the composed size limit is an error, never silent truncation.
  */
-final class CompositionLimitExceeded extends RuntimeException {
+final class CompositionLimitExceeded extends SkillsTooLarge {
 
 	/**
 	 * Creates the exception.

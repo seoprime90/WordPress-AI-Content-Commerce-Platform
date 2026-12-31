@@ -25,6 +25,7 @@ final class NullSkillResolver implements SkillResolver {
 	 * @return ResolvedSkills Empty result.
 	 */
 	public function resolve( SkillContext $context ): ResolvedSkills {
-		return new ResolvedSkills( '', array(), hash( 'sha256', '' ) );
+		// Without the module, only what the request itself asks for.
+		return new ResolvedSkills( $context->requestInstructions, array(), hash( 'sha256', $context->requestInstructions ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 	}
 }

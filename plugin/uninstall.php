@@ -42,7 +42,12 @@ if ( in_array( get_option( 'aiw_remove_data_on_uninstall' ), array( true, 1, '1'
 		delete_option( $aiw_option );
 	}
 
-	foreach ( array( 'jobs', 'audit_log', 'diagnostic_log', 'ai_requests', 'ai_counters' ) as $aiw_table ) {
+	// The Skill posts and their post meta; the module is not loaded here.
+	foreach ( $wpdb->get_col( $wpdb->prepare( 'SELECT ID FROM %i WHERE post_type = %s', $wpdb->posts, 'aiw_skill' ) ) as $aiw_skill ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- One lookup during uninstall.
+		wp_delete_post( (int) $aiw_skill, true );
+	}
+
+	foreach ( array( 'jobs', 'audit_log', 'diagnostic_log', 'ai_requests', 'ai_counters', 'skill_versions' ) as $aiw_table ) {
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'aiw_' . $aiw_table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Removal the owner chose.
 	}
 

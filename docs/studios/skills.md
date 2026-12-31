@@ -132,7 +132,8 @@ interface SkillResolver {
 ```
 
 ## Storage
-Private post type `aiw_skill` for identity, type, targets, enabled state and saved test cases. Bodies live in
+Private post type `aiw_skill` for identity, enabled state, the active version and saved test cases. Type,
+targets and the Skill id come from the active version's header; no two Skills may activate the same id. Bodies live in
 `skill_versions`, so WordPress HTML filtering cannot alter the Markdown and history cannot be pruned.
 
 ## User journeys

@@ -424,3 +424,24 @@ msgstr "ناموفق"
 
 msgid "The settings changed since they were loaded. Load them again and repeat your change."
 msgstr "تنظیمات پس از بارگیری تغییر کرده است. آن‌ها را دوباره بارگیری کنید و تغییر خود را تکرار کنید."
+
+msgid "Skills"
+msgstr "مهارت‌ها"
+
+msgid "Skill"
+msgstr "مهارت"
+
+msgid "Untitled Skill"
+msgstr "مهارت بی‌نام"
+
+msgid "AI Platform Skills"
+msgstr "مهارت‌های پلتفرم هوش مصنوعی"
+
+msgid "Version"
+msgstr "نسخه"
+
+msgid "Saved at (UTC)"
+msgstr "زمان ذخیره (UTC)"
+
+msgid "Could not remove you from Skill versions; re-run erasure to retry."
+msgstr "حذف نام شما از نسخه‌های مهارت انجام نشد؛ پاک‌سازی را دوباره اجرا کنید."
