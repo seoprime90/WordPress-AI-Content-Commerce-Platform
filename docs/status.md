@@ -49,9 +49,6 @@ Project-level risks. Implementation risks are in the
 - Product name and brand.
 - Retention periods in ADR-021.
 - Change-approval state names in ADR-011 (job statuses are approved).
-- When to schedule the [ADR-009 vault](ADRs/ADR-009-credential-management.md) and
-  [ADR-016](ADRs/ADR-016-hybrid-providers.md) adapters, and the
-  [follow-up tasks](implementation/PROD-003-task-plan.md#follow-up-tasks-not-scheduled) FU-1, FU-2 and FU-3.
 - How credentialed services outside the AI Client will work. Until proven, keyed OpenAI-compatible
   endpoints, direct keyed media services and keyword data-provider APIs (ADR-019) are unsupported.
 - Legal confirmation that anonymised audit and cost records may be kept after erasure.

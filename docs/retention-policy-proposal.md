@@ -15,6 +15,7 @@ periods (decision D5, ADR-021). Today every period is 0, meaning "keep".
 | `skill_test_runs` | **Sample input and model output**, checks, user id | 30 days, and deletable by hand at once | Compare versions while editing | Content may hold personal data typed by mistake |
 | Saved test cases, `skill_versions` | Text written by users | Until deleted | They are the user's work | n/a |
 | Troubleshooting capture (not built) | Prompts and outputs | 24 hours, window 1 hour | Only for an active fault | Most sensitive data |
+| Warning acknowledgement (user meta) | Version accepted, per user | Until erasure or account deletion | Proof the warning was shown | Tied to the account |
 | Credential records (vault) | Encrypted secret, origin | Until deleted or the provider is removed | Needed to work | Removed with the provider |
 | Credential metadata | Reference, origin, key id, who and when; never the secret | With the audit log, 12 months | Trace a change | Same as audit |
 

@@ -17,7 +17,7 @@ truth: [status](docs/status.md), [current plan](docs/implementation/milestone-2-
 - Never put a credential in code, a prompt, a log, a commit or a report. No real provider calls in tests.
 - Database changes are additive migrations (ADR-024). Components share only `Aiw\Contracts\*`.
 - No run-time Composer or npm dependencies beyond Action Scheduler.
-- Run `composer phpcs phpstan deps test:unit` and the integration suite; CI must pass before merge.
+- Run `composer phpcs`, `composer phpstan`, `composer deps`, `composer test:unit` and the integration suite; CI must pass before merge.
 - Work on a short-lived branch and open a pull request. Merge only when required checks pass.
 - A task is Done only with the evidence its acceptance criteria ask for. Done is not production ready.
 
