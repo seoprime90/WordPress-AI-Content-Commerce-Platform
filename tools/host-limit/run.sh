@@ -92,7 +92,7 @@ policy() { # 1 or 2 models
 }
 
 delay 0 0
-call -u "admin:$pass" -X POST http://aiw-limit-web/?rest_route=/aiw/v1/ai/disclosure/acknowledge >/dev/null
+call -u "admin:$pass" -H 'Content-Type: application/json' -d '{"adapter":"ai-client","provider":"aiw-fake","revision":"1"}' http://aiw-limit-web/?rest_route=/aiw/v1/ai/disclosure/acknowledge >/dev/null
 
 echo "control: a 35 s request is killed by the host -> HTTP $(call 'http://aiw-limit-web/?aiw_sleep=35' | tail -1) (expected 502)"
 

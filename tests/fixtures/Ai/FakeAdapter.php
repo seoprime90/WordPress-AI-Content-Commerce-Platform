@@ -13,6 +13,7 @@ use Aiw\Contracts\Ai\ModelInfo;
 use Aiw\Contracts\Ai\ProviderAdapter;
 use Aiw\Contracts\Ai\ProviderError;
 use Aiw\Contracts\Ai\ProviderResult;
+use Aiw\Contracts\Ai\ProviderWarning;
 use Aiw\Contracts\Ai\TokenUsage;
 use Closure;
 use LogicException;
@@ -62,7 +63,7 @@ final class FakeAdapter implements ProviderAdapter {
 	 *
 	 * @var string|null
 	 */
-	public ?string $disclosure = null;
+	public ?ProviderWarning $warning = null;
 
 	/**
 	 * Steps still to play.
@@ -198,12 +199,13 @@ final class FakeAdapter implements ProviderAdapter {
 	}
 
 	/**
-	 * Nothing to warn about.
+	 * Nothing to warn about unless a test sets it.
 	 *
-	 * @return string|null
+	 * @param string $provider Provider id.
+	 * @return ProviderWarning|null
 	 */
-	public function disclosureId(): ?string {
-		return $this->disclosure;
+	public function warning( string $provider ): ?ProviderWarning {
+		return $this->warning;
 	}
 
 	/**

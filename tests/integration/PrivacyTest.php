@@ -207,8 +207,8 @@ final class PrivacyTest extends RealTablesTestCase {
 		$this->seed_settled_request( $this->bob, 'req-bob-1', 'key-bob-1', 4000, '2026-12-20 10:00:00' );
 
 		$disclosure = new Disclosure( $audit );
-		$disclosure->acknowledge( $this->alice );
-		$disclosure->acknowledge( $this->bob );
+		$disclosure->acknowledge( $this->alice, 'ai-client', 'demo', '1' );
+		$disclosure->acknowledge( $this->bob, 'ai-client', 'demo', '1' );
 
 		// Use a coordinator with page size 2 to exercise pagination on jobs (3 rows).
 		$coordinator = $this->coordinator( 2 );
@@ -296,8 +296,8 @@ final class PrivacyTest extends RealTablesTestCase {
 		);
 
 		$disclosure = new Disclosure( $audit );
-		$disclosure->acknowledge( $this->alice );
-		$disclosure->acknowledge( $this->bob );
+		$disclosure->acknowledge( $this->alice, 'ai-client', 'demo', '1' );
+		$disclosure->acknowledge( $this->bob, 'ai-client', 'demo', '1' );
 
 		$erasers = apply_filters( 'wp_privacy_personal_data_erasers', array() );
 
@@ -359,12 +359,15 @@ final class PrivacyTest extends RealTablesTestCase {
 		$this->assertSame( 1, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE scope_type = 'lock'", $wpdb->prefix . 'aiw_ai_counters' ) ) );
 		$this->assertGreaterThan( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE scope_type = 'site'", $wpdb->prefix . 'aiw_ai_counters' ) ) );
 
+		$prefs = apply_filters( 'wp_privacy_personal_data_exporters', array() )['aiw-preferences']['callback']( 'alice-privacy@example.test', 1 );
+		$this->assertStringContainsString( 'ai-client:demo (1)', (string) wp_json_encode( $prefs['data'] ) );
+
 		$pref_res = $erasers['aiw-preferences']['callback']( 'alice-privacy@example.test', 1 );
 		$this->assertTrue( $pref_res['items_removed'] );
 		$this->assertFalse( $pref_res['items_retained'] );
 		$this->assertTrue( $pref_res['done'] );
-		$this->assertFalse( $disclosure->acknowledged( $this->alice ) );
-		$this->assertTrue( $disclosure->acknowledged( $this->bob ) );
+		$this->assertFalse( $disclosure->acknowledged( $this->alice, 'ai-client', 'demo', '1' ) );
+		$this->assertTrue( $disclosure->acknowledged( $this->bob, 'ai-client', 'demo', '1' ) );
 
 		// Repeating erasure is a clean no-op.
 		foreach ( array_keys( $erasers ) as $slug ) {
@@ -498,8 +501,8 @@ final class PrivacyTest extends RealTablesTestCase {
 		$this->seed_settled_request( $this->bob, 'req-bob-stay', 'idem-bob-stay', 2200, '2026-12-20 10:00:00' );
 
 		$disclosure = new Disclosure( $audit );
-		$disclosure->acknowledge( $this->alice );
-		$disclosure->acknowledge( $this->bob );
+		$disclosure->acknowledge( $this->alice, 'ai-client', 'demo', '1' );
+		$disclosure->acknowledge( $this->bob, 'ai-client', 'demo', '1' );
 
 		wp_delete_user( $this->alice );
 		$deleted_id  = $this->alice;
@@ -511,11 +514,11 @@ final class PrivacyTest extends RealTablesTestCase {
 		$this->assertSame( 0, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE user_id = %d', $wpdb->prefix . 'aiw_diagnostic_log', $deleted_id ) ) );
 		$this->assertSame( 0, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE user_id = %d', $wpdb->prefix . 'aiw_ai_requests', $deleted_id ) ) );
 		$this->assertSame( 0, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE scope_type IN (%s, %s) AND scope_id = %d', $wpdb->prefix . 'aiw_ai_counters', 'user', 'rate', $deleted_id ) ) );
-		$this->assertFalse( $disclosure->acknowledged( $deleted_id ) );
+		$this->assertFalse( $disclosure->acknowledged( $deleted_id, 'ai-client', 'demo', '1' ) );
 
 		// Bob's data is untouched.
 		$this->assertSame( 1, (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE user_id = %d', $wpdb->prefix . 'aiw_ai_requests', $this->bob ) ) );
-		$this->assertTrue( $disclosure->acknowledged( $this->bob ) );
+		$this->assertTrue( $disclosure->acknowledged( $this->bob, 'ai-client', 'demo', '1' ) );
 
 		// Deleting a user who still has an open reservation does not loop infinitely or break settlement.
 		$charlie = self::factory()->user->create( array( 'role' => 'editor' ) );

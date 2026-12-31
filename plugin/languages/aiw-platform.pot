@@ -258,7 +258,7 @@ msgstr ""
 msgid "Open AI request reservations were retained until they settle; re-run erasure after they finish."
 msgstr ""
 
-#: src/Gateway/Disclosure.php
+#: src/Gateway/Adapters/WpAiClient/WpAiClientAdapter.php
 msgid "Other active plugins on this site can read what you send through the WordPress AI Client and what the AI returns. This plugin cannot keep that content confidential from plugins that have the same WordPress access. Do not submit anything you would not want them to see."
 msgstr ""
 
@@ -300,6 +300,10 @@ msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Provider"
+msgstr ""
+
+#: src/Gateway/Privacy/DisclosurePrivacy.php
+msgid "Provider Warning Acknowledgement"
 msgstr ""
 
 #: src/Gateway/Privacy/AiCountersPrivacy.php
@@ -443,11 +447,19 @@ msgid "The request has arguments this route does not accept."
 msgstr ""
 
 #: src/Gateway/Rest/AiRoutes.php
+msgid "The warning has changed. Read it again before accepting."
+msgstr ""
+
+#: src/Gateway/Rest/AiRoutes.php
 msgid "There is no blocking attempt with this id."
 msgstr ""
 
 #: src/Core/Rest/JobRoute.php
 msgid "There is no such job."
+msgstr ""
+
+#: src/Gateway/Rest/AiRoutes.php
+msgid "There is no warning for this provider."
 msgstr ""
 
 #: src/Core/Rest/RestRoutes.php

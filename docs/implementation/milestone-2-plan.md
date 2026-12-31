@@ -61,8 +61,8 @@ before merge. "CC" is Claude Code, "AG" Google Antigravity.
 | AIW2-104 | FU-3: prove requests under a 30-second host limit ([evidence](FU-3-host-limit.md)) | CC | 103 | Medium | Done (PR #46) |
 | AIW2-201 | Screen shell: menu, asset loading, module routes and screens | CC | 101 | Medium | Not started |
 | AIW2-202 | Management API gaps: tasks, prices, usage summary, provider status, one compare-and-swap writer for all settings | CC | 001 | Medium | Not started |
-| AIW2-207 | Module host: built-in modules, replaceable Skill resolver, module privacy, purge and schema status | CC | 101 | High | In review |
-| AIW2-208 | Warning and acknowledgement per (adapter, provider) (ADR-016 gap 3) | CC | 101 | High | Not started |
+| AIW2-207 | Module host: built-in modules, replaceable Skill resolver, module privacy, purge and schema status | CC | 101 | High | Done (PR #48) |
+| AIW2-208 | Warning and acknowledgement per (adapter, provider) (ADR-016 gap 3) | CC | 101 | High | In review |
 | AIW2-203 | Screens: overview, models and prices, policies, budgets, warning, test request | CC | 201, 202, 208 | Medium | Not started |
 | AIW2-204 | Screens: usage and cost, 80% warning, resolving blocked requests | CC | 102, 203 | High | Not started |
 | AIW2-205 | Skip a repeatedly failing provider for a few minutes | CC | 103 | Low | Not started |

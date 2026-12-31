@@ -578,9 +578,8 @@ final class Kernel {
 			'providers'     => static function () use ( $services ): array {
 				return array_map(
 					static fn( ProviderAdapter $adapter ): array => array(
-						'id'         => $adapter->id(),
-						'costed'     => $adapter->incursCost(),
-						'disclosure' => $adapter->disclosureId(),
+						'id'     => $adapter->id(),
+						'costed' => $adapter->incursCost(),
 					),
 					self::adapters( $services )->all()
 				);
@@ -630,7 +629,7 @@ final class Kernel {
 				$audit = $services->get( AuditLog::class );
 				assert( $audit instanceof AuditLog );
 
-				return ( new Disclosure( $audit ) )->text();
+				return WpAiClientAdapter::warning_text();
 			},
 		);
 	}
@@ -768,7 +767,7 @@ final class Kernel {
 			return;
 		}
 
-		$coordinator->add_privacy_policy_content( ( new Disclosure( $audit ) )->text() );
+		$coordinator->add_privacy_policy_content( WpAiClientAdapter::warning_text() );
 	}
 
 	/**

@@ -105,6 +105,24 @@ final class AiRoutesTest extends RealTablesTestCase {
 	}
 
 	/**
+	 * Accepts every warning shown, as a screen would.
+	 */
+	private function acknowledge_warnings(): void {
+		foreach ( $this->call( 'GET', '/ai/disclosure' )->get_data()['warnings'] as $warning ) {
+			$this->assertSame( 200, $this->call( 'POST', '/ai/disclosure/acknowledge', array_intersect_key( $warning, array_flip( array( 'adapter', 'provider', 'revision' ) ) ) )->get_status() );
+		}
+	}
+
+	/**
+	 * The arguments that accept the first warning shown.
+	 *
+	 * @return array<string, string>
+	 */
+	private function first_warning(): array {
+		return array_intersect_key( $this->call( 'GET', '/ai/disclosure' )->get_data()['warnings'][0], array_flip( array( 'adapter', 'provider', 'revision' ) ) );
+	}
+
+	/**
 	 * Removes options, which are committed here.
 	 */
 	public function tear_down() {
@@ -201,6 +219,11 @@ final class AiRoutesTest extends RealTablesTestCase {
 			'PUT /ai/budgets'                    => $this->budget( 1 ),
 			'PUT /ai/prices'                     => array( 'prices' => array() ),
 			'POST /ai/test-requests'             => array( 'input' => 'x' ),
+			'POST /ai/disclosure/acknowledge'    => array(
+				'adapter'  => 'ai-client',
+				'provider' => 'none',
+				'revision' => '1',
+			),
 			'POST /ai/reconciliations/1/resolve' => array(
 				'resolution' => 'override',
 				'note'       => 'x',
@@ -215,6 +238,8 @@ final class AiRoutesTest extends RealTablesTestCase {
 				$status                = $this->call( $method, $path, $bodies[ $route ] ?? array() )->get_status();
 				// Editors may use AI, so only the warning routes are theirs.
 				$expected = '' === $role ? 401 : ( 'editor' === $role && str_contains( $path, 'disclosure' ) ? 200 : 403 );
+				// An editor passes the permission check; there is just no such warning.
+				$expected = 200 === $expected && str_contains( $path, 'acknowledge' ) ? 404 : $expected;
 
 				$this->assertSame( $expected, $status, $role . ' ' . $route );
 			}
@@ -266,7 +291,10 @@ final class AiRoutesTest extends RealTablesTestCase {
 		$this->assertSame( 403, $refused->get_status() );
 		$this->assertSame( 'aiw_disclosure_required', $refused->get_data()['code'] );
 		$this->assertFalse( $this->call( 'GET', '/ai/disclosure' )->get_data()['acknowledged'] );
-		$this->assertTrue( $this->call( 'POST', '/ai/disclosure/acknowledge' )->get_data()['acknowledged'] );
+		$this->assertSame( 409, $this->call( 'POST', '/ai/disclosure/acknowledge', array_merge( $this->first_warning(), array( 'revision' => '0' ) ) )->get_status() );
+		$this->assertSame( 404, $this->call( 'POST', '/ai/disclosure/acknowledge', array_merge( $this->first_warning(), array( 'provider' => 'none' ) ) )->get_status() );
+		$this->acknowledge_warnings();
+		$this->assertTrue( $this->call( 'GET', '/ai/disclosure' )->get_data()['acknowledged'] );
 
 		$this->assertSame( 'aiw_budget_required', $send()->get_data()['code'] );
 		$this->assertSame( array(), preg_grep( '/^POST /', $this->calls ) );
@@ -361,9 +389,10 @@ final class AiRoutesTest extends RealTablesTestCase {
 	 */
 	public function test_acknowledgement_is_the_callers_own() {
 		$other = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$this->call( 'PUT', '/ai/policy', $this->policy() );
 
-		$this->assertSame( 400, $this->call( 'POST', '/ai/disclosure/acknowledge', array( 'user_id' => $other ) )->get_status() );
-		$this->call( 'POST', '/ai/disclosure/acknowledge' );
+		$this->assertSame( 400, $this->call( 'POST', '/ai/disclosure/acknowledge', $this->first_warning() + array( 'user_id' => $other ) )->get_status() );
+		$this->acknowledge_warnings();
 
 		wp_set_current_user( $other );
 		$this->assertFalse( $this->call( 'GET', '/ai/disclosure' )->get_data()['acknowledged'] );
@@ -445,7 +474,7 @@ final class AiRoutesTest extends RealTablesTestCase {
 	private function configure(): void {
 		$this->call( 'PUT', '/ai/policy', $this->policy() );
 		$this->call( 'PUT', '/ai/prices', $this->prices() );
-		$this->call( 'POST', '/ai/disclosure/acknowledge' );
+		$this->acknowledge_warnings();
 		$this->call( 'PUT', '/ai/budgets', $this->budget( 5000000 ) );
 	}
 
