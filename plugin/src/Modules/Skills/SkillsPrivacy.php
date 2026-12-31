@@ -5,8 +5,6 @@
  * @package Aiw
  */
 
-// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Our own table and posts, read live so that switching a Skill off counts at once.
-
 namespace Aiw\Modules\Skills;
 
 use Aiw\Contracts\Privacy\ErasePage;
@@ -54,7 +52,7 @@ final class SkillsPrivacy implements PersonalDataHandler {
 			return new ExportPage( array(), true );
 		}
 
-		$rows  = (array) $wpdb->get_results(
+		$rows  = (array) $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
 			$wpdb->prepare( 'SELECT id, post_id, version, created_at FROM %i WHERE created_by = %d ORDER BY id LIMIT %d OFFSET %d', $this->table(), $user_id, $per_page, ( max( 1, $page ) - 1 ) * $per_page )
 		);
 		$items = array();
@@ -99,7 +97,7 @@ final class SkillsPrivacy implements PersonalDataHandler {
 			return new ErasePage( false, false, array(), true );
 		}
 
-		$changed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET created_by = 0 WHERE created_by = %d LIMIT %d', $this->table(), $user_id, $per_page ) );
+		$changed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET created_by = 0 WHERE created_by = %d LIMIT %d', $this->table(), $user_id, $per_page ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
 
 		if ( false === $changed ) {
 			return new ErasePage( false, true, array( __( 'Could not remove you from Skill versions; re-run erasure to retry.', 'aiw-platform' ) ), false );
@@ -127,6 +125,6 @@ final class SkillsPrivacy implements PersonalDataHandler {
 	private function has_table(): bool {
 		global $wpdb;
 
-		return $this->table() === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $this->table() ) ) );
+		return $this->table() === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $this->table() ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
 	}
 }

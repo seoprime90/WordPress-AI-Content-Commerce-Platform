@@ -5,8 +5,6 @@
  * @package Aiw
  */
 
-// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Our own table and posts, read live so that switching a Skill off counts at once.
-
 namespace Aiw\Modules\Skills;
 
 use Aiw\Contracts\Skills\ResolvedSkills;
@@ -34,7 +32,7 @@ final class StoredSkillResolver implements SkillResolver {
 	public static function active_versions( bool $enabled_only ): array {
 		global $wpdb;
 
-		$rows = $wpdb->get_results(
+		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
 			$wpdb->prepare(
 				"SELECT v.post_id, v.version, v.body FROM %i v
 				INNER JOIN %i p ON p.ID = v.post_id AND p.post_type = %s AND p.post_status = 'private'

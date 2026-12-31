@@ -5,8 +5,6 @@
  * @package Aiw
  */
 
-// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Our own table and posts, read live so that switching a Skill off counts at once.
-
 namespace Aiw\Modules\Skills;
 
 use Aiw\Contracts\Database\Migration;

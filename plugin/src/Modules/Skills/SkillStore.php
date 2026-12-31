@@ -5,8 +5,6 @@
  * @package Aiw
  */
 
-// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Our own table and posts, read live so that switching a Skill off counts at once.
-
 namespace Aiw\Modules\Skills;
 
 use Aiw\Contracts\Ai\TaskDefinition;
@@ -90,9 +88,9 @@ final class SkillStore {
 		}
 
 		$table   = $wpdb->prefix . 'aiw_' . SkillVersionsTable::TABLE;
-		$version = 1 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(version) FROM %i WHERE post_id = %d', $table, $skill ) );
+		$version = 1 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(version) FROM %i WHERE post_id = %d', $table, $skill ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
 		$quiet   = $wpdb->suppress_errors( true );
-		$stored  = $wpdb->insert(
+		$stored  = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
 			$table,
 			array(
 				'post_id'    => $skill,
@@ -197,7 +195,7 @@ final class SkillStore {
 
 		$this->must_exist( $skill );
 
-		$body = $wpdb->get_var( $wpdb->prepare( 'SELECT body FROM %i WHERE post_id = %d AND version = %d', $wpdb->prefix . 'aiw_' . SkillVersionsTable::TABLE, $skill, $version ) );
+		$body = $wpdb->get_var( $wpdb->prepare( 'SELECT body FROM %i WHERE post_id = %d AND version = %d', $wpdb->prefix . 'aiw_' . SkillVersionsTable::TABLE, $skill, $version ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
 
 		if ( null === $body ) {
 			throw new SkillRejected( SkillRejected::NOT_FOUND ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- A fixed word.
@@ -216,7 +214,7 @@ final class SkillStore {
 		global $wpdb;
 
 		if ( self::POST_TYPE === get_post_type( (int) $post ) ) {
-			$wpdb->delete( $wpdb->prefix . 'aiw_' . SkillVersionsTable::TABLE, array( 'post_id' => (int) $post ), array( '%d' ) );
+			$wpdb->delete( $wpdb->prefix . 'aiw_' . SkillVersionsTable::TABLE, array( 'post_id' => (int) $post ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
 		}
 	}
 
