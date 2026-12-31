@@ -20,6 +20,44 @@ provider. Steps 2, 3 and 12, and everything about a real provider, have **not** 
 **Stop and report** at the first result that differs from "Expect". Do not send the request a second
 time, and do not raise a limit to get past a refusal.
 
+## Running it against Narra Router (OpenAI-compatible)
+
+The official provider plugins fix their own endpoint, so a custom base URL uses the WordPress.org add-on
+[AI Provider for OpenAI Compatible Servers](https://wordpress.org/plugins/ai-provider-for-openai-compatible-servers/)
+1.1.0. It is a third-party plugin that sits in the request path and can read the key. The plugin's
+`ai-client` adapter is used unchanged; no `CredentialVault` is involved.
+
+**Steps 1 to 3 are replaced** by one command, run in your own terminal (needs Docker), from a checkout of `main`:
+
+```bash
+tools/aiw803-site.sh
+```
+
+It asks for the key at a hidden prompt and passes it to the test container as
+`OPENAI_COMPATIBLE_SERVERS_API_KEY`, so WordPress never stores it. **Do not type the key into Settings →
+Connectors**, which would store it unencrypted in the database. Anyone who can run `docker inspect` on this
+machine can read it while the container exists. Use a new key; never one that has appeared in a chat.
+
+Then follow steps 4 to 11 inside the container, with these values:
+
+| Step | Value |
+|---|---|
+| 6 | `PROVIDER=openai-compatible-servers`, `MODEL=gpt-6-luna-free` |
+| 6 | `IN=50000`, `OUT=133334`, `DATE` = the day you check the price |
+| 8 | `provider` is `openai-compatible-servers` |
+
+**Price.** The provider charges in Rupiah: on 31 December 2026 its catalogue listed `gpt-6-luna-free` at
+IDR 750 input and IDR 2,000 output per million tokens. The values above are those divided by 15,000 IDR per
+US dollar, a deliberately low rate so the platform never counts less than the real cost. Check both
+[the catalogue](https://router.bynara.id/pricing) and the rate on the day. The other two models
+(`lfm3-1.7b`, `glm-5.3-flash-free`) spend output tokens on reasoning and may return no text within 256.
+
+**One result to expect as possible.** If the provider adds its own hidden instructions, the reported input
+tokens can cost more than the reservation. The platform then warns and locks real requests. That is the
+safeguard working: stop and report it.
+
+**Step 12** is: `tools/aiw803-site.sh down`, then revoke the key at the provider.
+
 ## 1. Prerequisites
 
 - A new WordPress 7.0+ test site with PHP 8.2+, holding no real data and no plugins except those below.
