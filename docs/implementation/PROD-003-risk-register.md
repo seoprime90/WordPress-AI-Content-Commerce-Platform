@@ -14,13 +14,13 @@
 | R18 | A request costs more than reserved, so spending passes the budget | High | Record in full, flag, lock all real-provider requests until an administrator resolves it in an audited action; requests already sent may still add cost; provider-side spending cap for the manual test | AIW-603, AIW-605 |
 | R19 | A block (a tiny excess or one unrecorded call) stops all real AI work until an administrator acts | Medium | Conservative estimate, visible status and event, clear error message | AIW-603, AIW-801 |
 | R20 | One request at a time limits throughput, delays bulk work and lets one slow call hold up everyone | High | Accepted for V1 (D10): deferral without losing attempts, clear busy message; revisit before bulk and Media features | AIW-603, AIW-502 |
-| R21 | The database loses a committed lock (crash with relaxed durability, restore from backup) or a provider plugin retries internally | Medium | Warn on the durability setting, check provider usage after a restore, verify provider behaviour | AIW-701, AIW-801 |
-| R22 | A third-party CI action or a test dependency is compromised | Medium | Read-only token, no secrets in CI, lock file; pin actions to commit ids before release | AIW-904 |
+| R21 | The database loses a committed lock (crash with relaxed durability, restore from backup) or a provider plugin retries internally | Medium | Warn on the durability setting, check provider usage after a restore, verify provider behaviour. Provider plugin retries not yet tested | AIW-701, AIW-801 |
+| R22 | A third-party CI action or a test dependency is compromised | Medium | Read-only token, no secrets in CI, lock file; pin actions to commit ids before release. **Actions pinned** in AIW-904 | AIW-904 |
 | R9 | Cost figures differ from invoices (estimates, missing usage, changed prices) | Medium | Label estimates, price snapshots, flag unknown usage | AIW-605 |
-| R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks | AIW-502, AIW-903 |
+| R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks. The 30-second limit is untested | AIW-502, AIW-903, FU-3 (not scheduled) |
 | R11 | Activation or upgrade fails half way | High | Lock, verify, additive steps, disable the component | AIW-401 |
 | R12 | Personal data survives erasure | High | Own exporter and eraser, per-table tests | AIW-505 |
-| R13 | Availability checks are slow or cost money | Medium | Cache, never on page render, test real providers | AIW-702, AIW-803 |
+| R13 | Availability checks are slow or cost money | Medium | Cache, never on page render, test real providers. Official provider plugins not yet tested | AIW-702, AIW-803 |
 | R14 | Another plugin's Action Scheduler copy or prevent filter changes behaviour | Medium | Documented functions only; test with WooCommerce; report "prevented" clearly | AIW-103, AIW-701 |
 | R15 | Cron is broken or slow | Medium | Status route reports a stalled queue; server cron guidance | AIW-502 |
 | R16 | Core AI Client changes between releases (7.0 and 7.2 already differ) | Medium | Use public calls only, no subclassing; test both | AIW-702 |
@@ -38,7 +38,7 @@
 | D1 | Authorize implementation of Milestone 1 (only that milestone) | **Approved**, 22 December 2026 |
 | D2 | Job statuses: exactly `queued`, `running`, `succeeded`, `failed`, `cancelled` | **Approved**, 22 December 2026 |
 | D3 | US dollars; real provider requests blocked until a monthly site budget is explicitly set; fake provider stays available | **Approved**, 22 December 2026 |
-| D4 | Test site and provider account for the manual test (one provider, small spending cap). Needed before AIW-803 | Pending |
+| D4 | Test site and provider account for the manual test (one provider, small spending cap). Needed before AIW-803 | **Decided**, 31 December 2026: a disposable site and Narra Router through a third-party add-on, accepted for that site only |
 | D5 | Retention periods (ADR-021). Needed before any release | Pending |
 | D6 | Product name, folder and text domain. Needed before any release | Pending |
 | D7 | Credentialed services and short video in V1. Needed before the Media and Keyword stages | Pending |

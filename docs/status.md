@@ -7,9 +7,9 @@ are merged, as is AIW-403 (ledger tables, PR #14, commit `9cb78d9`).
 ADR-011's change-approval states, ADR-021 and the provider API part of ADR-019 remain Proposed. The
 ADR-009 revision and ADR-016 are approved and not yet built.
 
-**Progress (30 tasks):** 28 done (AIW-101, 102, 103, 201, 202, 203, 301, 302, 401, 402, 403, 501, 502, 503, 504,
-505, 601, 602, 603, 604, 605, 701, 702, 801 and 802) and the three gates AIW-901, 902 and 903; 2 not
-started (AIW-803, the owner's manual provider test, and AIW-904, which depends on it).
+**Progress (30 tasks):** all 30 done. Milestone 1 is reported in the
+[completion report](implementation/milestone-1-report.md) (AIW-803 closed on attestation) and awaits the Product Owner's acceptance. It is
+not production ready, and Milestone 2 implementation is not authorized.
 
 ## Roadmap
 1. Foundation (done)
@@ -17,7 +17,7 @@ started (AIW-803, the owner's manual provider test, and AIW-904, which depends o
 3. Implementation readiness (done, merged): [blueprint](implementation/PROD-003-implementation-blueprint.md),
    [tasks](implementation/PROD-003-task-plan.md), [risks and decisions](implementation/PROD-003-risk-register.md),
    [verification](implementation/PROD-003-technical-verification.md)
-4. Core skeleton and one real AI request end to end (in progress)
+4. Core skeleton and one real AI request end to end: Milestone 1 (done, awaiting acceptance)
 5. AI Control Center and Skills Studio
 6. Content and Keyword Studios
 7. Product Studio
@@ -48,11 +48,11 @@ Project-level risks. Implementation risks are in the
 - Change-approval state names in ADR-011 (job statuses are approved).
 - When to schedule the [ADR-009 vault](ADRs/ADR-009-credential-management.md) and
   [ADR-016](ADRs/ADR-016-hybrid-providers.md) adapters, and the
-  [follow-up tasks](implementation/PROD-003-task-plan.md#follow-up-tasks-not-scheduled) FU-1 and FU-2.
+  [follow-up tasks](implementation/PROD-003-task-plan.md#follow-up-tasks-not-scheduled) FU-1, FU-2 and FU-3.
 - How credentialed services outside the AI Client will work. Until proven, keyed OpenAI-compatible
   endpoints, direct keyed media services and keyword data-provider APIs (ADR-019) are unsupported.
 - Legal confirmation that anonymised audit and cost records may be kept after erasure.
-- Decisions D4 to D7 and D9 in the PROD-003 risk register.
+- Decisions D5 to D7 and D9 in the PROD-003 risk register.
 
 ## Change log
 - 2026-12-22: PROD-001 foundation; PROD-002 design draft; corrections after Product Owner review; credential,
@@ -128,3 +128,7 @@ Project-level risks. Implementation risks are in the
 - 2026-12-30: risk triage before AIW-803. Fixed: an idempotency key stayed spent after a refusal that sent
   nothing, and token counts on a refused or unreadable reply were dropped, hiding a possible overage.
   FU-3 (30-second host limit) recorded. AIW-803 remains pending.
+- 2026-12-31: fixed a provider add-on stretching a paid call past the execution lock's deadline, and added
+  a disposable-site script for AIW-803 (PR #40).
+- 2026-12-31: the Product Owner ran AIW-803 against Narra Router and reported success; AIW-904 wrote the
+  [completion report](implementation/milestone-1-report.md). All 30 tasks done.
