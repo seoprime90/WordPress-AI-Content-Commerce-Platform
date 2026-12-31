@@ -10,14 +10,38 @@ namespace Aiw\Tests\Fixtures;
 use Aiw\Contracts\Container;
 use Aiw\Contracts\Modules\Context;
 use Aiw\Contracts\Modules\Module;
+use Aiw\Contracts\Modules\ProvidesData;
+use Aiw\Contracts\Modules\ProvidesSkillResolver;
 use Aiw\Contracts\Modules\Requirements;
+use Aiw\Contracts\Skills\SkillResolver;
 use RuntimeException;
 use stdClass;
 
 /**
  * Configurable fixture module.
  */
-final class FixtureModule implements Module {
+final class FixtureModule implements Module, ProvidesData, ProvidesSkillResolver {
+
+	/**
+	 * Personal data handlers every fixture offers; a test sets and clears them.
+	 *
+	 * @var mixed[]
+	 */
+	public static $handlers = array();
+
+	/**
+	 * Purge targets every fixture offers.
+	 *
+	 * @var mixed[]
+	 */
+	public static $targets = array();
+
+	/**
+	 * The resolver every fixture offers.
+	 *
+	 * @var SkillResolver|null
+	 */
+	public static $resolver = null;
 
 	/**
 	 * Steps taken by every fixture, in order.
@@ -125,6 +149,37 @@ final class FixtureModule implements Module {
 	 */
 	public function migrations(): array {
 		return $this->migrations;
+	}
+
+	/**
+	 * As set. "data" can be told to throw.
+	 *
+	 * @return mixed[]
+	 */
+	public function personal_data_handlers(): array {
+		$this->maybe_throw( 'data' );
+
+		return self::$handlers;
+	}
+
+	/**
+	 * As set.
+	 *
+	 * @return mixed[]
+	 */
+	public function purge_targets(): array {
+		$this->maybe_throw( 'data' );
+
+		return self::$targets;
+	}
+
+	/**
+	 * As set.
+	 *
+	 * @return SkillResolver|null
+	 */
+	public function skill_resolver(): ?SkillResolver {
+		return self::$resolver;
 	}
 
 	/**

@@ -13,6 +13,11 @@ use Aiw\Contracts\Modules\Module;
 use Aiw\Contracts\Modules\ModuleRegistry;
 use Aiw\Contracts\Modules\ModuleState;
 use Aiw\Contracts\Modules\ModuleStatus;
+use Aiw\Contracts\Modules\ProvidesData;
+use Aiw\Contracts\Modules\ProvidesSkillResolver;
+use Aiw\Contracts\Privacy\PersonalDataHandler;
+use Aiw\Contracts\Privacy\PurgeTarget;
+use Aiw\Contracts\Skills\SkillResolver;
 use Closure;
 use Throwable;
 
@@ -192,6 +197,75 @@ final class ModuleRunner implements ModuleRegistry {
 	 */
 	public function rejected(): array {
 		return $this->rejected;
+	}
+
+	/**
+	 * Personal data handlers of every module offered, running or not: stored data outlives a switch.
+	 *
+	 * @return PersonalDataHandler[]
+	 */
+	public function personal_data_handlers(): array {
+		return $this->data_of( 'personal_data_handlers', PersonalDataHandler::class );
+	}
+
+	/**
+	 * Purge targets of every module offered, running or not.
+	 *
+	 * @return PurgeTarget[]
+	 */
+	public function purge_targets(): array {
+		return $this->data_of( 'purge_targets', PurgeTarget::class );
+	}
+
+	/**
+	 * The Skill resolver of a running module.
+	 *
+	 * @return SkillResolver|null
+	 */
+	public function skill_resolver(): ?SkillResolver {
+		foreach ( $this->order as $id ) {
+			$module = $this->modules[ $id ];
+
+			if ( $module instanceof ProvidesSkillResolver && ModuleState::Active === $this->status( $id )->state ) {
+				try {
+					return $module->skill_resolver();
+				} catch ( Throwable $error ) {
+					return null;
+				}
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * What modules hand over, keeping only objects of the expected kind. A module that throws adds
+	 * nothing and does not stop the others.
+	 *
+	 * @param string $method ProvidesData method.
+	 * @param string $type   Expected interface.
+	 * @return mixed[]
+	 */
+	private function data_of( string $method, string $type ): array {
+		$found = array();
+
+		foreach ( $this->modules as $module ) {
+			if ( ! $module instanceof ProvidesData ) {
+				continue;
+			}
+
+			try {
+				foreach ( $module->$method() as $item ) {
+					if ( $item instanceof $type ) {
+						$found[] = $item;
+					}
+				}
+			} catch ( Throwable $error ) {
+				continue;
+			}
+		}
+
+		return $found;
 	}
 
 	/**

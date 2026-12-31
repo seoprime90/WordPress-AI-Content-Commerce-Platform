@@ -130,6 +130,37 @@ final class PrivacyPurgeTest extends TestCase {
 	}
 
 	/**
+	 * A module's target that cannot even name its period fails alone; the others are still purged.
+	 */
+	public function test_a_broken_setting_key_does_not_stop_other_targets(): void {
+		$broken = $this->createStub( PurgeTarget::class );
+		$broken->method( 'setting_key' )->willThrowException( new RuntimeException( 'bad key' ) );
+		$ran    = false;
+		$ok     = $this->stub_target(
+			RetentionSettings::JOBS_DAYS,
+			static function () use ( &$ran ): PurgeResult {
+				$ran = true;
+				return new PurgeResult( 1, false );
+			}
+		);
+		$runner = new PurgeRunner(
+			new RetentionSettings( $this->in_memory_settings( array( RetentionSettings::JOBS_DAYS => 30 ) ) ),
+			array( $broken, $ok ),
+			$this->null_logger(),
+			static fn(): int => 1766000000
+		);
+
+		try {
+			$runner->run_batch();
+			$this->fail( 'Expected RuntimeException.' );
+		} catch ( RuntimeException $error ) {
+			$this->assertSame( 'bad key', $error->getMessage() );
+		}
+
+		$this->assertTrue( $ran );
+	}
+
+	/**
 	 * PurgeJob continues when more rows remain and finishes when caught up.
 	 */
 	public function test_purge_job_continues_until_done(): void {

@@ -43,6 +43,8 @@ interface Module {
 - A missing requirement, dependency cycle or startup exception disables that module with a visible reason.
 - The container is deliberately tiny (`bind`, `get`, `has`), not a framework.
 - A module may use core contracts and another module's published `Contracts` namespace, never its internals or tables.
+- Optional `ProvidesData` (personal data handlers, purge targets) is read from every module offered, running or not, because stored data outlives a switch. Optional `ProvidesSkillResolver` is read only from a running module.
+- `/status` reports the schema state of every component with migrations, modules included.
 
 **AI Gateway and providers.** The gateway is independent of the WordPress AI Client, which is its
 primary adapter. Other adapters plug in through the documented contract when credential access and

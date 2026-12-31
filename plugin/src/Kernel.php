@@ -56,7 +56,7 @@ use Aiw\Core\Rest\JobRoute;
 use Aiw\Core\Rest\RestRoutes;
 use Aiw\Core\Rest\StatusRoute;
 use Aiw\Core\Settings\OptionSettings;
-use Aiw\Core\Skills\NullSkillResolver;
+use Aiw\Core\Skills\ModuleSkillResolver;
 use Aiw\Gateway\AdapterList;
 use Aiw\Gateway\Adapters\WpAiClient\WpAiClientAdapter;
 use Aiw\Gateway\Budget\AttemptRecord;
@@ -209,8 +209,14 @@ final class Kernel {
 		);
 		self::$container->bindCore(
 			SkillResolver::class,
-			static function (): SkillResolver {
-				return new NullSkillResolver();
+			static function ( Container $services ): SkillResolver {
+				return new ModuleSkillResolver(
+					static function () use ( $services ): ?SkillResolver {
+						$modules = $services->get( ModuleRegistry::class );
+
+						return $modules instanceof ModuleRunner ? $modules->skill_resolver() : null;
+					}
+				);
 			}
 		);
 
@@ -310,7 +316,8 @@ final class Kernel {
 		add_action( 'init', array( $modules, 'boot_all' ), 25 );
 		add_action( 'init', array( self::class, 'grant_capabilities' ), 30 );
 		add_action( 'init', array( self::class, 'schedule_recovery' ), 10, 0 );
-		add_action( 'init', array( self::class, 'schedule_privacy_purge' ), 10, 0 );
+		// After modules boot (25), so their purge targets are included.
+		add_action( 'init', array( self::class, 'schedule_privacy_purge' ), 30, 0 );
 		add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'register_privacy_exporters' ), 10, 1 );
 		add_filter( 'wp_privacy_personal_data_erasers', array( self::class, 'register_privacy_erasers' ), 10, 1 );
 		add_action( 'delete_user', array( self::class, 'on_delete_user' ), 10, 1 );
@@ -554,7 +561,9 @@ final class Kernel {
 
 				$states = array();
 
-				foreach ( MigrationRunner::PLATFORM as $component ) {
+				$components = null === self::$migrations ? MigrationRunner::PLATFORM : self::$migrations->components();
+
+				foreach ( $components as $component ) {
 					$states[ $component ] = $schema->state( $component )->value;
 				}
 
@@ -662,12 +671,15 @@ final class Kernel {
 		$clock        = new PeriodClock();
 		$runner       = new PurgeRunner(
 			new RetentionSettings( $settings ),
-			array(
-				new JobsPrivacy( $queue ),
-				new AuditLogPrivacy(),
-				new DiagnosticLogPrivacy(),
-				new AiRequestsPrivacy( $transactions, $schema ),
-				new AiCountersPrivacy( $transactions, $clock, $schema ),
+			array_merge(
+				array(
+					new JobsPrivacy( $queue ),
+					new AuditLogPrivacy(),
+					new DiagnosticLogPrivacy(),
+					new AiRequestsPrivacy( $transactions, $schema ),
+					new AiCountersPrivacy( $transactions, $clock, $schema ),
+				),
+				self::module_runner()?->purge_targets() ?? array()
 			),
 			$logger
 		);
@@ -780,16 +792,30 @@ final class Kernel {
 		$clock        = new PeriodClock();
 
 		return new PrivacyCoordinator(
-			array(
-				new JobsPrivacy( $jobs ),
-				new AuditLogPrivacy(),
-				new DiagnosticLogPrivacy(),
-				new AiRequestsPrivacy( $transactions ),
-				new AiCountersPrivacy( $transactions, $clock ),
-				new DisclosurePrivacy(),
+			array_merge(
+				array(
+					new JobsPrivacy( $jobs ),
+					new AuditLogPrivacy(),
+					new DiagnosticLogPrivacy(),
+					new AiRequestsPrivacy( $transactions ),
+					new AiCountersPrivacy( $transactions, $clock ),
+					new DisclosurePrivacy(),
+				),
+				self::module_runner()?->personal_data_handlers() ?? array()
 			),
 			$logger
 		);
+	}
+
+	/**
+	 * The module runner, once the container is built.
+	 *
+	 * @return ModuleRunner|null
+	 */
+	private static function module_runner(): ?ModuleRunner {
+		$modules = self::$container?->get( ModuleRegistry::class );
+
+		return $modules instanceof ModuleRunner ? $modules : null;
 	}
 
 	/**
