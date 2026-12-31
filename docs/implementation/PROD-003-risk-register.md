@@ -17,7 +17,7 @@
 | R21 | The database loses a committed lock (crash with relaxed durability, restore from backup) or a provider plugin retries internally | Medium | Warn on the durability setting, check provider usage after a restore, verify provider behaviour. Provider plugin retries not yet tested | AIW-701, AIW-801 |
 | R22 | A third-party CI action or a test dependency is compromised | Medium | Read-only token, no secrets in CI, lock file; pin actions to commit ids before release. **Actions pinned** in AIW-904 | AIW-904 |
 | R9 | Cost figures differ from invoices (estimates, missing usage, changed prices) | Medium | Label estimates, price snapshots, flag unknown usage | AIW-605 |
-| R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks. The 30-second limit is untested | AIW-502, AIW-903, FU-3 (AIW2-104) |
+| R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks. Proven for a 30-second limit with a local fake provider ([FU-3](FU-3-host-limit.md)); real model reply times are not measured | AIW-502, AIW-903, AIW2-104 |
 | R11 | Activation or upgrade fails half way | High | Lock, verify, additive steps, disable the component | AIW-401 |
 | R12 | Personal data survives erasure | High | Own exporter and eraser, per-table tests | AIW-505 |
 | R13 | Availability checks are slow or cost money | Medium | Cache, never on page render, test real providers. Official provider plugins not yet tested | AIW-702, AIW-803 |
