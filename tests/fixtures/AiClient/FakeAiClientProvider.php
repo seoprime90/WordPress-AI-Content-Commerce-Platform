@@ -32,7 +32,8 @@ final class FakeAiClientProvider extends AbstractApiProvider {
 	 * @return string
 	 */
 	protected static function baseUrl(): string { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
-		return self::BASE_URL;
+		// The host-limit proof (tools/host-limit) points this at a local server.
+		return getenv( 'AIW_FAKE_AI_BASE_URL' ) ?: self::BASE_URL; // phpcs:ignore Universal.Operators.DisallowShortTernary.Found
 	}
 
 	/**
