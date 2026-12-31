@@ -30,6 +30,8 @@ parser so no library is needed. The system, not the file, assigns version number
 - Warnings: unknown target or task (including a product type that is not currently registered), unknown header field, text that looks like a key or password.
 - A Skill with errors can be saved as a draft but not activated.
 
+Size limits are 32 KiB for one Skill file and 64 KiB for the composed instructions, in UTF-8 bytes.
+
 ## Scopes
 | Type | Matches | Studio |
 |---|---|---|
