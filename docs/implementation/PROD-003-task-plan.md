@@ -251,11 +251,12 @@ Owner: Claude Code · Depends on: AIW-801, AIW-604, AIW-505 · Risk: Medium · E
 - **Test:** The scenario itself.
 
 ### AIW-803 Manual test with a real provider
-Owner: Product Owner · Depends on: AIW-802 · Risk: Medium · Effort: S · Status: Not started (waits for the Product Owner; [runbook](AIW-803-manual-test.md))
+Owner: Product Owner · Depends on: AIW-802 · Risk: Medium · Effort: S · Status: Done (31 December 2026; [runbook](AIW-803-manual-test.md))
 
 - **Work:** Owner installs a provider plugin and key on a test site, sets a monthly budget, reads and acknowledges the warning, and follows a written script (decision D4).
 - **Accept:** Request succeeds; usage and cost recorded; no key in any log.
 - **Test:** Scripted manual run with evidence.
+- **Evidence:** reported by the Product Owner: Narra Router, `gpt-6-luna-free`, HTTP 200, output `AIW803 ok`, cost 3 micro-USD, settled with no remaining reservation and the lock released; the leak check of step 11 passed (attested). Raw replies and query results are not in the repository ([report, section 6](milestone-1-report.md#6-real-provider-verification-aiw-803)).
 
 ## Stage 9. Security and integration quality gates
 
@@ -284,11 +285,12 @@ Owner: Claude Code · Depends on: AIW-802, AIW-504 · Risk: Medium · Effort: S 
 - **Evidence:** full CI matrix (PHP 8.2 to 8.5, WordPress 7.0 and latest, MySQL 8.4, MariaDB 10.11 and 11.4), WooCommerce and activation jobs; integration suite within 128 MB; Persian round trips and catalogue check. There is no admin screen yet, so right-to-left layout is not verified and must be checked with each screen. The 30-second shared-hosting limit was not tested; see FU-3.
 
 ### AIW-904 Milestone report and documentation
-Owner: Claude Code · Depends on: AIW-803, AIW-901, AIW-902, AIW-903 · Risk: Low · Effort: S · Status: Not started
+Owner: Claude Code · Depends on: AIW-803, AIW-901, AIW-902, AIW-903 · Risk: Low · Effort: S · Status: Done (31 December 2026)
 
 - **Work:** Update status, risks and verification; report limits.
 - **Accept:** Owner can accept or reject on recorded evidence.
 - **Test:** Document checks.
+- **Evidence:** [Milestone 1 completion report](milestone-1-report.md), reviewed by Google Antigravity. The Product Owner's acceptance of the milestone is separate and not yet recorded.
 
 ## Follow-up tasks (not scheduled)
 Found while drafting [ADR-016](../ADRs/ADR-016-hybrid-providers.md). They are implementation work, are not

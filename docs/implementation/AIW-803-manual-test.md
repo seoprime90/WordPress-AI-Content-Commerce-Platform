@@ -1,5 +1,8 @@
 # AIW-803: manual test with a real provider
 
+**Run and reported as passed on 31 December 2026**; see the
+[milestone report](milestone-1-report.md#6-real-provider-verification-aiw-803). The procedure is kept for repeat runs.
+
 Run by the **Product Owner** on a disposable site. It sends one paid request. AIW-803 is Done only after
 the [evidence](#13-evidence-to-send-back) is reviewed.
 

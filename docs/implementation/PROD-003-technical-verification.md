@@ -95,6 +95,15 @@ Executed: a native XChaCha20-Poly1305 round trip and changed-context rejection o
 - **Real network / private-IP blocking:** `wp_safe_remote_request` private-IP rejection and live TLS/socket timeouts were not exercised over real sockets (all HTTP intercepted via `pre_http_request`).
 - **Unsupported / unavailable capabilities (Source only):** asynchronous media operations (no public builder method), provider idempotency keys, pre-call token counting, provider price data, streaming.
 
+## What AIW-803 showed (31 December 2026)
+
+One text request to Narra Router (`gpt-6-luna-free`) through the third-party add-on "AI Provider for OpenAI
+Compatible Servers" 1.1.0 succeeded and settled, as reported by the Product Owner
+([report](milestone-1-report.md#6-real-provider-verification-aiw-803)). It did not exercise the official
+provider plugins, their availability checks or retries, error replies, or thought tokens: those remain
+**Experiment**. Found while preparing it: that add-on raises the request timeout to 120 seconds, so the
+adapter now holds requests made under the execution lock to 30 seconds with no redirects.
+
 ## Limitations for the planned adapter
 1. **Non-persistent object cache (`wp_cache_*`) on shared hosting:** Without Redis/Memcached, `WP_AI_Client_Cache` is request-scoped. Calling `getProviderModel()` on an API-based provider will trigger an extra `GET /models` per PHP request (unless the provider caches models statically or overrides `createModelMetadataForExplicitModelIds()` on WP 7.2 / SDK 1.5+). That `GET /models` also throws raw SDK exceptions (`ClientException`, `ServerException`, `NetworkException`, `InvalidArgumentException`) instead of returning `WP_Error`, and does not inherit the builder's `using_request_options()` timeout.
 2. **Paid availability checks:** Calling `isProviderConfigured()` or any unscoped `PromptBuilder` method (`is_supported_*()`, `findModelsMetadataForSupport()`, `using_model_preference()`) can trigger a paid 1-token `POST /chat/completions` on providers using `GenerateTextApiBasedProviderAvailability`.
