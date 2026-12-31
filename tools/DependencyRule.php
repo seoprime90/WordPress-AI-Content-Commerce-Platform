@@ -9,11 +9,15 @@ namespace Aiw\Tools;
 
 /**
  * A component may depend on contracts and on itself, never on another component's internals.
- * Only the WordPress AI Client adapter may touch the AI Client.
+ * Only the WordPress AI Client adapter may touch the AI Client. Only adapters may call out over the
+ * network. Provider secrets are read by adapters and managed by routes, and nothing reads the
+ * WordPress Connectors ones (ADR-009, ADR-016).
  */
 final class DependencyRule {
 
 	private const AI_CLIENT_HOME = 'Gateway/Adapters/WpAiClient';
+
+	private const NETWORK = '/^\\\\?(wp_(safe_)?remote_\w+|curl_\w+|p?fsockopen|stream_socket_client|WP_Http(_\w+)?|WpOrg\\\\+Requests(\\\\+\w+)*)$/i';
 
 	/**
 	 * Violations in one plugin source file.
@@ -35,6 +39,18 @@ final class DependencyRule {
 
 			if ( self::AI_CLIENT_HOME !== $component && $token->is( array( T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_CONSTANT_ENCAPSED_STRING ) ) && preg_match( '/wp_ai_client|WordPress\\\\+AiClient/i', $token->text ) ) {
 				$violations[] = sprintf( '%s:%d uses the AI Client outside its adapter: %s', $path, $token->line, $token->text );
+			}
+
+			if ( $token->is( array( T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_CONSTANT_ENCAPSED_STRING ) ) ) {
+				$word = trim( $token->text, '\'"' );
+
+				if ( 0 !== strpos( $path, 'Gateway/Adapters/' ) && preg_match( self::NETWORK, $word ) ) {
+					$violations[] = sprintf( '%s:%d calls out over the network outside an adapter: %s', $path, $token->line, $word );
+				}
+
+				if ( false !== stripos( $word, 'connectors_ai_' ) || self::misuses_secrets( $word, $path ) ) {
+					$violations[] = sprintf( '%s:%d may not touch provider secrets: %s', $path, $token->line, $word );
+				}
 			}
 
 			// "use Aiw\{ ... }" would hide which components are used.
@@ -64,6 +80,24 @@ final class DependencyRule {
 		}
 
 		return $violations;
+	}
+
+	/**
+	 * Whether a name is a secret contract used outside its places.
+	 *
+	 * @param string $word A name or string literal.
+	 * @param string $path Path relative to plugin/src.
+	 * @return bool
+	 */
+	private static function misuses_secrets( string $word, string $path ): bool {
+		$homes = array(
+			'CredentialReader' => '#^(Contracts/|Gateway/Adapters/|Kernel\.php$)#',
+			'CredentialAdmin'  => '#^(Contracts/|Gateway/Rest/|Kernel\.php$)#',
+		);
+		$parts = explode( '\\', $word );
+		$name  = end( $parts );
+
+		return isset( $homes[ $name ] ) && ! preg_match( $homes[ $name ], $path );
 	}
 
 	/**
