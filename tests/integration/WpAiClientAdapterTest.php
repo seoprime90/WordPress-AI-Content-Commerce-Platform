@@ -47,6 +47,20 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 	private array $calls = array();
 
 	/**
+	 * Timeout of the last intercepted request, by method.
+	 *
+	 * @var array<string, float>
+	 */
+	private array $timeouts = array();
+
+	/**
+	 * Redirect limit of the last intercepted request, by method.
+	 *
+	 * @var array<string, int>
+	 */
+	private array $redirects = array();
+
+	/**
 	 * Decoded body of the last generation request.
 	 *
 	 * @var array<string, mixed>
@@ -129,7 +143,9 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function intercept( $pre, array $args, string $url ) {
-		$this->calls[] = $args['method'] . ' ' . $url;
+		$this->calls[]                      = $args['method'] . ' ' . $url;
+		$this->timeouts[ $args['method'] ]  = (float) $args['timeout'];
+		$this->redirects[ $args['method'] ] = (int) $args['redirection'];
 
 		if ( str_ends_with( $url, '/models' ) ) {
 			return $this->models_reply;
@@ -177,6 +193,29 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( 30.0, FakeAiClientTextGenerationModel::$last_timeout );
+	}
+
+	/**
+	 * A provider add-on that raises the timeout on the request itself is held to 30 s, for this call only.
+	 */
+	public function test_a_provider_cannot_lengthen_the_call(): void {
+		add_filter(
+			'http_request_args',
+			static function ( array $args ): array {
+				$args['timeout'] = 120;
+
+				return $args;
+			}
+		);
+
+		// The model lookup runs under the execution lock too, so it is held as well.
+		$this->run_request();
+		$this->assertSame( array( 30.0, 30.0 ), array( $this->timeouts['GET'], $this->timeouts['POST'] ) );
+		// Each redirect would get its own 30 s.
+		$this->assertSame( array( 0, 0 ), array( $this->redirects['GET'], $this->redirects['POST'] ) );
+
+		wp_remote_post( 'https://example.com/other', array( 'body' => '{}' ) );
+		$this->assertSame( 120.0, $this->timeouts['POST'] );
 	}
 
 	/**

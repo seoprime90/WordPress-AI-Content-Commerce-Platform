@@ -20,6 +20,59 @@ provider. Steps 2, 3 and 12, and everything about a real provider, have **not** 
 **Stop and report** at the first result that differs from "Expect". Do not send the request a second
 time, and do not raise a limit to get past a refusal.
 
+## Running it against Narra Router (OpenAI-compatible)
+
+The official provider plugins fix their own endpoint, so a custom base URL uses the WordPress.org add-on
+[AI Provider for OpenAI Compatible Servers](https://wordpress.org/plugins/ai-provider-for-openai-compatible-servers/)
+1.1.0. It is a third-party plugin that sits in the request path and can read the key, its endpoint is a
+setting any administrator can change, and it lifts WordPress's unsafe-address check for that endpoint. This
+is for the disposable AIW-803 site only, not a supported way to run a site. The platform uses its existing
+`ai-client` adapter; no `CredentialVault` is involved.
+
+**Still do from steps 1 and 3:** give the provider account a small hard spending limit or prepaid balance
+(the plugin's budget does not limit it), and note its usage figure before you start.
+
+**The rest of steps 1 to 3 is replaced** by one command, run in your own terminal (needs Docker), from a checkout of `main`:
+
+```bash
+tools/aiw803-site.sh
+```
+
+After building the site it asks for the key at a hidden prompt and gives it to the web server process as
+`OPENAI_COMPATIBLE_SERVERS_API_KEY`, so WordPress never stores it. **Do not type the key into Settings →
+Connectors**, which would store it unencrypted in the database. Anyone who controls Docker on this machine
+can still read it while the container runs. Use a new key; never one that has appeared in a chat.
+
+Then follow steps 4 to 11 inside the container. In step 4, run the lines the script printed **instead of**
+the `SITE=`, `WP_USER=` and `read ... WP_APP` lines. In step 11, run this before the `grep` commands, to
+show the database holds no key either:
+
+```bash
+wp option list --search='connectors_*' --format=json >> /tmp/aiw803-dump.txt
+```
+
+Use these values:
+
+| Step | Value |
+|---|---|
+| 6 | `PROVIDER=openai-compatible-servers`, `MODEL=gpt-6-luna-free` |
+| 6 | `IN=50000`, `OUT=133334`, `DATE` = the day you check the price |
+| 8 | `provider` is `openai-compatible-servers` |
+
+**Price.** The provider charges in Rupiah: on 31 December 2026 its catalogue listed `gpt-6-luna-free` at
+IDR 750 input and IDR 2,000 output per million tokens. The values above are those divided by 15,000 IDR per
+US dollar, a deliberately low rate so the platform never counts less than the real cost. In micro-dollars:
+`IDR price × 1,000,000 ÷ 15,000`, rounded up. Check both
+[the catalogue](https://router.bynara.id/pricing) and the rate on the day. The other two models
+(`lfm3-1.7b`, `glm-5.3-flash-free`) spend output tokens on reasoning and may return no text within 256.
+
+**One result to expect as possible.** If the provider adds its own hidden instructions, the reported input
+tokens can cost more than the reservation. The platform then warns and locks real requests. That is the
+safeguard working: stop and report it.
+
+**Step 12:** `exit` the container, run `tools/aiw803-site.sh down` on your machine, revoke the key at the
+provider and note its final usage.
+
 ## 1. Prerequisites
 
 - A new WordPress 7.0+ test site with PHP 8.2+, holding no real data and no plugins except those below.

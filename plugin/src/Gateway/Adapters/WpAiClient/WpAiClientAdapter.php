@@ -51,6 +51,11 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	private const SNAPSHOT = 'aiw_ai_models';
 
 	/**
+	 * Longest one generation call may wait, because the execution lock's deadline counts from it.
+	 */
+	private const TIMEOUT_SECONDS = 30;
+
+	/**
 	 * Creates the adapter.
 	 *
 	 * @param Redactor $redactor Applied to every error message.
@@ -133,6 +138,32 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	 * @throws ProviderError On any failure.
 	 */
 	public function execute( ModelInfo $model, AiRequest $request ): ProviderResult {
+		// The execution lock is held, so every request made here is held on the wire: a provider
+		// add-on can raise the timeout itself, and each redirect would get its own.
+		$clamp = static function ( array $args ): array {
+			$args['timeout']     = self::TIMEOUT_SECONDS;
+			$args['redirection'] = 0;
+
+			return $args;
+		};
+		add_filter( 'http_request_args', $clamp, PHP_INT_MAX );
+
+		try {
+			return $this->call( $model, $request );
+		} finally {
+			remove_filter( 'http_request_args', $clamp, PHP_INT_MAX );
+		}
+	}
+
+	/**
+	 * Finds the model and asks it.
+	 *
+	 * @param ModelInfo $model   Chosen model.
+	 * @param AiRequest $request What to send.
+	 * @return ProviderResult
+	 * @throws ProviderError On any failure.
+	 */
+	private function call( ModelInfo $model, AiRequest $request ): ProviderResult {
 		$instance = $this->find( $model );
 
 		try {
@@ -294,7 +325,7 @@ final class WpAiClientAdapter implements ProviderAdapter {
 			->using_model( $instance )
 			->using_max_tokens( $request->maxOutputTokens ) // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 			// Fixed, because the gateway's execution-lock deadline is counted from it.
-			->using_request_options( RequestOptions::fromArray( array( RequestOptions::KEY_TIMEOUT => 30 ) ) );
+			->using_request_options( RequestOptions::fromArray( array( RequestOptions::KEY_TIMEOUT => self::TIMEOUT_SECONDS ) ) );
 
 		if ( '' !== $request->instructions ) {
 			$builder->using_system_instruction( $request->instructions );
