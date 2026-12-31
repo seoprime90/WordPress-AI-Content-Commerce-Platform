@@ -474,6 +474,10 @@ msgstr ""
 msgid "The request has arguments this route does not accept."
 msgstr ""
 
+#: src/Gateway/Rest/OptionWriter.php
+msgid "The settings changed since they were loaded. Load them again and repeat your change."
+msgstr ""
+
 #: src/Gateway/Rest/AiRoutes.php
 msgid "The warning has changed. Read it again before accepting."
 msgstr ""

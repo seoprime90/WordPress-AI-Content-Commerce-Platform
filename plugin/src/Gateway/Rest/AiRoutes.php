@@ -49,6 +49,13 @@ final class AiRoutes {
 	private const REQUEST_COLUMNS = 'id, request_uuid, attempt_no, user_id, module, task, adapter, provider, model, reported_model, state, outcome, error_class, cost_micros, cost_source, input_tokens, output_tokens, latency_ms, blocking, created_at, settled_at';
 
 	/**
+	 * Writes the settings these routes edit.
+	 *
+	 * @var OptionWriter
+	 */
+	private readonly OptionWriter $settings;
+
+	/**
 	 * Creates the description.
 	 *
 	 * @param AiGateway            $gateway    Gateway.
@@ -65,9 +72,10 @@ final class AiRoutes {
 		private readonly SpendingLockResolver $resolver,
 		private readonly BudgetLedger $ledger,
 		private readonly Disclosure $disclosure,
-		private readonly AuditLog $audit,
+		AuditLog $audit,
 		private readonly PeriodClock $clock
 	) {
+		$this->settings = new OptionWriter( $audit );
 	}
 
 	/**
@@ -90,10 +98,11 @@ final class AiRoutes {
 
 		return array(
 			new Route( 'GET', '/ai/models', array(), $manage, fn(): array => $this->models() ),
-			new Route( 'GET', '/ai/policy', array(), $manage, fn(): object => (object) get_option( self::POLICY_OPTION, array() ) ),
+			new Route( 'GET', '/ai/policy', array(), $manage, fn(): object => $this->policy() ),
 			new Route( 'PUT', '/ai/policy', $this->policy_args(), $manage, fn( array $args, int $user ): object => $this->put_policy( $args, $user ) ),
 			new Route( 'GET', '/ai/budgets', array(), $manage, fn(): array => $this->budgets() ),
 			new Route( 'PUT', '/ai/budgets', $this->budget_args(), $manage, fn( array $args, int $user ): array => $this->put_budgets( $args, $user ) ),
+			new Route( 'GET', '/ai/prices', array(), $manage, fn(): array => $this->prices() ),
 			new Route( 'PUT', '/ai/prices', $this->price_args(), $manage, fn( array $args, int $user ): array => $this->put_prices( $args, $user ) ),
 			new Route( 'POST', '/ai/test-requests', $this->test_args(), array( 'aiw_manage_ai', 'aiw_use_ai' ), fn( array $args, int $user ): array => $this->test_request( $args, $user ) ),
 			new Route( 'GET', '/ai/requests', $this->page_args(), array( 'aiw_view_usage' ), fn( array $args ): WP_REST_Response => $this->requests( $args ) ),
@@ -126,22 +135,69 @@ final class AiRoutes {
 	}
 
 	/**
+	 * The stored policy and its version.
+	 *
+	 * @return object
+	 */
+	private function policy(): object {
+		list( $policy, $version ) = $this->settings->read( self::POLICY_OPTION );
+
+		return (object) ( array( 'version' => $version ) + $policy );
+	}
+
+	/**
+	 * Every stored price, including those of providers that are not configured now.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function prices(): array {
+		list( $stored, $version ) = $this->settings->read( self::PRICES_OPTION );
+
+		$prices = array();
+
+		foreach ( $stored as $adapter => $providers ) {
+			foreach ( is_array( $providers ) ? $providers : array() as $provider => $models ) {
+				foreach ( is_array( $models ) ? $models : array() as $model => $price ) {
+					if ( is_array( $price ) ) {
+						$prices[] = array(
+							'adapter'  => (string) $adapter,
+							'provider' => (string) $provider,
+							'model'    => (string) $model,
+							'input'    => $price['input'] ?? null,
+							'output'   => $price['output'] ?? null,
+							'date'     => $price['date'] ?? null,
+						);
+					}
+				}
+			}
+		}
+
+		return array(
+			'prices'  => $prices,
+			'version' => $version,
+		);
+	}
+
+	/**
 	 * Replaces the whole policy. A level left out no longer exists, so its tasks are refused or fall
 	 * to a wider level.
 	 *
 	 * @param array<string, mixed> $args Validated levels.
 	 * @param int                  $user Acting user.
 	 * @return object
-	 * @throws RestError When no level is given.
+	 * @throws RestError When no level is given, or the policy changed since it was loaded.
 	 */
 	private function put_policy( array $args, int $user ): object {
+		$version = $args['version'];
+		unset( $args['version'] );
+
 		if ( ! $args ) {
 			throw new RestError( 'aiw_invalid_request', __( 'Give at least one of global, studios or tasks.', 'aiw-platform' ), 400 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
 		}
 
-		$this->save( self::POLICY_OPTION, $args, 'ai_policy_updated', $user );
+		$this->settings->replace( self::POLICY_OPTION, $version, static fn(): array => $args, 'ai_policy_updated', $user );
 
-		return (object) $args;
+		return $this->policy();
 	}
 
 	/**
@@ -152,6 +208,8 @@ final class AiRoutes {
 	 */
 	private function budgets(): array {
 		global $wpdb;
+
+		list( , $version ) = $this->settings->read( BudgetConfigStore::OPTION );
 
 		$config = ( new BudgetConfigStore() )->read();
 		$period = $this->clock->site_period();
@@ -170,6 +228,7 @@ final class AiRoutes {
 		}
 
 		return array(
+			'version'                  => $version,
 			'configured'               => $config->has_site_budget(),
 			'currency'                 => BudgetConfig::CURRENCY,
 			'site_monthly_micros'      => $config->site_monthly_micros,
@@ -198,16 +257,24 @@ final class AiRoutes {
 		}
 
 		$config = new BudgetConfig( $args['site_monthly_micros'], $args['user_daily_micros'], $args['user_requests_per_minute'], $args['allow_unknown_price'] );
-		$before = ( new BudgetConfigStore() )->read()->to_storage();
 
-		$this->audit->record( $user, 'ai_budgets_updated', new ObjectRef( 'option', BudgetConfigStore::OPTION ), $before, $config->to_storage() );
-		( new BudgetConfigStore() )->save( $config );
+		$this->settings->replace(
+			BudgetConfigStore::OPTION,
+			$args['version'],
+			static fn(): array => $config->to_storage(),
+			'ai_budgets_updated',
+			$user,
+			static function () use ( $config ): void {
+				( new BudgetConfigStore() )->save( $config );
+			}
+		);
 
 		return $this->budgets();
 	}
 
 	/**
-	 * Replaces every price entry.
+	 * Replaces the price list. Prices of a provider that is not configured now are kept unless the
+	 * list names that provider, so editing what is on screen never drops them.
 	 *
 	 * @param array<string, mixed> $args Validated list.
 	 * @param int                  $user Acting user.
@@ -236,9 +303,31 @@ final class AiRoutes {
 			);
 		}
 
-		$this->save( self::PRICES_OPTION, $stored, 'ai_prices_updated', $user );
+		$offered = array();
 
-		return array( 'prices' => $args['prices'] );
+		foreach ( ModelResolver::from_options( $this->adapters )->catalogue() as $model ) {
+			$offered[ $model->adapter ][ $model->provider ] = true;
+		}
+
+		$this->settings->replace(
+			self::PRICES_OPTION,
+			$args['version'],
+			static function ( array $before ) use ( $stored, $offered ): array {
+				foreach ( $before as $adapter => $providers ) {
+					foreach ( is_array( $providers ) ? $providers : array() as $provider => $models ) {
+						if ( ! isset( $offered[ $adapter ][ $provider ] ) && ! isset( $stored[ $adapter ][ $provider ] ) ) {
+							$stored[ $adapter ][ $provider ] = $models;
+						}
+					}
+				}
+
+				return $stored;
+			},
+			'ai_prices_updated',
+			$user
+		);
+
+		return $this->prices();
 	}
 
 	/**
@@ -414,19 +503,6 @@ final class AiRoutes {
 		throw new RestError( 'aiw_not_found', __( 'There is no warning for this provider.', 'aiw-platform' ), 404 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
 	}
 
-	/**
-	 * Audits, then stores, so a change is never left without its record.
-	 *
-	 * @param string               $option Option name.
-	 * @param array<string, mixed> $value  New value.
-	 * @param string               $action Audit action.
-	 * @param int                  $user   Acting user.
-	 * @return void
-	 */
-	private function save( string $option, array $value, string $action, int $user ): void {
-		$this->audit->record( $user, $action, new ObjectRef( 'option', $option ), (array) get_option( $option, array() ), $value );
-		update_option( $option, $value, false );
-	}
 
 	/**
 	 * Schema of PUT /ai/policy.
@@ -469,6 +545,7 @@ final class AiRoutes {
 		);
 
 		return array(
+			'version' => $id,
 			'global'  => $policy,
 			'studios' => $levels,
 			'tasks'   => $levels,
@@ -506,6 +583,10 @@ final class AiRoutes {
 		);
 
 		return array(
+			'version'                  => array(
+				'type'     => 'string',
+				'required' => true,
+			),
 			'site_monthly_micros'      => array(
 				'type'     => 'integer',
 				'required' => true,
@@ -538,7 +619,8 @@ final class AiRoutes {
 		);
 
 		return array(
-			'prices' => array(
+			'version' => $id,
+			'prices'  => array(
 				'type'     => 'array',
 				'required' => true,
 				'items'    => array(

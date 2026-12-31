@@ -43,6 +43,15 @@ final class TaskList implements TaskRegistry {
 	}
 
 	/**
+	 * Every declared task.
+	 *
+	 * @return TaskDefinition[]
+	 */
+	public function all(): array {
+		return array_values( $this->tasks );
+	}
+
+	/**
 	 * A task by id.
 	 *
 	 * @param string $id Task id.

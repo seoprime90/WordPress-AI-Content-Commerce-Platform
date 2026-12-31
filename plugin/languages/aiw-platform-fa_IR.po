@@ -421,3 +421,6 @@ msgstr "در دسترس نیست"
 
 msgid "Failed"
 msgstr "ناموفق"
+
+msgid "The settings changed since they were loaded. Load them again and repeat your change."
+msgstr "تنظیمات پس از بارگیری تغییر کرده است. آن‌ها را دوباره بارگیری کنید و تغییر خود را تکرار کنید."

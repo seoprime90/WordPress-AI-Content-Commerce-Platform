@@ -90,7 +90,7 @@ class RestTest extends RealTablesTestCase {
 			}
 		}
 
-		$this->assertSame( 13, $closed );
+		$this->assertSame( 17, $closed );
 	}
 
 	/**

@@ -214,10 +214,18 @@ final class AiRoutesTest extends RealTablesTestCase {
 			'POST /ai/reconciliations/1/resolve',
 			'GET /ai/disclosure',
 			'POST /ai/disclosure/acknowledge',
+			'GET /ai/prices',
+			'GET /ai/tasks',
+			'GET /ai/providers',
+			'GET /ai/usage',
 		);
 		$bodies = array(
-			'PUT /ai/budgets'                    => $this->budget( 1 ),
-			'PUT /ai/prices'                     => array( 'prices' => array() ),
+			'PUT /ai/policy'                     => array( 'version' => 'x' ),
+			'PUT /ai/budgets'                    => $this->budget( 1 ) + array( 'version' => 'x' ),
+			'PUT /ai/prices'                     => array(
+				'prices'  => array(),
+				'version' => 'x',
+			),
 			'POST /ai/test-requests'             => array( 'input' => 'x' ),
 			'POST /ai/disclosure/acknowledge'    => array(
 				'adapter'  => 'ai-client',
@@ -382,6 +390,81 @@ final class AiRoutesTest extends RealTablesTestCase {
 		$this->assertSame( 200, $this->call( 'POST', '/ai/test-requests', $body )->get_status() );
 		$this->assertSame( 'aiw_duplicate', $this->call( 'POST', '/ai/test-requests', $body )->get_data()['code'] );
 		$this->assertCount( 1, preg_grep( '/^POST /', $this->calls ) );
+	}
+
+	/**
+	 * Of two administrators saving what they both loaded, the second is refused and nothing of
+	 * theirs is stored or audited.
+	 */
+	public function test_a_stale_save_is_refused() {
+		global $wpdb;
+
+		$audited = static fn(): int => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $wpdb->prefix . 'aiw_audit_log' ) );
+		$bodies  = array(
+			'/ai/policy'  => $this->policy(),
+			'/ai/prices'  => $this->prices(),
+			'/ai/budgets' => $this->budget( 100 ),
+		);
+
+		foreach ( $bodies as $path => $body ) {
+			$body['version'] = ( (array) $this->call( 'GET', $path )->get_data() )['version'];
+			$this->assertSame( 200, $this->call( 'PUT', $path, $body )->get_status(), $path );
+
+			$before = $audited();
+			$stale  = $this->call( 'PUT', $path, $body );
+			$this->assertSame( 409, $stale->get_status(), $path );
+			$this->assertSame( 'aiw_conflict', $stale->get_data()['code'], $path );
+			$this->assertSame( $before, $audited(), $path );
+
+			// The version returned by a save is good for the next one.
+			$body['version'] = ( (array) $this->call( 'GET', $path )->get_data() )['version'];
+			$this->assertSame( 200, $this->call( 'PUT', $path, $body )->get_status(), $path );
+		}
+	}
+
+	/**
+	 * Saving the prices on screen keeps those of a provider that is not there now.
+	 */
+	public function test_prices_of_an_unconfigured_provider_are_kept() {
+		$kept = array(
+			'input'  => 5,
+			'output' => 6,
+			'date'   => '2026-01-01',
+		);
+		update_option( 'aiw_ai_prices', array( 'ai-client' => array( 'gone' => array( 'old-model' => $kept ) ) ), false );
+
+		$this->assertSame( 200, $this->call( 'PUT', '/ai/prices', $this->prices() )->get_status() );
+		$this->assertSame( array( 'old-model' => $kept ), get_option( 'aiw_ai_prices' )['ai-client']['gone'] );
+		$this->assertContains( 'old-model', array_column( $this->call( 'GET', '/ai/prices' )->get_data()['prices'], 'model' ) );
+
+		// A configured provider left out of the list loses its prices.
+		$this->call( 'PUT', '/ai/prices', array( 'prices' => array() ) );
+		$this->assertSame( array( 'gone' ), array_keys( get_option( 'aiw_ai_prices' )['ai-client'] ) );
+	}
+
+	/**
+	 * The screens learn which tasks and providers exist and what a month cost.
+	 */
+	public function test_tasks_providers_and_usage() {
+		$this->assertContains( 'core.test', array_column( $this->call( 'GET', '/ai/tasks' )->get_data(), 'id' ) );
+
+		$providers = $this->call( 'GET', '/ai/providers' )->get_data();
+		$this->assertSame( 'ai-client', $providers[0]['adapter'] );
+		$this->assertTrue( $providers[0]['configured'] );
+		$this->assertContains( FakeAiClientProvider::PROVIDER_ID, array_column( $providers[0]['providers'], 'id' ) );
+
+		$this->assertSame( array(), $this->call( 'GET', '/ai/usage' )->get_data()['studios'] );
+		$this->configure();
+		$this->assertSame( 200, $this->call( 'POST', '/ai/test-requests', array( 'input' => 'Hello' ) )->get_status() );
+
+		$usage = $this->call( 'GET', '/ai/usage' )->get_data();
+		$this->assertSame( 'core', $usage['studios'][0]['module'] );
+		$this->assertSame( 13, $usage['studios'][0]['cost_micros'] );
+		$this->assertSame( 0, $usage['studios'][0]['unknown_cost_attempts'] );
+		$this->assertSame( 'fake-alpha', $usage['models'][0]['model'] );
+		$this->assertSame( $this->admin, $usage['users'][0]['user_id'] );
+		$this->assertSame( array(), $this->call( 'GET', '/ai/usage', array( 'period' => '2000-01' ) )->get_data()['tasks'] );
+		$this->assertSame( 400, $this->call( 'GET', '/ai/usage', array( 'period' => '2000-13' ) )->get_status() );
 	}
 
 	/**
@@ -554,6 +637,12 @@ final class AiRoutesTest extends RealTablesTestCase {
 	 * @return WP_REST_Response
 	 */
 	private function call( string $method, string $path, array $body = array() ): WP_REST_Response {
+		// Send the version a screen would have loaded, unless the test gives one.
+		if ( 'PUT' === $method && $body && ! isset( $body['version'] ) && in_array( $path, array( '/ai/policy', '/ai/prices', '/ai/budgets' ), true ) ) {
+			$loaded          = (array) $this->call( 'GET', $path )->get_data();
+			$body['version'] = $loaded['version'] ?? '';
+		}
+
 		$request = new WP_REST_Request( $method, '/aiw/v1' . $path );
 
 		if ( 'GET' === $method ) {
