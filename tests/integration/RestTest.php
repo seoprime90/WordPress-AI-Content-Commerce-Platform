@@ -78,7 +78,7 @@ class RestTest extends RealTablesTestCase {
 				continue;
 			}
 
-			$path = preg_replace( array( '/\(\?P<uuid>[^)]*\)/', '/\(\?P<id>[^)]*\)/' ), array( $uuid, '1' ), $route );
+			$path = preg_replace( array( '/\(\?P<uuid>[^)]*\)/', '/\(\?P<id>[^)]*\)/', '/\(\?P<version>[^)]*\)/' ), array( $uuid, '1', '1' ), $route );
 
 			foreach ( $endpoints as $endpoint ) {
 				foreach ( array_keys( $endpoint['methods'] ) as $method ) {
@@ -90,7 +90,7 @@ class RestTest extends RealTablesTestCase {
 			}
 		}
 
-		$this->assertSame( 17, $closed );
+		$this->assertSame( 28, $closed );
 	}
 
 	/**

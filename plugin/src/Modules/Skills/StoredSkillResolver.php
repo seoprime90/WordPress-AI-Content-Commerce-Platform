@@ -58,17 +58,34 @@ final class StoredSkillResolver implements SkillResolver {
 	/**
 	 * Composes the Skills that match.
 	 *
-	 * Shortcut: parses every enabled Skill on each request; cache the parsed set when a site has
-	 * hundreds of them.
-	 *
 	 * @param SkillContext $context Context.
 	 * @return ResolvedSkills
 	 */
 	public function resolve( SkillContext $context ): ResolvedSkills {
+		return $this->compose( $context );
+	}
+
+	/**
+	 * As resolve(), optionally with one version standing in for its Skill, switched off or not.
+	 *
+	 * Shortcut: parses every enabled Skill on each request; cache the parsed set when a site has
+	 * hundreds of them.
+	 *
+	 * @param SkillContext                                               $context Context.
+	 * @param array{post_id: string, version: string, body: string}|null $instead Version to preview.
+	 * @return ResolvedSkills
+	 */
+	public function compose( SkillContext $context, ?array $instead = null ): ResolvedSkills {
+		$rows = self::active_versions( true );
+
+		if ( null !== $instead ) {
+			$rows = array_merge( array( $instead ), array_filter( $rows, static fn( array $row ): bool => $row['post_id'] !== $instead['post_id'] ) );
+		}
+
 		$parser     = new SkillParser();
 		$candidates = array();
 
-		foreach ( self::active_versions( true ) as $row ) {
+		foreach ( $rows as $row ) {
 			$skill = $parser->parse( $row['body'] )->skill;
 
 			// A version that no longer passes is left out. Two Skills cannot share an id: the older stays.

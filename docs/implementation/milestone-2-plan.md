@@ -68,8 +68,8 @@ before merge. "CC" is Claude Code, "AG" Google Antigravity.
 | AIW2-205 | Skip a repeatedly failing provider for a few minutes | CC | 103 | Low | Not started |
 | AIW2-301 | Skill format: parser and validator | AG, CC review | 001 | Medium | Done (PR #47) |
 | AIW2-302 | Skill composition and precedence (P1 to P14) | AG, CC review | 301 | Medium | Done (PR #47) |
-| AIW2-303 | Skills module: post type, `skill_versions`, activate and roll back, resolver | CC | 201, 207, 302 | High | In review |
-| AIW2-304 | Skills REST routes, import and export | CC | 303 | Medium | Not started |
+| AIW2-303 | Skills module: post type, `skill_versions`, activate and roll back, resolver | CC | 201, 207, 302 | High | Done (PR #52) |
+| AIW2-304 | Skills REST routes, import and export | CC | 303 | Medium | In review |
 | AIW2-305 | Skills screens: list, editor, validation, preview, versions | CC | 201, 304 | Medium | Not started |
 | AIW2-306 | Test cases and test runs through the Gateway, privacy callbacks | CC | 103, 208, 303 | High | Not started |
 | AIW2-401 | CredentialVault: environment and constant secrets bound to an origin | CC, AG review | 101 | Critical | Not started |

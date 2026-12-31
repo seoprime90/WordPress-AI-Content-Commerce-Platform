@@ -131,6 +131,13 @@ interface SkillResolver {
 }
 ```
 
+## Management API
+
+Routes under `aiw/v1/skills`, all needing `aiw_manage_skills`: list, create, validate, preview (free;
+`skill` and `version` preview a draft before activation), one Skill, its versions, save a version,
+activate, switch on or off, delete. Import posts the file text as `source`; export reads a version's
+`source`.
+
 ## Storage
 Private post type `aiw_skill` for identity, enabled state, the active version and saved test cases. Type,
 targets and the Skill id come from the active version's header; no two Skills may activate the same id. Bodies live in
