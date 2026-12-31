@@ -85,7 +85,8 @@ Every request that can cost money, from a Studio, module, job or route, goes thr
 Policy, reservation, the one-request execution lock (D10), usage, settlement, spending lock and audit
 apply to all three adapter kinds unchanged. Our adapters return `incursCost() === true`.
 
-**Current gaps.** These must be closed before any Studio module or direct adapter ships:
+**Current gaps.** These must be closed before any Studio module or direct adapter ships.
+Gaps 1 and 2 were closed by AIW2-101:
 
 1. `AdapterRegistry`, whose adapters can `execute()`, is in the service container. Modules receive the
    container in `register()` and `boot()`, and `Kernel::container()` is public. No module calls an

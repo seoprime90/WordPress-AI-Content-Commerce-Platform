@@ -27,7 +27,7 @@
 | R17 | V1 media and keyword features lack a supported credential route | High | Outside this milestone; decide before those stages (D7) | none |
 | R24 | Hybrid design: a changed endpoint or reference sends a secret or server variable elsewhere | Critical | Fixed name prefix, origin bound to every secret, permanent provider origin ([ADR-009 revision](../ADRs/ADR-009-credential-management.md)) | AIW2-401, AIW2-403 |
 | R25 | Hybrid design: stored secrets are read by other PHP on the site, or lost with the vault key | High | Cannot be prevented for other code; warn, prefer environment, fail closed, document re-entry | AIW2-402 |
-| R26 | Code bypasses the Gateway: modules can reach `AdapterRegistry` through the container and `Kernel::container()` today | High | Close before any Studio module or direct adapter ([ADR-016](../ADRs/ADR-016-hybrid-providers.md#gateway-enforcement)) | FU-1 (AIW2-101) |
+| R26 | **Closed for our own code.** Modules could reach the adapters through the container; the registry is now held only by the kernel and Gateway, and the dependency rule covers outbound calls. Third-party PHP can still bypass the Gateway | High | [ADR-016](../ADRs/ADR-016-hybrid-providers.md#gateway-enforcement) gaps 1 and 2 | AIW2-101 |
 | R27 | Direct endpoints: DNS rebinding or a private IPv6 address passes core's URL check | Medium | HTTPS, no redirects, administrator-only endpoints; state the limit | AIW2-403 |
 | R23 | **Closed.** The provisional shapes are settled by approved [ADR-023](../ADRs/ADR-023-settings-contract.md) (settings) and [ADR-024](../ADRs/ADR-024-database-migrations.md) (`SchemaBuilder`) | Medium | AIW-401 replaces the provisional `SchemaBuilder` as ADR-024 describes | AIW-401 |
 
