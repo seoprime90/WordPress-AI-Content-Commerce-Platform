@@ -47,6 +47,13 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 	private array $calls = array();
 
 	/**
+	 * Timeout of the last intercepted request, by method.
+	 *
+	 * @var array<string, float>
+	 */
+	private array $timeouts = array();
+
+	/**
 	 * Decoded body of the last generation request.
 	 *
 	 * @var array<string, mixed>
@@ -129,7 +136,8 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function intercept( $pre, array $args, string $url ) {
-		$this->calls[] = $args['method'] . ' ' . $url;
+		$this->calls[]                     = $args['method'] . ' ' . $url;
+		$this->timeouts[ $args['method'] ] = (float) $args['timeout'];
 
 		if ( str_ends_with( $url, '/models' ) ) {
 			return $this->models_reply;
@@ -177,6 +185,26 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( 30.0, FakeAiClientTextGenerationModel::$last_timeout );
+	}
+
+	/**
+	 * A provider add-on that raises the timeout on the request itself is held to 30 s, for this call only.
+	 */
+	public function test_a_provider_cannot_lengthen_the_call(): void {
+		add_filter(
+			'http_request_args',
+			static function ( array $args ): array {
+				$args['timeout'] = 120;
+
+				return $args;
+			}
+		);
+
+		$this->run_request();
+		$this->assertSame( 30.0, $this->timeouts['POST'] );
+
+		wp_remote_post( 'https://example.com/other', array( 'body' => '{}' ) );
+		$this->assertSame( 120.0, $this->timeouts['POST'] );
 	}
 
 	/**
