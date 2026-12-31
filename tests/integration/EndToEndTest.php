@@ -699,6 +699,12 @@ final class EndToEndTest extends RealTablesTestCase {
 	 * @return WP_REST_Response
 	 */
 	private function call( string $method, string $path, array $body = array() ): WP_REST_Response {
+		// Send the version a screen would have loaded, unless the test gives one.
+		if ( 'PUT' === $method && $body && ! isset( $body['version'] ) && in_array( $path, array( '/ai/policy', '/ai/prices', '/ai/budgets' ), true ) ) {
+			$loaded          = (array) $this->call( 'GET', $path )->get_data();
+			$body['version'] = $loaded['version'] ?? '';
+		}
+
 		$request = new WP_REST_Request( $method, '/aiw/v1' . $path );
 
 		if ( 'GET' !== $method && $body ) {

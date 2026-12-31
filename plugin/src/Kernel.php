@@ -75,6 +75,7 @@ use Aiw\Gateway\Pipeline;
 use Aiw\Gateway\Privacy\AiCountersPrivacy;
 use Aiw\Gateway\Privacy\AiRequestsPrivacy;
 use Aiw\Gateway\Privacy\DisclosurePrivacy;
+use Aiw\Gateway\Rest\AiReportRoutes;
 use Aiw\Gateway\Rest\AiRoutes;
 use Aiw\Gateway\TaskList;
 use Closure;
@@ -508,7 +509,11 @@ final class Kernel {
 		$routes->register( StatusRoute::define( self::status_sections( $services, $logger ), $logger ) );
 		$routes->register( JobRoute::define( $jobs ) );
 
-		foreach ( self::ai_routes( $services, $permissions, $logger )->routes() as $route ) {
+		$tasks = $services->get( TaskRegistry::class );
+		assert( $tasks instanceof TaskRegistry );
+		$reports = new AiReportRoutes( self::adapters( $services ), $tasks, new PeriodClock() );
+
+		foreach ( array_merge( self::ai_routes( $services, $permissions, $logger )->routes(), $reports->routes() ) as $route ) {
 			$routes->register( $route );
 		}
 

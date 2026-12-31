@@ -97,6 +97,12 @@ refreshed on request.
 - Order of precedence: task, studio, global, then automatic (first configured model with the capability, in the administrator's provider order).
 - A fallback must have the same capability and is used only if the policy allows it.
 
+## Management API
+
+`GET` on `/ai/policy`, `/ai/prices` and `/ai/budgets` returns a `version`; `PUT` must send it back and
+is refused with 409 if the settings changed meanwhile. Saving prices keeps those of a provider that is
+not configured now. `/ai/tasks`, `/ai/providers` and `/ai/usage?period=YYYY-MM` serve the screens.
+
 ## Usage and cost
 - Cost = units × the price in force at the time; the price is copied into the record so history never changes.
 - Units: input and output tokens, images, seconds or characters.

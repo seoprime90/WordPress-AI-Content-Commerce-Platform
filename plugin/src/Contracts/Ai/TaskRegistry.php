@@ -23,6 +23,13 @@ interface TaskRegistry {
 	public function add( TaskDefinition $task ): void;
 
 	/**
+	 * Every declared task.
+	 *
+	 * @return TaskDefinition[]
+	 */
+	public function all(): array;
+
+	/**
 	 * A task by id.
 	 *
 	 * @param string $id Task id.

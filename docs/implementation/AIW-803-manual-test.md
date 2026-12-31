@@ -148,6 +148,7 @@ aiw GET /status
 $0.10 for the month, the same per user per day, 2 requests per minute. All four fields are required.
 
 ```bash
+# Since AIW2-202 each PUT below also needs "version", as returned by GET on the same path.
 aiw PUT /ai/budgets '{"site_monthly_micros":100000,"user_daily_micros":100000,"user_requests_per_minute":2,"allow_unknown_price":false}'
 ```
 

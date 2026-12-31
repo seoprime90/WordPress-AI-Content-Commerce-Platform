@@ -128,6 +128,7 @@ return array (
     'The reply arrived after its deadline; real AI requests are locked until an administrator resolves it.' => 'پاسخ پس از مهلت رسید؛ درخواست‌های واقعی هوش مصنوعی تا تعیین تکلیف مدیر قفل‌اند.',
     'The request does not fit in the remaining budget.' => 'این درخواست در بودجه‌ی باقی‌مانده نمی‌گنجد.',
     'The request has arguments this route does not accept.' => 'درخواست پارامترهایی دارد که این مسیر نمی‌پذیرد.',
+    'The settings changed since they were loaded. Load them again and repeat your change.' => 'تنظیمات پس از بارگیری تغییر کرده است. آن‌ها را دوباره بارگیری کنید و تغییر خود را تکرار کنید.',
     'The warning has changed. Read it again before accepting.' => 'متن هشدار تغییر کرده است. پیش از پذیرفتن، دوباره آن را بخوانید.',
     'There is no blocking attempt with this id.' => 'هیچ تلاش مسدودکننده‌ای با این شناسه وجود ندارد.',
     'There is no such job.' => 'چنین کاری وجود ندارد.',
