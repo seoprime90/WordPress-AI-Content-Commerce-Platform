@@ -202,6 +202,10 @@ msgstr ""
 msgid "Model"
 msgstr ""
 
+#: src/Gateway/Privacy/AiRequestsPrivacy.php
+msgid "Model reported by the provider"
+msgstr ""
+
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Module"
 msgstr ""

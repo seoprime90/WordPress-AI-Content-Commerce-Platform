@@ -148,6 +148,9 @@ msgstr "پیام"
 msgid "Model"
 msgstr "مدل"
 
+msgid "Model reported by the provider"
+msgstr "مدلی که ارائه‌دهنده گزارش کرده است"
+
 msgid "Module"
 msgstr "ماژول"
 

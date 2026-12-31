@@ -26,6 +26,7 @@ use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Core\Audit\DatabaseAuditLog;
 use Aiw\Core\Container\ServiceContainer;
 use Aiw\Core\Database\CoreTables;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\MigrationRunner;
 use Aiw\Core\Database\SchemaStateStore;
@@ -871,7 +872,7 @@ final class Kernel {
 	 * @return Migration[]
 	 */
 	private static function platform_migrations( string $component ): array {
-		return 'core' === $component ? array( new CoreTables() ) : array( new LedgerTables() );
+		return 'core' === $component ? array( new CoreTables() ) : array( new LedgerTables(), new LedgerReportedModel() );
 	}
 
 	/**

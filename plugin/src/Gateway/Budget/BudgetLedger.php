@@ -962,7 +962,7 @@ final class BudgetLedger {
 
 				$updated = $tx->execute(
 					$tx->prepare(
-						'UPDATE %i SET outcome = %s, cost_micros = %d, cost_source = %s, flags = %s, blocking = %d, block_reason = CASE WHEN %d = 1 THEN %s ELSE block_reason END, input_tokens = CASE WHEN %d = 1 THEN %d ELSE input_tokens END, output_tokens = CASE WHEN %d = 1 THEN %d ELSE output_tokens END, thought_tokens = CASE WHEN %d = 1 THEN %d ELSE thought_tokens END, latency_ms = CASE WHEN %d = 1 THEN %d ELSE latency_ms END WHERE id = %d AND @aiw_tx_guard = %s',
+						'UPDATE %i SET outcome = %s, cost_micros = %d, cost_source = %s, flags = %s, blocking = %d, block_reason = CASE WHEN %d = 1 THEN %s ELSE block_reason END, input_tokens = CASE WHEN %d = 1 THEN %d ELSE input_tokens END, output_tokens = CASE WHEN %d = 1 THEN %d ELSE output_tokens END, thought_tokens = CASE WHEN %d = 1 THEN %d ELSE thought_tokens END, latency_ms = CASE WHEN %d = 1 THEN %d ELSE latency_ms END, reported_model = CASE WHEN %d = 1 THEN %s ELSE reported_model END WHERE id = %d AND @aiw_tx_guard = %s',
 						$tx->requests_table(),
 						$input->outcome,
 						$new,
@@ -979,6 +979,8 @@ final class BudgetLedger {
 						$usage->thoughtTokens ?? 0, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 						null !== $input->latency_ms ? 1 : 0,
 						$input->latency_ms ?? 0,
+						null !== $input->reported_model ? 1 : 0,
+						$input->reported_model ?? '',
 						$reservation->attempt_id,
 						$tx->guard()
 					)
@@ -1886,7 +1888,7 @@ final class BudgetLedger {
 
 		return $tx->execute(
 			$tx->prepare(
-				'UPDATE %i SET state = %s, outcome = %s, error_class = CASE WHEN %d = 1 THEN %s ELSE NULL END, flags = CASE WHEN %d = 1 THEN %s ELSE NULL END, cost_micros = CASE WHEN %d = 1 THEN %d ELSE NULL END, cost_source = %s, input_tokens = CASE WHEN %d = 1 THEN %d ELSE NULL END, output_tokens = CASE WHEN %d = 1 THEN %d ELSE NULL END, thought_tokens = CASE WHEN %d = 1 THEN %d ELSE NULL END, latency_ms = CASE WHEN %d = 1 THEN %d ELSE NULL END, settled_at = %s, blocking = %d, block_reason = CASE WHEN %d = 1 THEN %s ELSE NULL END WHERE id = %d AND state = %s AND @aiw_tx_guard = %s',
+				'UPDATE %i SET state = %s, outcome = %s, error_class = CASE WHEN %d = 1 THEN %s ELSE NULL END, flags = CASE WHEN %d = 1 THEN %s ELSE NULL END, cost_micros = CASE WHEN %d = 1 THEN %d ELSE NULL END, cost_source = %s, input_tokens = CASE WHEN %d = 1 THEN %d ELSE NULL END, output_tokens = CASE WHEN %d = 1 THEN %d ELSE NULL END, thought_tokens = CASE WHEN %d = 1 THEN %d ELSE NULL END, latency_ms = CASE WHEN %d = 1 THEN %d ELSE NULL END, reported_model = CASE WHEN %d = 1 THEN %s ELSE NULL END, settled_at = %s, blocking = %d, block_reason = CASE WHEN %d = 1 THEN %s ELSE NULL END WHERE id = %d AND state = %s AND @aiw_tx_guard = %s',
 				$tx->requests_table(),
 				self::STATE_SETTLED,
 				$input->outcome,
@@ -1905,6 +1907,8 @@ final class BudgetLedger {
 				$thought_tokens ?? 0,
 				null !== $input->latency_ms ? 1 : 0,
 				$input->latency_ms ?? 0,
+				null !== $input->reported_model ? 1 : 0,
+				$input->reported_model ?? '',
 				$now_utc,
 				$blocking ? 1 : 0,
 				null !== $block_reason ? 1 : 0,

@@ -46,7 +46,7 @@ final class AiRoutes {
 
 	private const PRICES_OPTION = 'aiw_ai_prices';
 
-	private const REQUEST_COLUMNS = 'id, request_uuid, attempt_no, user_id, module, task, adapter, provider, model, state, outcome, error_class, cost_micros, cost_source, input_tokens, output_tokens, latency_ms, blocking, created_at, settled_at';
+	private const REQUEST_COLUMNS = 'id, request_uuid, attempt_no, user_id, module, task, adapter, provider, model, reported_model, state, outcome, error_class, cost_micros, cost_source, input_tokens, output_tokens, latency_ms, blocking, created_at, settled_at';
 
 	/**
 	 * Creates the description.

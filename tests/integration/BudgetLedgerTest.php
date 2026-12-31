@@ -17,6 +17,7 @@ use Aiw\Contracts\Ai\Price;
 use Aiw\Contracts\Ai\TokenUsage;
 use Aiw\Core\Audit\DatabaseAuditLog;
 use Aiw\Core\Database\CoreTables;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Core\Logging\SecretRedactor;
@@ -78,6 +79,7 @@ class BudgetLedgerTest extends RealTablesTestCase {
 		$schema = new WpSchemaBuilder();
 		( new CoreTables() )->up( $schema );
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $wpdb->prefix . 'aiw_ai_requests' ) );
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $wpdb->prefix . 'aiw_ai_counters' ) );

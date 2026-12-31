@@ -20,6 +20,7 @@ use Aiw\Contracts\Database\SchemaState;
 use Aiw\Contracts\Jobs\JobContext;
 use Aiw\Contracts\Jobs\JobOutcomeType;
 use Aiw\Core\Database\CoreTables;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\MigrationRunner;
 use Aiw\Core\Database\SchemaStateStore;
@@ -71,8 +72,10 @@ class RecoveryTest extends RealTablesTestCase {
 		$schema    = new WpSchemaBuilder();
 		( new CoreTables() )->up( $schema );
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 		$this->wipe();
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 		( new BudgetConfigStore() )->save( new BudgetConfig( 100000, null, null, false ) );
 	}
 
@@ -82,6 +85,7 @@ class RecoveryTest extends RealTablesTestCase {
 	public function tear_down() {
 		$this->wipe();
 		( new LedgerTables() )->up( new WpSchemaBuilder() );
+		( new LedgerReportedModel() )->up( new WpSchemaBuilder() );
 		delete_option( BudgetConfigStore::OPTION );
 		delete_option( SchemaStateStore::OPTION );
 
@@ -218,7 +222,7 @@ class RecoveryTest extends RealTablesTestCase {
 		delete_option( SchemaStateStore::OPTION );
 
 		$runner = new MigrationRunner( new SchemaStateStore(), new WpSchemaBuilder(), new ErrorLogLogger( new SecretRedactor() ), '1.0.0' );
-		$runner->add( 'gateway', static fn(): array => array( new LedgerTables() ) );
+		$runner->add( 'gateway', static fn(): array => array( new LedgerTables(), new LedgerReportedModel() ) );
 		$runner->run( 'gateway' );
 		$this->assertSame( SchemaState::Failed, $runner->state( 'gateway' ) );
 
@@ -251,6 +255,7 @@ class RecoveryTest extends RealTablesTestCase {
 		foreach ( array( 'finished', 'missing' ) as $case ) {
 			$this->wipe();
 			( new LedgerTables() )->up( new WpSchemaBuilder() );
+			( new LedgerReportedModel() )->up( new WpSchemaBuilder() );
 
 			$lease = $this->sent();
 			$id    = $lease->reservation->attempt_id;
@@ -311,6 +316,7 @@ class RecoveryTest extends RealTablesTestCase {
 		foreach ( array( SettlementInput::succeeded( null, 45 ), SettlementInput::failed( ErrorClass::Unknown, false, 45 ) ) as $index => $reply ) {
 			$this->wipe();
 			( new LedgerTables() )->up( new WpSchemaBuilder() );
+			( new LedgerReportedModel() )->up( new WpSchemaBuilder() );
 
 			$lease      = $this->sent();
 			$this->now += 200;
@@ -329,6 +335,7 @@ class RecoveryTest extends RealTablesTestCase {
 		foreach ( array( array( 2000, 2000, 1 ), array( 200, 700, 0 ) ) as list( $output, $expected, $blocking ) ) {
 			$this->wipe();
 			( new LedgerTables() )->up( new WpSchemaBuilder() );
+			( new LedgerReportedModel() )->up( new WpSchemaBuilder() );
 
 			$lease      = $this->sent();
 			$this->now += 200;
@@ -394,7 +401,7 @@ class RecoveryTest extends RealTablesTestCase {
 	public function test_repair_never_lowers_the_stored_schema_version() {
 		delete_option( SchemaStateStore::OPTION );
 		$runner = new MigrationRunner( new SchemaStateStore(), new WpSchemaBuilder(), new ErrorLogLogger( new SecretRedactor() ), '1.0.0' );
-		$runner->add( 'gateway', static fn(): array => array( new LedgerTables() ) );
+		$runner->add( 'gateway', static fn(): array => array( new LedgerTables(), new LedgerReportedModel() ) );
 		$runner->run( 'gateway' );
 
 		$states = array();
