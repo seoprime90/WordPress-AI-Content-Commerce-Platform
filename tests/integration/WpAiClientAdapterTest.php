@@ -143,7 +143,7 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function intercept( $pre, array $args, string $url ) {
-		$this->calls[]                     = $args['method'] . ' ' . $url;
+		$this->calls[]                      = $args['method'] . ' ' . $url;
 		$this->timeouts[ $args['method'] ]  = (float) $args['timeout'];
 		$this->redirects[ $args['method'] ] = (int) $args['redirection'];
 
