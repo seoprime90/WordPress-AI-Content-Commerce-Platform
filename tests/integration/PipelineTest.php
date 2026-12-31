@@ -9,6 +9,7 @@
 
 namespace Aiw\Tests\Integration;
 
+use Aiw\Contracts\Ai\ProviderWarning;
 use Aiw\Contracts\Ai\AiRequest;
 use Aiw\Contracts\Ai\AiResult;
 use Aiw\Contracts\Ai\CostSource;
@@ -402,17 +403,36 @@ final class PipelineTest extends RealTablesTestCase {
 	 * Without the warning accepted, nothing is reserved; with it, the request runs.
 	 */
 	public function test_warning_gate() {
-		$this->fake->costed     = true;
-		$this->fake->disclosure = 'ai-client';
+		$this->fake->costed  = true;
+		$this->fake->warning = new ProviderWarning( 'Read this.', '1' );
 
 		$this->assertSame( GatewayErrorCode::DisclosureRequired, $this->refused()->error );
 		$this->assertSame( array(), $this->rows( 'id' ) );
 
-		$this->disclosure->acknowledge( $this->user );
+		$this->disclosure->acknowledge( $this->user, 'fake', 'fake', '1' );
 		$this->fake->will_return( 'ok', new TokenUsage( 1, 1 ) );
 
 		$this->assertSame( 'ok', $this->run_task()->output );
-		$this->assertFalse( $this->disclosure->acknowledged( $this->user + 1 ) );
+		$this->assertFalse( $this->disclosure->acknowledged( $this->user + 1, 'fake', 'fake', '1' ) );
+
+		// A changed warning must be accepted again.
+		$this->fake->warning = new ProviderWarning( 'Read this too.', '2' );
+		$this->assertSame( GatewayErrorCode::DisclosureRequired, $this->refused()->error );
+	}
+
+	/**
+	 * Each provider is accepted on its own; the old single AI Client acknowledgement still counts.
+	 */
+	public function test_acknowledgements_are_per_adapter_and_provider() {
+		$this->disclosure->acknowledge( $this->user, 'ai-client', 'one', '1' );
+		$this->assertTrue( $this->disclosure->acknowledged( $this->user, 'ai-client', 'one', '1' ) );
+		$this->assertFalse( $this->disclosure->acknowledged( $this->user, 'ai-client', 'two', '1' ) );
+		$this->assertFalse( $this->disclosure->acknowledged( $this->user, 'direct', 'one', '1' ) );
+
+		update_user_option( $this->user, Disclosure::OPTION, 1 );
+		$this->assertTrue( $this->disclosure->acknowledged( $this->user, 'ai-client', 'two', '1' ) );
+		$this->assertFalse( $this->disclosure->acknowledged( $this->user, 'ai-client', 'two', '2' ) );
+		$this->assertFalse( $this->disclosure->acknowledged( $this->user, 'direct', 'one', '1' ) );
 	}
 
 	/**

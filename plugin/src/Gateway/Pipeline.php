@@ -107,8 +107,10 @@ final class Pipeline implements AiGateway {
 
 		// Before any reservation, for every model that might be used.
 		foreach ( $selection->models as $model ) {
-			if ( null !== $this->adapter( $model )->disclosureId() && ! $this->disclosure->acknowledged( $request->userId ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-				throw new GatewayError( GatewayErrorCode::DisclosureRequired, $this->disclosure->text() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Our own warning text.
+			$warning = $this->adapter( $model )->warning( $model->provider );
+
+			if ( null !== $warning && ! $this->disclosure->acknowledged( $request->userId, $model->adapter, $model->provider, $warning->revision ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				throw new GatewayError( GatewayErrorCode::DisclosureRequired, $warning->text ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The adapter's own warning text.
 			}
 		}
 

@@ -47,7 +47,7 @@ final class DisclosurePrivacy implements PersonalDataHandler {
 	}
 
 	/**
-	 * Exports the user's AI Client warning acknowledgement if present.
+	 * Exports the user's warning acknowledgements.
 	 *
 	 * @param int $user_id  WordPress user id.
 	 * @param int $page     1-based page number.
@@ -59,41 +59,47 @@ final class DisclosurePrivacy implements PersonalDataHandler {
 			return new ExportPage( array(), true );
 		}
 
-		$blog_key = $this->db()->get_blog_prefix() . Disclosure::OPTION;
-		$meta_key = null;
+		$data = array();
 
-		if ( metadata_exists( 'user', $user_id, $blog_key ) ) {
-			$meta_key = $blog_key;
-		} elseif ( ! is_multisite() && metadata_exists( 'user', $user_id, Disclosure::OPTION ) ) {
-			$meta_key = Disclosure::OPTION;
+		foreach ( $this->stored( $user_id ) as list( $option, $meta_key ) ) {
+			$value = get_user_meta( $user_id, $meta_key, true );
+
+			if ( Disclosure::OPTION === $option ) {
+				$data[] = array(
+					'name'  => __( 'AI Client Warning Acknowledgement Version', 'aiw-platform' ),
+					'value' => is_scalar( $value ) ? (string) $value : '',
+				);
+				continue;
+			}
+
+			foreach ( is_array( $value ) ? $value : array() as $provider => $revision ) {
+				$data[] = array(
+					'name'  => __( 'Provider Warning Acknowledgement', 'aiw-platform' ),
+					'value' => $provider . ' (' . $revision . ')',
+				);
+			}
 		}
 
-		if ( null === $meta_key ) {
+		if ( ! $data ) {
 			return new ExportPage( array(), true );
 		}
 
-		$value = get_user_meta( $user_id, $meta_key, true );
-
-		$items = array(
+		return new ExportPage(
 			array(
-				'group_id'          => $this->id(),
-				'group_label'       => $this->label(),
-				'group_description' => __( 'Plugin preferences and warning acknowledgements saved for this user.', 'aiw-platform' ),
-				'item_id'           => 'aiw-disclosure-' . $user_id,
-				'data'              => array(
-					array(
-						'name'  => __( 'AI Client Warning Acknowledgement Version', 'aiw-platform' ),
-						'value' => is_scalar( $value ) ? (string) $value : '',
-					),
+				array(
+					'group_id'          => $this->id(),
+					'group_label'       => $this->label(),
+					'group_description' => __( 'Plugin preferences and warning acknowledgements saved for this user.', 'aiw-platform' ),
+					'item_id'           => 'aiw-disclosure-' . $user_id,
+					'data'              => $data,
 				),
 			),
+			true
 		);
-
-		return new ExportPage( $items, true );
 	}
 
 	/**
-	 * Deletes the user's AI Client warning acknowledgement meta for the current site.
+	 * Deletes the user's warning acknowledgements for the current site.
 	 *
 	 * @param int $user_id  WordPress user id.
 	 * @param int $page     1-based page number.
@@ -105,24 +111,10 @@ final class DisclosurePrivacy implements PersonalDataHandler {
 			return new ErasePage( false, false, array(), true );
 		}
 
-		$blog_key = $this->db()->get_blog_prefix() . Disclosure::OPTION;
-		$removed  = false;
+		$removed = false;
 
-		if ( metadata_exists( 'user', $user_id, $blog_key ) ) {
-			if ( ! delete_user_option( $user_id, Disclosure::OPTION, false ) ) {
-				return new ErasePage(
-					false,
-					true,
-					array( __( 'Could not remove the AI Client warning acknowledgement; re-run erasure to retry.', 'aiw-platform' ) ),
-					false
-				);
-			}
-
-			$removed = true;
-		}
-
-		if ( ! is_multisite() && metadata_exists( 'user', $user_id, Disclosure::OPTION ) ) {
-			if ( ! delete_user_option( $user_id, Disclosure::OPTION, true ) ) {
+		foreach ( $this->stored( $user_id ) as list( $option, $meta_key ) ) {
+			if ( ! delete_user_option( $user_id, $option, $meta_key === $option ) ) {
 				return new ErasePage(
 					$removed,
 					true,
@@ -135,6 +127,32 @@ final class DisclosurePrivacy implements PersonalDataHandler {
 		}
 
 		return new ErasePage( $removed, false, array(), true );
+	}
+
+	/**
+	 * The acknowledgement meta this user has: this site's, and on a single site the global one.
+	 *
+	 * @param int $user_id User.
+	 * @return array<int, array{0: string, 1: string}> Option name and meta key.
+	 */
+	private function stored( int $user_id ): array {
+		$found = array();
+
+		foreach ( array( Disclosure::OPTION, Disclosure::ACCEPTED_OPTION ) as $option ) {
+			$keys = array( $this->db()->get_blog_prefix() . $option );
+
+			if ( ! is_multisite() ) {
+				$keys[] = $option;
+			}
+
+			foreach ( $keys as $meta_key ) {
+				if ( metadata_exists( 'user', $user_id, $meta_key ) ) {
+					$found[] = array( $option, $meta_key );
+				}
+			}
+		}
+
+		return $found;
 	}
 
 	/**

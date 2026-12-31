@@ -126,6 +126,15 @@ final class EndToEndTest extends RealTablesTestCase {
 	}
 
 	/**
+	 * Accepts every warning shown, as a screen would.
+	 */
+	private function acknowledge_warnings(): void {
+		foreach ( $this->call( 'GET', '/ai/disclosure' )->get_data()['warnings'] as $warning ) {
+			$this->assertSame( 200, $this->call( 'POST', '/ai/disclosure/acknowledge', array_intersect_key( $warning, array_flip( array( 'adapter', 'provider', 'revision' ) ) ) )->get_status() );
+		}
+	}
+
+	/**
 	 * Leaves the tables installed and empty, and no settings.
 	 */
 	public function tear_down() {
@@ -243,7 +252,7 @@ final class EndToEndTest extends RealTablesTestCase {
 		$this->call( 'PUT', '/ai/prices', $this->prices() );
 		$this->assertSame( 'aiw_disclosure_required', $send() );
 
-		$this->call( 'POST', '/ai/disclosure/acknowledge' );
+		$this->acknowledge_warnings();
 		$this->assertSame( 'aiw_budget_required', $send() );
 
 		$this->budget( 1 );
@@ -533,8 +542,8 @@ final class EndToEndTest extends RealTablesTestCase {
 	 * Warning, policy, price and budget, over REST.
 	 */
 	private function configure(): void {
-		$this->assertSame( 200, $this->call( 'POST', '/ai/disclosure/acknowledge' )->get_status() );
 		$this->assertSame( 200, $this->call( 'PUT', '/ai/policy', $this->policy() )->get_status() );
+		$this->acknowledge_warnings();
 		$this->assertSame( 200, $this->call( 'PUT', '/ai/prices', $this->prices() )->get_status() );
 		$this->budget( 5000000 );
 	}

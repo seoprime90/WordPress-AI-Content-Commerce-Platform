@@ -388,3 +388,12 @@ msgstr "وظیفه‌ی ناشناخته‌ی مهارت: «%s»."
 
 msgid "Unknown Skill type \"%s\"."
 msgstr "نوع ناشناخته‌ی مهارت: «%s»."
+
+msgid "Provider Warning Acknowledgement"
+msgstr "تأیید هشدار ارائه‌دهنده"
+
+msgid "The warning has changed. Read it again before accepting."
+msgstr "متن هشدار تغییر کرده است. پیش از پذیرفتن، دوباره آن را بخوانید."
+
+msgid "There is no warning for this provider."
+msgstr "برای این ارائه‌دهنده هشداری وجود ندارد."

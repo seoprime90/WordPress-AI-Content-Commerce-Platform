@@ -99,17 +99,7 @@ final class AiRoutes {
 			new Route( 'GET', '/ai/requests', $this->page_args(), array( 'aiw_view_usage' ), fn( array $args ): WP_REST_Response => $this->requests( $args ) ),
 			new Route( 'POST', '/ai/reconciliations/(?P<id>\d+)/resolve', $this->resolve_args(), $manage, fn( array $args, int $user ): array => $this->resolve( $args, $user ) ),
 			new Route( 'GET', '/ai/disclosure', array(), $use, fn( array $args, int $user ): array => $this->disclosure_state( $user ) ),
-			new Route(
-				'POST',
-				'/ai/disclosure/acknowledge',
-				array(),
-				$use,
-				function ( array $args, int $user ): array {
-					$this->disclosure->acknowledge( $user );
-
-					return $this->disclosure_state( $user );
-				}
-			),
+			new Route( 'POST', '/ai/disclosure/acknowledge', $this->acknowledge_args(), $use, fn( array $args, int $user ): array => $this->acknowledge( $args, $user ) ),
 		);
 	}
 
@@ -370,17 +360,58 @@ final class AiRoutes {
 	}
 
 	/**
-	 * The warning and whether this user accepted its current version.
+	 * Each provider's warning and whether this user accepted its current revision.
 	 *
 	 * @param int $user User.
 	 * @return array<string, mixed>
 	 */
 	private function disclosure_state( int $user ): array {
+		$warnings = array();
+
+		foreach ( ModelResolver::from_options( $this->adapters )->providers() as list( $adapter, $provider ) ) {
+			$warning = $this->adapters->get( $adapter )?->warning( $provider );
+
+			if ( null !== $warning ) {
+				$warnings[] = array(
+					'adapter'      => $adapter,
+					'provider'     => $provider,
+					'text'         => $warning->text,
+					'revision'     => $warning->revision,
+					'acknowledged' => $this->disclosure->acknowledged( $user, $adapter, $provider, $warning->revision ),
+				);
+			}
+		}
+
 		return array(
-			'text'         => $this->disclosure->text(),
-			'version'      => Disclosure::VERSION,
-			'acknowledged' => $this->disclosure->acknowledged( $user ),
+			'acknowledged' => ! in_array( false, array_column( $warnings, 'acknowledged' ), true ),
+			'warnings'     => $warnings,
 		);
+	}
+
+	/**
+	 * Accepts one provider's warning, only in the revision the caller was shown.
+	 *
+	 * @param array<string, mixed> $args Adapter, provider and revision.
+	 * @param int                  $user Acting user.
+	 * @return array<string, mixed>
+	 * @throws RestError When there is no such warning, or it changed.
+	 */
+	private function acknowledge( array $args, int $user ): array {
+		foreach ( $this->disclosure_state( $user )['warnings'] as $warning ) {
+			if ( $warning['adapter'] !== $args['adapter'] || $warning['provider'] !== $args['provider'] ) {
+				continue;
+			}
+
+			if ( $warning['revision'] !== $args['revision'] ) {
+				throw new RestError( 'aiw_conflict', __( 'The warning has changed. Read it again before accepting.', 'aiw-platform' ), 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
+			}
+
+			$this->disclosure->acknowledge( $user, $warning['adapter'], $warning['provider'], $warning['revision'] );
+
+			return $this->disclosure_state( $user );
+		}
+
+		throw new RestError( 'aiw_not_found', __( 'There is no warning for this provider.', 'aiw-platform' ), 404 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Sent as JSON.
 	}
 
 	/**
@@ -441,6 +472,25 @@ final class AiRoutes {
 			'global'  => $policy,
 			'studios' => $levels,
 			'tasks'   => $levels,
+		);
+	}
+
+	/**
+	 * Schema of POST /ai/disclosure/acknowledge.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function acknowledge_args(): array {
+		$id = array(
+			'type'      => 'string',
+			'required'  => true,
+			'minLength' => 1,
+		);
+
+		return array(
+			'adapter'  => $id,
+			'provider' => $id,
+			'revision' => $id,
 		);
 	}
 

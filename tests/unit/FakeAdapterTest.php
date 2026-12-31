@@ -43,7 +43,7 @@ final class FakeAdapterTest extends TestCase {
 		$this->assertSame( array( '{broken', null ), array( $second->output, $second->usage ) );
 		$this->assertCount( 2, $fake->calls );
 		$this->assertFalse( $fake->incursCost() );
-		$this->assertNull( $fake->disclosureId() );
+		$this->assertNull( $fake->warning( 'fake' ) );
 	}
 
 	/**

@@ -13,16 +13,20 @@ use Aiw\Contracts\Audit\ObjectRef;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Versioned warning text and each user's acknowledgement of it, per site.
+ * Warning texts live with the adapters; this keeps each user's acknowledgements, per site and per
+ * (adapter, provider).
  */
 final class Disclosure {
 
 	/**
-	 * Raise when the text changes: everyone must then acknowledge again.
+	 * The single AI Client acknowledgement stored before they were kept per provider. Still counts.
 	 */
-	public const VERSION = 1;
-
 	public const OPTION = 'aiw_ai_disclosure';
+
+	/**
+	 * Revision accepted, by "adapter:provider".
+	 */
+	public const ACCEPTED_OPTION = 'aiw_ai_disclosures';
 
 	/**
 	 * Creates the service.
@@ -33,33 +37,60 @@ final class Disclosure {
 	}
 
 	/**
-	 * The warning in the reader's language.
+	 * Whether the user accepted this revision of a provider's warning.
 	 *
-	 * @return string
-	 */
-	public function text(): string {
-		return __( 'Other active plugins on this site can read what you send through the WordPress AI Client and what the AI returns. This plugin cannot keep that content confidential from plugins that have the same WordPress access. Do not submit anything you would not want them to see.', 'aiw-platform' );
-	}
-
-	/**
-	 * Whether the user accepted the current version.
-	 *
-	 * @param int $user_id User.
+	 * @param int    $user_id  User.
+	 * @param string $adapter  Adapter id.
+	 * @param string $provider Provider id.
+	 * @param string $revision Current revision.
 	 * @return bool
 	 */
-	public function acknowledged( int $user_id ): bool {
-		return $user_id > 0 && self::VERSION === (int) get_user_option( self::OPTION, $user_id );
+	public function acknowledged( int $user_id, string $adapter, string $provider, string $revision ): bool {
+		if ( $user_id <= 0 ) {
+			return false;
+		}
+
+		if ( 'ai-client' === $adapter && (string) get_user_option( self::OPTION, $user_id ) === $revision ) {
+			return true;
+		}
+
+		return ( $this->accepted( $user_id )[ "$adapter:$provider" ] ?? null ) === $revision;
 	}
 
 	/**
 	 * Records the caller's own acknowledgement. Pass only the current user's id.
 	 * The audit record is written first, so a failed write leaves nothing acknowledged.
 	 *
-	 * @param int $user_id The acting user.
+	 * @param int    $user_id  The acting user.
+	 * @param string $adapter  Adapter id.
+	 * @param string $provider Provider id.
+	 * @param string $revision Revision the user was shown.
 	 * @return void
 	 */
-	public function acknowledge( int $user_id ): void {
-		$this->audit->record( $user_id, 'ai_disclosure_acknowledged', new ObjectRef( 'user', (string) $user_id ), array(), array( 'version' => self::VERSION ) );
-		update_user_option( $user_id, self::OPTION, self::VERSION );
+	public function acknowledge( int $user_id, string $adapter, string $provider, string $revision ): void {
+		$this->audit->record(
+			$user_id,
+			'ai_disclosure_acknowledged',
+			new ObjectRef( 'user', (string) $user_id ),
+			array(),
+			array(
+				'adapter'  => $adapter,
+				'provider' => $provider,
+				'version'  => $revision,
+			)
+		);
+		update_user_option( $user_id, self::ACCEPTED_OPTION, array( "$adapter:$provider" => $revision ) + $this->accepted( $user_id ) );
+	}
+
+	/**
+	 * Stored acknowledgements.
+	 *
+	 * @param int $user_id User.
+	 * @return array<string, string>
+	 */
+	private function accepted( int $user_id ): array {
+		$stored = get_user_option( self::ACCEPTED_OPTION, $user_id );
+
+		return is_array( $stored ) ? $stored : array();
 	}
 }

@@ -93,6 +93,30 @@ final class ModelResolver {
 	}
 
 	/**
+	 * Every (adapter, provider) any readable policy names: the only places content can be sent.
+	 * Reads the policy alone, so it makes no provider call.
+	 *
+	 * @return array<int, array{string, string}>
+	 */
+	public function providers(): array {
+		$all    = is_array( $this->policy ) ? $this->policy : array();
+		$stored = array( $all['global'] ?? null );
+		$found  = array();
+
+		foreach ( array( 'studios', 'tasks' ) as $level ) {
+			$stored = array_merge( $stored, array_values( is_array( $all[ $level ] ?? null ) ? $all[ $level ] : array() ) );
+		}
+
+		foreach ( $stored as $policy ) {
+			foreach ( $this->read( $policy )['models'] ?? array() as list( $adapter, $provider ) ) {
+				$found[ "$adapter:$provider" ] = array( $adapter, $provider );
+			}
+		}
+
+		return array_values( $found );
+	}
+
+	/**
 	 * Every model of every configured adapter, with our price.
 	 *
 	 * @return ModelInfo[]

@@ -36,11 +36,12 @@ interface ProviderAdapter {
 	public function incursCost(): bool; // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 
 	/**
-	 * Warning users must acknowledge first.
+	 * Warning users must acknowledge before content goes to this provider.
 	 *
-	 * @return string|null Its id, or null.
+	 * @param string $provider Provider id.
+	 * @return ProviderWarning|null The warning, or none.
 	 */
-	public function disclosureId(): ?string; // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+	public function warning( string $provider ): ?ProviderWarning;
 
 	/**
 	 * Models on offer.

@@ -14,6 +14,7 @@ use Aiw\Contracts\Ai\OutputKind;
 use Aiw\Contracts\Ai\ProviderAdapter;
 use Aiw\Contracts\Ai\ProviderError;
 use Aiw\Contracts\Ai\ProviderResult;
+use Aiw\Contracts\Ai\ProviderWarning;
 use Aiw\Contracts\Ai\TokenUsage;
 use Aiw\Contracts\Logging\Logger;
 use Aiw\Contracts\Logging\Redactor;
@@ -45,6 +46,11 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	 * Adapter id, and the id of the warning a user acknowledges.
 	 */
 	private const ID = 'ai-client';
+
+	/**
+	 * Raise when the warning text changes: everyone must then accept it again.
+	 */
+	private const WARNING_REVISION = '1';
 
 	/**
 	 * Transient holding the discovered models.
@@ -96,12 +102,22 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	}
 
 	/**
-	 * Warning to acknowledge: other plugins can read prompts and results.
+	 * The warning in the reader's language.
 	 *
 	 * @return string
 	 */
-	public function disclosureId(): string { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
-		return self::ID;
+	public static function warning_text(): string {
+		return __( 'Other active plugins on this site can read what you send through the WordPress AI Client and what the AI returns. This plugin cannot keep that content confidential from plugins that have the same WordPress access. Do not submit anything you would not want them to see.', 'aiw-platform' );
+	}
+
+	/**
+	 * The same warning for every provider: other plugins can read prompts and results.
+	 *
+	 * @param string $provider Provider id.
+	 * @return ProviderWarning
+	 */
+	public function warning( string $provider ): ProviderWarning {
+		return new ProviderWarning( self::warning_text(), self::WARNING_REVISION );
 	}
 
 	/**

@@ -27,7 +27,7 @@ interface ProviderAdapter {
     public function id(): string;
     public function isConfigured(): bool;
     public function incursCost(): bool;                               // false only for the fake test adapter
-    public function disclosureId(): ?string;                          // warning users must see first, or none
+    public function warning(string $provider): ?ProviderWarning;       // warning users must accept first, or none
     public function models(): array;                                   // ModelInfo[]
     public function execute(ModelInfo $model, AiRequest $r): ProviderResult; // throws ProviderError
 }
@@ -216,6 +216,9 @@ clear warning, in their language, and acknowledge it:
   or screen can skip it.
 - Every screen that accepts content for the AI Client also shows the warning next to the input.
 - A changed warning has a new version and must be acknowledged again.
+- Acknowledgement is per user and per (adapter, provider). `GET /ai/disclosure` lists the warning of each
+  provider named in the policy, with its revision, without calling any provider; `POST /ai/disclosure/acknowledge` names the one accepted and the revision shown. The
+  single AI Client acknowledgement stored before this still counts.
 
 ## User journeys
 1. Administrator connects a provider in Settings → Connectors, returns, refreshes models, and runs a test request.
