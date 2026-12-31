@@ -54,8 +54,9 @@ interface ProviderAdapter {
 	 *
 	 * @param ModelInfo $model   Exact model.
 	 * @param AiRequest $request The request.
+	 * @param int       $timeoutSeconds Seconds this call may take, lookups included. Never exceed it.
 	 * @return ProviderResult The answer.
 	 * @throws ProviderError When the call fails.
 	 */
-	public function execute( ModelInfo $model, AiRequest $request ): ProviderResult;
+	public function execute( ModelInfo $model, AiRequest $request, int $timeoutSeconds ): ProviderResult; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 }

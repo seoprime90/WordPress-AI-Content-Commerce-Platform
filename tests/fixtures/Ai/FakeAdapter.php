@@ -30,6 +30,20 @@ final class FakeAdapter implements ProviderAdapter {
 	public array $calls = array();
 
 	/**
+	 * The timeout given to each call.
+	 *
+	 * @var int[]
+	 */
+	public array $timeouts = array();
+
+	/**
+	 * Runs during each call, for a test that moves its clock.
+	 *
+	 * @var Closure|null
+	 */
+	public ?Closure $on_execute = null;
+
+	/**
 	 * Whether isConfigured() says yes.
 	 *
 	 * @var bool
@@ -209,12 +223,19 @@ final class FakeAdapter implements ProviderAdapter {
 	 *
 	 * @param ModelInfo $model   Model.
 	 * @param AiRequest $request Request.
+	 * @param int       $timeout_seconds Seconds allowed.
 	 * @return ProviderResult
 	 * @throws LogicException When the script has run out, which is a mistake in the test.
 	 */
-	public function execute( ModelInfo $model, AiRequest $request ): ProviderResult {
-		$this->calls[] = array( $model, $request );
-		$step          = array_shift( $this->script );
+	public function execute( ModelInfo $model, AiRequest $request, int $timeout_seconds ): ProviderResult {
+		$this->calls[]    = array( $model, $request );
+		$this->timeouts[] = $timeout_seconds;
+
+		if ( null !== $this->on_execute ) {
+			( $this->on_execute )();
+		}
+
+		$step = array_shift( $this->script );
 
 		if ( null === $step ) {
 			throw new LogicException( 'The fake adapter has no step left.' );

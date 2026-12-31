@@ -86,7 +86,7 @@ Policy, reservation, the one-request execution lock (D10), usage, settlement, sp
 apply to all three adapter kinds unchanged. Our adapters return `incursCost() === true`.
 
 **Current gaps.** These must be closed before any Studio module or direct adapter ships.
-Gaps 1 and 2 were closed by AIW2-101:
+Gaps 1 and 2 were closed by AIW2-101, gap 4 by AIW2-103:
 
 1. `AdapterRegistry`, whose adapters can `execute()`, is in the service container. Modules receive the
    container in `register()` and `boot()`, and `Kernel::container()` is public. No module calls an

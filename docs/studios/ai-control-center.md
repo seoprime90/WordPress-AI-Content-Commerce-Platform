@@ -166,6 +166,11 @@ does not clear the block; only an administrator does.
 This design is not proven until concurrency and interruption tests pass, including a dropped database
 connection (WordPress can reconnect silently, which would end the transaction).
 
+**Time budget.** One request has 22 seconds, model listing and fallbacks included, to stay under a
+30-second host limit. Each call is given the time left (less 2 seconds to record the outcome), which is
+also what the lock deadline counts from. A call is not started with less than 5 seconds. Listing models is
+held to 5 seconds. DNS lookup and other plugins' hooks are outside these limits.
+
 ## Errors, retries and fallback
 
 | Class | Retry same model | Fall back |

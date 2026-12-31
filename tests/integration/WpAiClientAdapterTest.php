@@ -192,11 +192,11 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 			unset( $ignored );
 		}
 
-		$this->assertSame( 30.0, FakeAiClientTextGenerationModel::$last_timeout );
+		$this->assertEqualsWithDelta( 20.0, FakeAiClientTextGenerationModel::$last_timeout, 1.0 );
 	}
 
 	/**
-	 * A provider add-on that raises the timeout on the request itself is held to 30 s, for this call only.
+	 * A provider add-on that raises the timeout on the request itself is held to the time given, for this call only.
 	 */
 	public function test_a_provider_cannot_lengthen_the_call(): void {
 		add_filter(
@@ -210,12 +210,22 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 
 		// The model lookup runs under the execution lock too, so it is held as well.
 		$this->run_request();
-		$this->assertSame( array( 30.0, 30.0 ), array( $this->timeouts['GET'], $this->timeouts['POST'] ) );
+		$this->assertEqualsWithDelta( 20.0, $this->timeouts['GET'], 1.0 );
+		$this->assertEqualsWithDelta( 20.0, $this->timeouts['POST'], 1.0 );
 		// Each redirect would get its own 30 s.
 		$this->assertSame( array( 0, 0 ), array( $this->redirects['GET'], $this->redirects['POST'] ) );
 
 		wp_remote_post( 'https://example.com/other', array( 'body' => '{}' ) );
 		$this->assertSame( 120.0, $this->timeouts['POST'] );
+	}
+
+	/**
+	 * Listing models happens inside a request's time budget, so it is held to a few seconds.
+	 */
+	public function test_model_listing_is_held_to_a_short_time(): void {
+		$this->adapter()->models();
+
+		$this->assertEqualsWithDelta( 5.0, $this->timeouts['GET'], 1.0 );
 	}
 
 	/**
@@ -472,7 +482,8 @@ final class WpAiClientAdapterTest extends WP_UnitTestCase {
 	private function run_request( ?AiRequest $request = null, ?ModelInfo $model = null ): ProviderResult {
 		return $this->adapter()->execute(
 			$model ?? new ModelInfo( 'ai-client', FakeAiClientProvider::PROVIDER_ID, 'fake-alpha', array() ),
-			$request ?? new AiRequest( 'demo', 1, '', 'Hello', 50 )
+			$request ?? new AiRequest( 'demo', 1, '', 'Hello', 50 ),
+			20
 		);
 	}
 

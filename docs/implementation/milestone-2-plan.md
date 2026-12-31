@@ -56,8 +56,8 @@ before merge. "CC" is Claude Code, "AG" Google Antigravity.
 |---|---|---|---|---|---|
 | AIW2-001 | Record M1 acceptance, this plan, retention proposal, AGENTS.md | CC, AG review | none | Low | Done (PR #43) |
 | AIW2-101 | FU-1: adapters reachable only through the Gateway | CC | 001 | High | Done (PR #42) |
-| AIW2-102 | FU-2: record the model the provider reported | CC | 001 | Medium | In review |
-| AIW2-103 | One time budget for a request, passed to adapters (ADR-016 gap 4) | CC | 101 | High | Not started |
+| AIW2-102 | FU-2: record the model the provider reported | CC | 001 | Medium | Done (PR #44) |
+| AIW2-103 | One time budget for a request, passed to adapters (ADR-016 gap 4) | CC | 101 | High | In review |
 | AIW2-104 | FU-3: prove requests under a 30-second host limit | CC | 103 | Medium | Not started |
 | AIW2-201 | Screen shell: menu, asset loading, module routes and screens | CC | 101 | Medium | Not started |
 | AIW2-202 | Management API gaps: tasks, prices, usage summary, provider status, one compare-and-swap writer for all settings | CC | 001 | Medium | Not started |
