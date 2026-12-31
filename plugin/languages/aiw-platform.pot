@@ -58,6 +58,10 @@ msgstr ""
 msgid "AI Platform Jobs"
 msgstr ""
 
+#: src/Modules/Skills/SkillsPrivacy.php
+msgid "AI Platform Skills"
+msgstr ""
+
 #: src/Gateway/Privacy/AiCountersPrivacy.php
 msgid "AI Platform Usage Counters"
 msgstr ""
@@ -152,6 +156,10 @@ msgstr ""
 
 #: src/Gateway/Privacy/DisclosurePrivacy.php
 msgid "Could not remove the AI Client warning acknowledgement; re-run erasure to retry."
+msgstr ""
+
+#: src/Modules/Skills/SkillsPrivacy.php
+msgid "Could not remove you from Skill versions; re-run erasure to retry."
 msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
@@ -358,6 +366,10 @@ msgstr ""
 msgid "Resolver identifiers and notes were removed from resolved AI billing records; anonymised billing records were retained."
 msgstr ""
 
+#: src/Modules/Skills/SkillsPrivacy.php
+msgid "Saved at (UTC)"
+msgstr ""
+
 #: src/Gateway/Privacy/AiCountersPrivacy.php
 msgid "Scope"
 msgstr ""
@@ -376,6 +388,10 @@ msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Settled (UTC)"
+msgstr ""
+
+#: src/Modules/Skills/SkillsPrivacy.php
+msgid "Skill"
 msgstr ""
 
 #: src/Modules/Skills/Format/SkillMessages.php
@@ -424,6 +440,10 @@ msgstr ""
 
 #: src/Modules/Skills/Format/SkillMessages.php
 msgid "Skill header must start and end with \"---\" lines."
+msgstr ""
+
+#: src/Modules/Skills/SkillsModule.php
+msgid "Skills"
 msgstr ""
 
 #: src/Core/Rest/RestRoutes.php
@@ -542,6 +562,10 @@ msgstr ""
 msgid "Unknown Skill type \"%s\"."
 msgstr ""
 
+#: src/Modules/Skills/SkillStore.php
+msgid "Untitled Skill"
+msgstr ""
+
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Updated (UTC)"
 msgstr ""
@@ -552,6 +576,10 @@ msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "User identifiers were removed from AI usage records; anonymised usage and cost totals were retained."
+msgstr ""
+
+#: src/Modules/Skills/SkillsPrivacy.php
+msgid "Version"
 msgstr ""
 
 #: requirements.php

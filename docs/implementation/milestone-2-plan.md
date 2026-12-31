@@ -60,7 +60,7 @@ before merge. "CC" is Claude Code, "AG" Google Antigravity.
 | AIW2-103 | One time budget for a request, passed to adapters (ADR-016 gap 4) | CC | 101 | High | Done (PR #45) |
 | AIW2-104 | FU-3: prove requests under a 30-second host limit ([evidence](FU-3-host-limit.md)) | CC | 103 | Medium | Done (PR #46) |
 | AIW2-201 | Screen shell: menu, asset loading, module routes and screens | CC | 101 | Medium | Done (PR #50) |
-| AIW2-202 | Management API gaps: tasks, prices, usage summary, provider status, one compare-and-swap writer for all settings | CC | 001 | Medium | In review |
+| AIW2-202 | Management API gaps: tasks, prices, usage summary, provider status, one compare-and-swap writer for all settings | CC | 001 | Medium | Done (PR #51) |
 | AIW2-207 | Module host: built-in modules, replaceable Skill resolver, module privacy, purge and schema status | CC | 101 | High | Done (PR #48) |
 | AIW2-208 | Warning and acknowledgement per (adapter, provider) (ADR-016 gap 3) | CC | 101 | High | Done (PR #49) |
 | AIW2-203 | Screens: overview, models and prices, policies, budgets, warning, test request | CC | 201, 202, 208 | Medium | Not started |
@@ -68,7 +68,7 @@ before merge. "CC" is Claude Code, "AG" Google Antigravity.
 | AIW2-205 | Skip a repeatedly failing provider for a few minutes | CC | 103 | Low | Not started |
 | AIW2-301 | Skill format: parser and validator | AG, CC review | 001 | Medium | Done (PR #47) |
 | AIW2-302 | Skill composition and precedence (P1 to P14) | AG, CC review | 301 | Medium | Done (PR #47) |
-| AIW2-303 | Skills module: post type, `skill_versions`, activate and roll back, resolver | CC | 201, 207, 302 | High | Not started |
+| AIW2-303 | Skills module: post type, `skill_versions`, activate and roll back, resolver | CC | 201, 207, 302 | High | In review |
 | AIW2-304 | Skills REST routes, import and export | CC | 303 | Medium | Not started |
 | AIW2-305 | Skills screens: list, editor, validation, preview, versions | CC | 201, 304 | Medium | Not started |
 | AIW2-306 | Test cases and test runs through the Gateway, privacy callbacks | CC | 103, 208, 303 | High | Not started |
