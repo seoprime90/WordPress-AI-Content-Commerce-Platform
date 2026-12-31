@@ -110,6 +110,10 @@ msgstr ""
 msgid "Another AI request is in progress. Try again shortly."
 msgstr ""
 
+#: src/Modules/Skills/SkillRoutes.php
+msgid "Another Skill already uses this id."
+msgstr ""
+
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Attempt Number"
 msgstr ""
@@ -208,6 +212,10 @@ msgstr ""
 
 #: src/Gateway/Rest/AiRoutes.php
 msgid "Give at least one of global, studios or tasks."
+msgstr ""
+
+#: src/Modules/Skills/SkillRoutes.php
+msgid "Give both skill and version, or neither."
 msgstr ""
 
 #: src/Gateway/Rest/AiRoutes.php
@@ -470,6 +478,14 @@ msgstr ""
 msgid "The AI provider could not complete the request."
 msgstr ""
 
+#: src/Modules/Skills/SkillRoutes.php
+msgid "The Skill file cannot be stored."
+msgstr ""
+
+#: src/Modules/Skills/SkillRoutes.php
+msgid "The Skill was saved at the same time. Try again."
+msgstr ""
+
 #: src/Gateway/Pipeline.php
 msgid "The cost of this request was not recorded."
 msgstr ""
@@ -494,6 +510,10 @@ msgstr ""
 msgid "The request has arguments this route does not accept."
 msgstr ""
 
+#: src/Modules/Skills/SkillRoutes.php
+msgid "The request instructions cannot be read."
+msgstr ""
+
 #: src/Gateway/Rest/OptionWriter.php
 msgid "The settings changed since they were loaded. Load them again and repeat your change."
 msgstr ""
@@ -504,6 +524,10 @@ msgstr ""
 
 #: src/Gateway/Rest/AiRoutes.php
 msgid "There is no blocking attempt with this id."
+msgstr ""
+
+#: src/Modules/Skills/SkillRoutes.php
+msgid "There is no such Skill or version."
 msgstr ""
 
 #: src/Core/Rest/JobRoute.php

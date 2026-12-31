@@ -183,6 +183,118 @@ final class SkillStore {
 	}
 
 	/**
+	 * A page of Skills, newest first.
+	 *
+	 * @param int $page     From 1.
+	 * @param int $per_page Rows.
+	 * @return array{array<int, array<string, mixed>>, int} Rows and total.
+	 */
+	public function skills( int $page, int $per_page ): array {
+		$query = new \WP_Query(
+			array(
+				'post_type'      => self::POST_TYPE,
+				'post_status'    => 'private',
+				'posts_per_page' => $per_page,
+				'paged'          => $page,
+				'orderby'        => 'ID',
+				'order'          => 'DESC',
+			)
+		);
+
+		return array( $this->describe( (array) $query->posts ), (int) $query->found_posts );
+	}
+
+	/**
+	 * One Skill.
+	 *
+	 * @param int $skill Skill post.
+	 * @return array<string, mixed>
+	 */
+	public function skill( int $skill ): array {
+		$this->must_exist( $skill );
+
+		return $this->describe( array( get_post( $skill ) ) )[0];
+	}
+
+	/**
+	 * A page of a Skill's versions, newest first, without their text.
+	 *
+	 * @param int $skill    Skill post.
+	 * @param int $page     From 1.
+	 * @param int $per_page Rows.
+	 * @return array{array<int, array<string, mixed>>, int} Rows and total.
+	 */
+	public function versions( int $skill, int $page, int $per_page ): array {
+		global $wpdb;
+
+		$this->must_exist( $skill );
+
+		$table = $wpdb->prefix . 'aiw_' . SkillVersionsTable::TABLE;
+		$total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE post_id = %d', $table, $skill ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
+		$rows  = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT version, checksum, created_by, created_at FROM %i WHERE post_id = %d ORDER BY version DESC LIMIT %d OFFSET %d', $table, $skill, $per_page, ( $page - 1 ) * $per_page ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Our own table, read live.
+
+		foreach ( $rows as &$row ) {
+			$row['version']    = (int) $row['version'];
+			$row['created_by'] = (int) $row['created_by'];
+		}
+		unset( $row );
+
+		return array( $rows, $total );
+	}
+
+	/**
+	 * What lists show. Type, targets, language and tasks come from the active version, or from the
+	 * latest one while none is active. Two queries for any number of Skills.
+	 *
+	 * @param array<int, mixed> $posts Skill posts.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function describe( array $posts ): array {
+		global $wpdb;
+
+		if ( ! $posts ) {
+			return array();
+		}
+
+		$ids    = array_map( static fn( $post ): int => (int) $post->ID, $posts );
+		$in     = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$table  = $wpdb->prefix . 'aiw_' . SkillVersionsTable::TABLE;
+		$latest = array_column( (array) $wpdb->get_results( $wpdb->prepare( "SELECT post_id, MAX(version) AS latest FROM %i WHERE post_id IN ($in) GROUP BY post_id", $table, ...$ids ), ARRAY_A ), 'latest', 'post_id' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- Only placeholders are interpolated.
+		$pairs  = array();
+
+		foreach ( $ids as $id ) {
+			$shown = (int) get_post_meta( $id, self::ACTIVE, true );
+			$shown = 0 === $shown ? (int) ( $latest[ $id ] ?? 0 ) : $shown;
+			array_push( $pairs, $id, $shown );
+		}
+
+		$where  = implode( ' OR ', array_fill( 0, count( $ids ), '( post_id = %d AND version = %d )' ) );
+		$bodies = array_column( (array) $wpdb->get_results( $wpdb->prepare( "SELECT post_id, body FROM %i WHERE $where", $table, ...$pairs ), ARRAY_A ), 'body', 'post_id' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- Only placeholders are interpolated.
+		$parser = new SkillParser();
+		$rows   = array();
+
+		foreach ( $posts as $post ) {
+			$id     = (int) $post->ID;
+			$parsed = isset( $bodies[ $id ] ) ? $parser->parse( $bodies[ $id ] )->skill : null;
+			$active = (int) get_post_meta( $id, self::ACTIVE, true );
+			$rows[] = array(
+				'id'             => $id,
+				'name'           => $post->post_title,
+				'enabled'        => '1' === (string) get_post_meta( $id, self::ENABLED, true ),
+				'active_version' => 0 === $active ? null : $active,
+				'latest_version' => (int) ( $latest[ $id ] ?? 0 ),
+				'skill_id'       => $parsed?->id,
+				'type'           => $parsed?->type->value,
+				'targets'        => $parsed->targets ?? array(),
+				'language'       => $parsed?->language->value,
+				'tasks'          => $parsed->tasks ?? array(),
+			);
+		}
+
+		return $rows;
+	}
+
+	/**
 	 * The text of one version.
 	 *
 	 * @param int $skill   Skill post.

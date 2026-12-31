@@ -13,6 +13,7 @@ use Aiw\Contracts\Container;
 use Aiw\Contracts\Modules\Context;
 use Aiw\Contracts\Modules\Module;
 use Aiw\Contracts\Modules\ProvidesData;
+use Aiw\Contracts\Modules\ProvidesRoutes;
 use Aiw\Contracts\Modules\ProvidesSkillResolver;
 use Aiw\Contracts\Modules\Requirements;
 use Aiw\Contracts\Skills\SkillResolver;
@@ -22,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Writing instructions that administrators version and the studios use.
  */
-final class SkillsModule implements Module, ProvidesData, ProvidesSkillResolver {
+final class SkillsModule implements Module, ProvidesData, ProvidesSkillResolver, ProvidesRoutes {
 
 	/**
 	 * The store, once started.
@@ -97,15 +98,6 @@ final class SkillsModule implements Module, ProvidesData, ProvidesSkillResolver 
 	}
 
 	/**
-	 * The store, for the module's routes and screens.
-	 *
-	 * @return SkillStore|null Null until the module started.
-	 */
-	public function store(): ?SkillStore {
-		return $this->store;
-	}
-
-	/**
 	 * Core already declares aiw_manage_skills.
 	 *
 	 * @return array<string, string[]>
@@ -139,6 +131,15 @@ final class SkillsModule implements Module, ProvidesData, ProvidesSkillResolver 
 	 */
 	public function purge_targets(): array {
 		return array();
+	}
+
+	/**
+	 * The routes, once started.
+	 *
+	 * @return array<int, \Aiw\Contracts\Rest\Route>
+	 */
+	public function routes(): array {
+		return null === $this->store ? array() : ( new SkillRoutes( $this->store ) )->routes();
 	}
 
 	/**

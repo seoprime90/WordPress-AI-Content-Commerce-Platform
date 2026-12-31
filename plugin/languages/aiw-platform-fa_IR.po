@@ -445,3 +445,21 @@ msgstr "زمان ذخیره (UTC)"
 
 msgid "Could not remove you from Skill versions; re-run erasure to retry."
 msgstr "حذف نام شما از نسخه‌های مهارت انجام نشد؛ پاک‌سازی را دوباره اجرا کنید."
+
+msgid "There is no such Skill or version."
+msgstr "چنین مهارت یا نسخه‌ای وجود ندارد."
+
+msgid "Another Skill already uses this id."
+msgstr "مهارت دیگری از این شناسه استفاده می‌کند."
+
+msgid "The Skill was saved at the same time. Try again."
+msgstr "مهارت هم‌زمان ذخیره شد. دوباره تلاش کنید."
+
+msgid "The Skill file cannot be stored."
+msgstr "فایل مهارت قابل ذخیره نیست."
+
+msgid "Give both skill and version, or neither."
+msgstr "مهارت و نسخه را با هم بدهید، یا هیچ‌کدام را."
+
+msgid "The request instructions cannot be read."
+msgstr "دستورهای این درخواست خوانده نمی‌شود."
