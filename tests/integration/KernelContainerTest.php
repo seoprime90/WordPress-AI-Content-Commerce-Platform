@@ -13,7 +13,6 @@ use Aiw\Contracts\Ai\TaskRegistry;
 use Aiw\Contracts\Exception\ReservedService;
 use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Core\Skills\NullSkillResolver;
-use Aiw\Gateway\AdapterList;
 use Aiw\Gateway\Pipeline;
 use Aiw\Gateway\TaskList;
 use Aiw\Kernel;
@@ -48,10 +47,15 @@ final class KernelContainerTest extends WP_UnitTestCase {
 		$container = Kernel::container();
 
 		$this->assertInstanceOf( TaskList::class, $container->get( TaskRegistry::class ) );
-		$this->assertInstanceOf( AdapterList::class, $container->get( AdapterRegistry::class ) );
 		$this->assertSame( $container->get( TaskRegistry::class ), $container->get( TaskRegistry::class ) );
-		$this->assertSame( 'ai-client', $container->get( AdapterRegistry::class )->get( 'ai-client' )?->id() );
 		$this->assertInstanceOf( Pipeline::class, $container->get( AiGateway::class ) );
+	}
+
+	/**
+	 * Modules get this container, so it must not hand out anything that can call a provider.
+	 */
+	public function test_adapters_are_not_in_the_container(): void {
+		$this->assertFalse( Kernel::container()->has( AdapterRegistry::class ) );
 	}
 
 	/**

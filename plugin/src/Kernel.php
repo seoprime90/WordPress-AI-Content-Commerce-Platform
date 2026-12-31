@@ -7,7 +7,6 @@
 
 namespace Aiw;
 
-use Aiw\Contracts\Ai\AdapterRegistry;
 use Aiw\Contracts\Ai\AiGateway;
 use Aiw\Contracts\Ai\ProviderAdapter;
 use Aiw\Contracts\Ai\TaskRegistry;
@@ -98,6 +97,13 @@ final class Kernel {
 	 * @var ServiceContainer|null
 	 */
 	private static $container = null;
+
+	/**
+	 * The provider adapters, built on first use.
+	 *
+	 * @var AdapterList|null
+	 */
+	private static $adapters = null;
 
 	/**
 	 * The role matrix, built at plugins_loaded.
@@ -192,19 +198,6 @@ final class Kernel {
 				$tasks->add( AiRoutes::test_task() );
 
 				return $tasks;
-			}
-		);
-		self::$container->bindCore(
-			AdapterRegistry::class,
-			static function ( Container $services ): AdapterRegistry {
-				$redactor = $services->get( Redactor::class );
-				$logger   = $services->get( Logger::class );
-				assert( $redactor instanceof Redactor && $logger instanceof Logger );
-
-				$adapters = new AdapterList();
-				$adapters->add( new WpAiClientAdapter( $redactor, $logger ) );
-
-				return $adapters;
 			}
 		);
 		self::$container->bindCore(
@@ -426,6 +419,26 @@ final class Kernel {
 	}
 
 	/**
+	 * The adapters that can call a provider. Deliberately not in the container, which modules get:
+	 * only the gateway and the kernel hold them (ADR-016).
+	 *
+	 * @param Container $services Core services.
+	 * @return AdapterList
+	 */
+	private static function adapters( Container $services ): AdapterList {
+		if ( null === self::$adapters ) {
+			$redactor = $services->get( Redactor::class );
+			$logger   = $services->get( Logger::class );
+			assert( $redactor instanceof Redactor && $logger instanceof Logger );
+
+			self::$adapters = new AdapterList();
+			self::$adapters->add( new WpAiClientAdapter( $redactor, $logger ) );
+		}
+
+		return self::$adapters;
+	}
+
+	/**
 	 * Builds the AI gateway and its ledger.
 	 *
 	 * @param Container $services Core services.
@@ -433,12 +446,12 @@ final class Kernel {
 	 */
 	private static function gateway( Container $services ): Pipeline {
 		$tasks       = $services->get( TaskRegistry::class );
-		$adapters    = $services->get( AdapterRegistry::class );
+		$adapters    = self::adapters( $services );
 		$permissions = $services->get( Permissions::class );
 		$audit       = $services->get( AuditLog::class );
 		$schema      = $services->get( SchemaStatus::class );
 		$logger      = $services->get( Logger::class );
-		assert( $tasks instanceof TaskRegistry && $adapters instanceof AdapterRegistry && $permissions instanceof Permissions );
+		assert( $tasks instanceof TaskRegistry && $permissions instanceof Permissions );
 		assert( $audit instanceof AuditLog && $schema instanceof SchemaStatus && $logger instanceof Logger );
 
 		$calculator = new CostCalculator();
@@ -491,9 +504,9 @@ final class Kernel {
 	 */
 	private static function ai_routes( Container $services, Permissions $permissions, Logger $logger ): AiRoutes {
 		$gateway  = $services->get( AiGateway::class );
-		$adapters = $services->get( AdapterRegistry::class );
+		$adapters = self::adapters( $services );
 		$audit    = $services->get( AuditLog::class );
-		assert( $gateway instanceof AiGateway && $adapters instanceof AdapterRegistry && $audit instanceof AuditLog );
+		assert( $gateway instanceof AiGateway && $audit instanceof AuditLog );
 
 		$clock        = new PeriodClock();
 		$transactions = new LedgerTransaction();
@@ -553,16 +566,13 @@ final class Kernel {
 				);
 			},
 			'providers'     => static function () use ( $services ): array {
-				$adapters = $services->get( AdapterRegistry::class );
-				assert( $adapters instanceof AdapterList );
-
 				return array_map(
 					static fn( ProviderAdapter $adapter ): array => array(
 						'id'         => $adapter->id(),
 						'costed'     => $adapter->incursCost(),
 						'disclosure' => $adapter->disclosureId(),
 					),
-					$adapters->all()
+					self::adapters( $services )->all()
 				);
 			},
 			'database'      => static function (): array {
