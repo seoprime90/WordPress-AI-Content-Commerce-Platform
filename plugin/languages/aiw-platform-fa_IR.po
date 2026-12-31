@@ -313,3 +313,78 @@ msgstr "ثبت تسویه‌ی تلاش آزمایشی ممکن نشد."
 
 msgid "The cost of this request was not recorded."
 msgstr "هزینه‌ی این درخواست ثبت نشد."
+
+msgid "Composed Skill instructions exceed the size limit (%1$d of %2$d bytes)."
+msgstr "دستورالعمل‌های ترکیب‌شده‌ی مهارت از محدودیت اندازه بیشتر است (%1$d از %2$d بایت)."
+
+msgid "Duplicate Skill header field \"%s\"."
+msgstr "فیلد سرآیند مهارت «%s» تکراری است."
+
+msgid "Duplicate section key \"%s\"."
+msgstr "کلید بخش «%s» تکراری است."
+
+msgid "Global Skills must have an empty targets list."
+msgstr "مهارت‌های سراسری باید فهرست targets خالی داشته باشند."
+
+msgid "Invalid section key or flag on heading at line %d."
+msgstr "کلید یا پرچم بخش در عنوان خط %d نامعتبر است."
+
+msgid "Line %d looks like it contains an API key, token, or password. Remove secrets from Skills."
+msgstr "به نظر می‌رسد خط %d شامل کلید API، توکن یا گذرواژه است. اطلاعات محرمانه را از مهارت‌ها حذف کنید."
+
+msgid "Precedence conflict on section \"%1$s\" at the same level: Skill \"%2$s\" overrides \"%3$s\"."
+msgstr "تعارض اولویت در بخش «%1$s» در یک سطح: مهارت «%2$s» جایگزین «%3$s» شد."
+
+msgid "Section \"%1$s\" is locked by Skill \"%2$s\" and was not replaced by \"%3$s\"."
+msgstr "بخش «%1$s» توسط مهارت «%2$s» قفل شده است و «%3$s» نتوانست جایگزین آن شود."
+
+msgid "Section \"%1$s\" is locked by Skill \"%2$s\" and was not replaced by request instructions."
+msgstr "بخش «%1$s» توسط مهارت «%2$s» قفل شده است و دستورالعمل‌های درخواست نتوانست جایگزین آن شود."
+
+msgid "Skill \"id\" must be 1 to 64 lowercase ASCII letters, digits, or single hyphens starting with a letter."
+msgstr "شناسه‌ی مهارت (id) باید ۱ تا ۶۴ نویسه شامل حروف کوچک انگلیسی، رقم یا خط تیره‌ی تکی باشد و با حرف آغاز شود."
+
+msgid "Skill \"language\" must be one of: fa, en, any."
+msgstr "زبان مهارت (language) باید یکی از مقادیر fa، en یا any باشد."
+
+msgid "Skill \"priority\" must be an integer between 0 and 100."
+msgstr "اولویت مهارت (priority) باید عدد صحیح بین ۰ تا ۱۰۰ باشد."
+
+msgid "Skill \"targets\" must be a non-empty list of target slugs or product type ids."
+msgstr "فیلد targets مهارت باید فهرستی غیرخالی از نامک‌های هدف یا شناسه‌های نوع محصول باشد."
+
+msgid "Skill \"tasks\" must be a non-empty list of task ids or studio wildcards."
+msgstr "فیلد tasks مهارت باید فهرستی غیرخالی از شناسه‌های وظیفه یا الگوهای استودیو باشد."
+
+msgid "Skill file exceeds the size limit (%1$d of %2$d bytes)."
+msgstr "اندازه‌ی فایل مهارت از محدودیت بیشتر است (%1$d از %2$d بایت)."
+
+msgid "Skill file must be valid UTF-8 text without NUL bytes."
+msgstr "فایل مهارت باید متن معتبر UTF-8 و بدون بایت NUL باشد."
+
+msgid "Skill header field \"name\" must be a non-empty single-line string."
+msgstr "فیلد سرآیند «name» مهارت باید رشته‌ای غیرخالی و تک‌خطی باشد."
+
+msgid "Skill header field \"skill\" must be the integer 1."
+msgstr "فیلد سرآیند «skill» مهارت باید عدد صحیح ۱ باشد."
+
+msgid "Skill header field \"type\" is required."
+msgstr "فیلد سرآیند «type» مهارت الزامی است."
+
+msgid "Skill header is unreadable at line %d."
+msgstr "سرآیند مهارت در خط %d قابل خواندن نیست."
+
+msgid "Skill header must start and end with \"---\" lines."
+msgstr "سرآیند مهارت باید با خطوط «---» آغاز و پایان یابد."
+
+msgid "Unknown Skill header field \"%s\" will be ignored."
+msgstr "فیلد ناشناخته‌ی سرآیند مهارت «%s» نادیده گرفته می‌شود."
+
+msgid "Unknown Skill target \"%s\"."
+msgstr "هدف ناشناخته‌ی مهارت: «%s»."
+
+msgid "Unknown Skill task \"%s\"."
+msgstr "وظیفه‌ی ناشناخته‌ی مهارت: «%s»."
+
+msgid "Unknown Skill type \"%s\"."
+msgstr "نوع ناشناخته‌ی مهارت: «%s»."

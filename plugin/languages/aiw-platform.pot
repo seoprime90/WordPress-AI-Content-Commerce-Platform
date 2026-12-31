@@ -122,6 +122,10 @@ msgstr ""
 msgid "Channel"
 msgstr ""
 
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Composed Skill instructions exceed the size limit (%1$d of %2$d bytes)."
+msgstr ""
+
 #: src/Core/Privacy/DiagnosticLogPrivacy.php
 msgid "Context"
 msgstr ""
@@ -154,6 +158,14 @@ msgstr ""
 msgid "Diagnostic log entries associated with this user."
 msgstr ""
 
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Duplicate Skill header field \"%s\"."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Duplicate section key \"%s\"."
+msgstr ""
+
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Error"
 msgstr ""
@@ -178,8 +190,16 @@ msgstr ""
 msgid "Give user_daily_micros and user_requests_per_minute; null means no limit."
 msgstr ""
 
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Global Skills must have an empty targets list."
+msgstr ""
+
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Input Tokens"
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Invalid section key or flag on heading at line %d."
 msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
@@ -192,6 +212,10 @@ msgstr ""
 
 #: src/Core/Privacy/DiagnosticLogPrivacy.php
 msgid "Level"
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Line %d looks like it contains an API key, token, or password. Remove secrets from Skills."
 msgstr ""
 
 #: src/Core/Privacy/DiagnosticLogPrivacy.php
@@ -266,6 +290,10 @@ msgstr ""
 msgid "Plugin preferences and warning acknowledgements saved for this user."
 msgstr ""
 
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Precedence conflict on section \"%1$s\" at the same level: Skill \"%2$s\" overrides \"%3$s\"."
+msgstr ""
+
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Progress"
 msgstr ""
@@ -306,12 +334,68 @@ msgstr ""
 msgid "Scope"
 msgstr ""
 
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Section \"%1$s\" is locked by Skill \"%2$s\" and was not replaced by \"%3$s\"."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Section \"%1$s\" is locked by Skill \"%2$s\" and was not replaced by request instructions."
+msgstr ""
+
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Sent (UTC)"
 msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Settled (UTC)"
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill \"id\" must be 1 to 64 lowercase ASCII letters, digits, or single hyphens starting with a letter."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill \"language\" must be one of: fa, en, any."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill \"priority\" must be an integer between 0 and 100."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill \"targets\" must be a non-empty list of target slugs or product type ids."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill \"tasks\" must be a non-empty list of task ids or studio wildcards."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill file exceeds the size limit (%1$d of %2$d bytes)."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill file must be valid UTF-8 text without NUL bytes."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill header field \"name\" must be a non-empty single-line string."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill header field \"skill\" must be the integer 1."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill header field \"type\" is required."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill header is unreadable at line %d."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Skill header must start and end with \"---\" lines."
 msgstr ""
 
 #: src/Core/Rest/RestRoutes.php
@@ -392,6 +476,22 @@ msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Unfinished jobs were cancelled and the user ID was removed from job records; anonymised job status records were retained."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Unknown Skill header field \"%s\" will be ignored."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Unknown Skill target \"%s\"."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Unknown Skill task \"%s\"."
+msgstr ""
+
+#: src/Modules/Skills/Format/SkillMessages.php
+msgid "Unknown Skill type \"%s\"."
 msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
