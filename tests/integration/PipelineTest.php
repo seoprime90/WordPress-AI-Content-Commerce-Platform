@@ -20,6 +20,7 @@ use Aiw\Contracts\Ai\TaskDefinition;
 use Aiw\Contracts\Ai\TokenUsage;
 use Aiw\Contracts\Logging\Logger;
 use Aiw\Core\Database\CoreTables;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Gateway\AdapterList;
@@ -82,6 +83,7 @@ final class PipelineTest extends RealTablesTestCase {
 		$schema = new WpSchemaBuilder();
 		( new CoreTables() )->up( $schema );
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 		$this->clean();
 
 		$this->fake       = new FakeAdapter();
@@ -162,6 +164,47 @@ final class PipelineTest extends RealTablesTestCase {
 		$this->assertSame( array( '30', '0' ), $this->site_counter() );
 		$this->assertCount( 1, $events );
 		$this->assertArrayNotHasKey( 'input', $events[0] );
+	}
+
+	/**
+	 * The model the provider says it used is noted beside the requested one, never instead of it.
+	 */
+	public function test_a_different_reported_model_is_noted() {
+		$this->fake->will_return( 'hello', new TokenUsage( 10, 20 ) );
+
+		$this->run_task();
+
+		$this->assertSame( array( array( 'primary', 'fake-model-reported' ) ), $this->rows( 'model, reported_model' ) );
+	}
+
+	/**
+	 * Provider text is untrusted: it is cleaned and cut to the column, and a match is not noted.
+	 *
+	 * @dataProvider reported_models
+	 *
+	 * @param string|null $reported What the provider returns.
+	 * @param string|null $stored   What is kept.
+	 */
+	public function test_reported_model_is_cleaned( ?string $reported, ?string $stored ) {
+		$this->fake->will_report( $reported );
+
+		$this->run_task();
+
+		$this->assertSame( array( array( $stored ) ), $this->rows( 'reported_model' ) );
+	}
+
+	/**
+	 * Reported names and what is kept of them.
+	 *
+	 * @return array<string, array{string|null, string|null}>
+	 */
+	public static function reported_models(): array {
+		return array(
+			'same as requested' => array( 'primary', null ),
+			'none'              => array( null, null ),
+			'markup'            => array( "<b>other</b>\n", 'other' ),
+			'too long'          => array( str_repeat( 'a', 300 ), str_repeat( 'a', 191 ) ),
+		);
 	}
 
 	/**

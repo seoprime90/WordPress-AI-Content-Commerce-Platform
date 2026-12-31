@@ -60,6 +60,7 @@ return array (
     'Level' => 'سطح',
     'Message' => 'پیام',
     'Model' => 'مدل',
+    'Model reported by the provider' => 'مدلی که ارائه‌دهنده گزارش کرده است',
     'Module' => 'ماژول',
     'No AI policy allows this request.' => 'هیچ خط‌مشی هوش مصنوعی این درخواست را مجاز نمی‌کند.',
     'No allowed model can do this task.' => 'هیچ‌یک از مدل‌های مجاز نمی‌تواند این کار را انجام دهد.',

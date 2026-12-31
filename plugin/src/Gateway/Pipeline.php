@@ -245,6 +245,10 @@ final class Pipeline implements AiGateway {
 
 		$latency = intdiv( hrtime( true ) - $started, 1000000 );
 
+		// Untrusted provider text, noted only when it differs (V4). It never replaces the requested model.
+		$reported = mb_substr( sanitize_text_field( (string) $result?->reportedModel ), 0, 191 ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		$reported = '' === $reported || $reported === $model->model ? null : $reported;
+
 		// shortcut: only checks that JSON parses; validate against the schema when the first task depends on it.
 		if ( null !== $result && OutputKind::Json === $request->outputKind && ! is_array( json_decode( $result->output, true ) ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 			$error = ErrorClass::BadOutput;
@@ -253,10 +257,10 @@ final class Pipeline implements AiGateway {
 		if ( null === $result ) {
 			$input = SettlementInput::failed( $error ?? ErrorClass::Unknown, $billed, $latency, usage: $usage );
 		} elseif ( null === $error ) {
-			$input = SettlementInput::succeeded( $result->usage, $latency );
+			$input = SettlementInput::succeeded( $result->usage, $latency, reported_model: $reported );
 		} else {
 			// The provider answered, so the money follows its token counts.
-			$input = new SettlementInput( SettlementInput::OUTCOME_SUCCEEDED, $result->usage, true, $error, array( $error->value ), $latency );
+			$input = new SettlementInput( SettlementInput::OUTCOME_SUCCEEDED, $result->usage, true, $error, array( $error->value ), $latency, $reported );
 		}
 
 		$settled = $this->ledger->settle( $lease, $input );

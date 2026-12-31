@@ -90,6 +90,20 @@ final class FakeAdapter implements ProviderAdapter {
 	}
 
 	/**
+	 * Scripts a reply that names a model.
+	 *
+	 * @param string|null $model Reported model.
+	 * @return self
+	 */
+	public function will_report( ?string $model ): self {
+		$this->script[] = static function () use ( $model ): ProviderResult {
+			return new ProviderResult( 'hello', null, $model );
+		};
+
+		return $this;
+	}
+
+	/**
 	 * Scripts a failure.
 	 *
 	 * @param ErrorClass $error_class Class.

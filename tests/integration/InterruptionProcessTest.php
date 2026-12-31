@@ -13,6 +13,7 @@ use Aiw\Contracts\Ai\GatewayErrorCode;
 use Aiw\Contracts\Ai\ModelInfo;
 use Aiw\Contracts\Ai\Price;
 use Aiw\Core\Database\CoreTables;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Gateway\Budget\BudgetConfig;
@@ -39,6 +40,7 @@ class InterruptionProcessTest extends RealTablesTestCase {
 		$schema = new WpSchemaBuilder();
 		( new CoreTables() )->up( $schema );
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 		$this->reset_ledger();
 		( new BudgetConfigStore() )->save( new BudgetConfig( 1000000, 1000000, 100000 ) );
 	}

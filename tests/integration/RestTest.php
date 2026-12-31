@@ -13,6 +13,7 @@ use Aiw\Contracts\Ai\GatewayError;
 use Aiw\Contracts\Ai\GatewayErrorCode;
 use Aiw\Contracts\Rest\Route;
 use Aiw\Core\Database\CoreTables;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Core\Jobs\WpJobStore;
@@ -43,6 +44,7 @@ class RestTest extends RealTablesTestCase {
 		$schema = new WpSchemaBuilder();
 		( new CoreTables() )->up( $schema );
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 		( new CapabilityGrants() )->apply( CapabilityMap::CORE );
 
 		$wp_rest_server = null;

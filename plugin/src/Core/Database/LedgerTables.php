@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
 final class LedgerTables extends TableMigration {
 
 	// "costed" defaults to 1, so a writer that forgets it is treated as having spent money.
-	private const TABLES = array(
+	public const TABLES = array(
 		'ai_requests' => array(
 			'columns' => array(
 				'id'               => 'bigint(20) unsigned NOT NULL AUTO_INCREMENT',

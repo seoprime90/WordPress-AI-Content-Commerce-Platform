@@ -21,6 +21,7 @@ use Aiw\Contracts\Jobs\JobQueue;
 use Aiw\Contracts\Logging\Logger;
 use Aiw\Contracts\Settings\Settings;
 use Aiw\Core\Database\CoreTables;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Core\Privacy\AuditLogPrivacy;
@@ -90,8 +91,10 @@ final class PrivacyTest extends RealTablesTestCase {
 		$schema    = new WpSchemaBuilder();
 		( new CoreTables() )->up( $schema );
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 		$this->wipe_tables();
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 
 		( new BudgetConfigStore() )->save( new BudgetConfig( 500000, 100000, 60, false ) );
 		delete_option( 'aiw_privacy_settings' );
@@ -123,6 +126,7 @@ final class PrivacyTest extends RealTablesTestCase {
 	public function tear_down() {
 		$this->wipe_tables();
 		( new LedgerTables() )->up( new WpSchemaBuilder() );
+		( new LedgerReportedModel() )->up( new WpSchemaBuilder() );
 		delete_option( BudgetConfigStore::OPTION );
 		delete_option( 'aiw_privacy_settings' );
 		delete_option( 'aiw_pending_erasures' );

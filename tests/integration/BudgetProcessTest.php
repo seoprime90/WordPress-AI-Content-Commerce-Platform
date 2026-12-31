@@ -8,6 +8,7 @@
 namespace Aiw\Tests\Integration;
 
 use Aiw\Core\Database\CoreTables;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Gateway\Budget\BudgetConfig;
@@ -38,6 +39,7 @@ class BudgetProcessTest extends RealTablesTestCase {
 		$schema = new WpSchemaBuilder();
 		( new CoreTables() )->up( $schema );
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $wpdb->prefix . 'aiw_ai_requests' ) );
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $wpdb->prefix . 'aiw_ai_counters' ) );

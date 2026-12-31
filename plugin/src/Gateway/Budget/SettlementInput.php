@@ -37,6 +37,7 @@ final class SettlementInput {
 	 * @param ErrorClass|null $error_class         Error class when failed, or null on success.
 	 * @param string[]        $flags               Optional short flag tokens.
 	 * @param int|null        $latency_ms          Call duration in milliseconds, or null.
+	 * @param string|null     $reported_model      Model the provider named, when it is not the requested one.
 	 * @throws InvalidArgumentException When arguments are inconsistent or out of range.
 	 */
 	public function __construct(
@@ -46,6 +47,7 @@ final class SettlementInput {
 		public readonly ?ErrorClass $error_class = null,
 		public readonly array $flags = array(),
 		public readonly ?int $latency_ms = null,
+		public readonly ?string $reported_model = null,
 	) {
 		if ( self::OUTCOME_SUCCEEDED !== $outcome && self::OUTCOME_FAILED !== $outcome ) {
 			throw new InvalidArgumentException( 'Settlement outcome must be succeeded or failed.' );
@@ -62,16 +64,18 @@ final class SettlementInput {
 	 * @param TokenUsage|null $usage      Reported usage, or null when unknown.
 	 * @param int|null        $latency_ms Latency in milliseconds.
 	 * @param string[]        $flags      Additional flags.
+	 * @param string|null     $reported_model Other model the provider named.
 	 * @return self
 	 */
-	public static function succeeded( ?TokenUsage $usage, ?int $latency_ms = null, array $flags = array() ): self {
+	public static function succeeded( ?TokenUsage $usage, ?int $latency_ms = null, array $flags = array(), ?string $reported_model = null ): self {
 		return new self(
 			self::OUTCOME_SUCCEEDED,
 			$usage,
 			true,
 			null,
 			$flags,
-			$latency_ms
+			$latency_ms,
+			$reported_model
 		);
 	}
 

@@ -94,7 +94,7 @@ final class AiRequestsPrivacy implements PersonalDataHandler, PurgeTarget {
 		$rows = $this->read_rows(
 			$db,
 			$db->prepare(
-				'SELECT id, request_uuid, attempt_no, user_id, module, task, adapter, provider, model, state, outcome, error_class, reserved_micros, cost_micros, cost_source, input_tokens, output_tokens, thought_tokens, latency_ms, created_at, sent_at, settled_at, resolved_at, resolved_by, resolution, resolution_note
+				'SELECT id, request_uuid, attempt_no, user_id, module, task, adapter, provider, model, reported_model, state, outcome, error_class, reserved_micros, cost_micros, cost_source, input_tokens, output_tokens, thought_tokens, latency_ms, created_at, sent_at, settled_at, resolved_at, resolved_by, resolution, resolution_note
 				FROM %i
 				WHERE user_id = %d
 					OR resolved_by = %d
@@ -148,6 +148,12 @@ final class AiRequestsPrivacy implements PersonalDataHandler, PurgeTarget {
 					'name'  => __( 'Model', 'aiw-platform' ),
 					'value' => (string) $row->model,
 				);
+				if ( null !== $row->reported_model ) {
+					$data[] = array(
+						'name'  => __( 'Model reported by the provider', 'aiw-platform' ),
+						'value' => (string) $row->reported_model,
+					);
+				}
 				$data[] = array(
 					'name'  => __( 'State', 'aiw-platform' ),
 					'value' => (string) $row->state,

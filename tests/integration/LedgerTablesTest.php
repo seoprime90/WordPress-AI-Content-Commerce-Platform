@@ -8,6 +8,7 @@
 namespace Aiw\Tests\Integration;
 
 use Aiw\Contracts\Database\SchemaState;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Kernel;
@@ -59,6 +60,7 @@ class LedgerTablesTest extends SchemaTestCase {
 			'resolved_by'      => array( 'bigint unsigned', 'YES', null, '' ),
 			'resolution'       => array( 'varchar(20)', 'YES', null, '' ),
 			'resolution_note'  => array( 'text', 'YES', null, '' ),
+			'reported_model'   => array( 'varchar(191)', 'YES', null, '' ),
 		),
 		'ai_counters' => array(
 			'scope_type'        => array( 'varchar(10)', 'NO', null, '' ),
@@ -113,6 +115,21 @@ class LedgerTablesTest extends SchemaTestCase {
 		$this->assertSame( SchemaState::Ready, $runner->state( 'gateway' ), implode( "\n", $this->lines ) );
 		$this->assert_schema();
 		$this->assertSame( array( array( 'lock', '0', '', '0', null, null ) ), $this->lock_rows() );
+	}
+
+	/**
+	 * A site on version 1 gains the column, keeping its free lock.
+	 */
+	public function test_version_1_upgrades_in_place() {
+		$this->runner( array( new LedgerTables() ), 'gateway' )->run( 'gateway' );
+		$this->assertNotContains( 'reported_model', ( new WpSchemaBuilder() )->columns( 'ai_requests' ) );
+
+		$runner = $this->migrate();
+
+		$this->assertSame( SchemaState::Ready, $runner->state( 'gateway' ), implode( "\n", $this->lines ) );
+		$this->assert_schema();
+		$this->assertSame( 2, $this->state_data()['versions']['gateway'] );
+		$this->assertCount( 1, $this->lock_rows() );
 	}
 
 	/**
@@ -606,7 +623,7 @@ class LedgerTablesTest extends SchemaTestCase {
 	 * @return \Aiw\Core\Database\MigrationRunner
 	 */
 	private function migrate() {
-		$runner = $this->runner( array( new LedgerTables() ), 'gateway' );
+		$runner = $this->runner( array( new LedgerTables(), new LedgerReportedModel() ), 'gateway' );
 		$runner->run( 'gateway' );
 
 		return $runner;

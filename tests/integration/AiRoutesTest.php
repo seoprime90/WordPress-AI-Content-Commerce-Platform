@@ -12,6 +12,7 @@
 namespace Aiw\Tests\Integration;
 
 use Aiw\Core\Database\CoreTables;
+use Aiw\Core\Database\LedgerReportedModel;
 use Aiw\Core\Database\LedgerTables;
 use Aiw\Core\Database\WpSchemaBuilder;
 use Aiw\Core\Permissions\CapabilityGrants;
@@ -82,6 +83,7 @@ final class AiRoutesTest extends RealTablesTestCase {
 		$schema = new WpSchemaBuilder();
 		( new CoreTables() )->up( $schema );
 		( new LedgerTables() )->up( $schema );
+		( new LedgerReportedModel() )->up( $schema );
 		$this->real_table( 'aiw_ai_requests' );
 		$this->real_table( 'aiw_ai_counters' );
 		( new CapabilityGrants() )->apply( CapabilityMap::CORE );
