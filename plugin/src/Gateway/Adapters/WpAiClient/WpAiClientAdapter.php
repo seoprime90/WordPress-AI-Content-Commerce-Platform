@@ -138,6 +138,32 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	 * @throws ProviderError On any failure.
 	 */
 	public function execute( ModelInfo $model, AiRequest $request ): ProviderResult {
+		// The execution lock is held, so every request made here is held on the wire: a provider
+		// add-on can raise the timeout itself, and each redirect would get its own.
+		$clamp = static function ( array $args ): array {
+			$args['timeout']     = self::TIMEOUT_SECONDS;
+			$args['redirection'] = 0;
+
+			return $args;
+		};
+		add_filter( 'http_request_args', $clamp, PHP_INT_MAX );
+
+		try {
+			return $this->call( $model, $request );
+		} finally {
+			remove_filter( 'http_request_args', $clamp, PHP_INT_MAX );
+		}
+	}
+
+	/**
+	 * Finds the model and asks it.
+	 *
+	 * @param ModelInfo $model   Chosen model.
+	 * @param AiRequest $request What to send.
+	 * @return ProviderResult
+	 * @throws ProviderError On any failure.
+	 */
+	private function call( ModelInfo $model, AiRequest $request ): ProviderResult {
 		$instance = $this->find( $model );
 
 		try {
@@ -148,14 +174,6 @@ final class WpAiClientAdapter implements ProviderAdapter {
 		} catch ( Throwable $thrown ) {
 			throw $this->error( ErrorClass::Unknown, false, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
 		}
-
-		// A provider add-on can raise the timeout on its own request, so hold it on the wire too.
-		$clamp = static function ( array $args ): array {
-			$args['timeout'] = min( $args['timeout'] ?? self::TIMEOUT_SECONDS, self::TIMEOUT_SECONDS );
-
-			return $args;
-		};
-		add_filter( 'http_request_args', $clamp, PHP_INT_MAX );
 
 		try {
 			$result = $builder->generate_text_result();
@@ -170,8 +188,6 @@ final class WpAiClientAdapter implements ProviderAdapter {
 		} catch ( Throwable $thrown ) {
 			// WordPress 7.0 lets a PHP error escape, possibly after the request was sent.
 			throw $this->error( ErrorClass::Unknown, true, $thrown->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- redacted, never printed.
-		} finally {
-			remove_filter( 'http_request_args', $clamp, PHP_INT_MAX );
 		}
 	}
 
