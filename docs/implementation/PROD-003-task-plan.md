@@ -251,7 +251,7 @@ Owner: Claude Code · Depends on: AIW-801, AIW-604, AIW-505 · Risk: Medium · E
 - **Test:** The scenario itself.
 
 ### AIW-803 Manual test with a real provider
-Owner: Product Owner · Depends on: AIW-802 · Risk: Medium · Effort: S · Status: Done (31 December 2026; [runbook](AIW-803-manual-test.md))
+Owner: Product Owner · Depends on: AIW-802 · Risk: Medium · Effort: S · Status: Done on the Product Owner's attestation (31 December 2026; [runbook](AIW-803-manual-test.md))
 
 - **Work:** Owner installs a provider plugin and key on a test site, sets a monthly budget, reads and acknowledges the warning, and follows a written script (decision D4).
 - **Accept:** Request succeeds; usage and cost recorded; no key in any log.

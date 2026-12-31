@@ -8,7 +8,7 @@ ADR-011's change-approval states, ADR-021 and the provider API part of ADR-019 r
 ADR-009 revision and ADR-016 are approved and not yet built.
 
 **Progress (30 tasks):** all 30 done. Milestone 1 is reported in the
-[completion report](implementation/milestone-1-report.md) and awaits the Product Owner's acceptance. It is
+[completion report](implementation/milestone-1-report.md) (AIW-803 closed on attestation) and awaits the Product Owner's acceptance. It is
 not production ready, and Milestone 2 implementation is not authorized.
 
 ## Roadmap
@@ -48,11 +48,11 @@ Project-level risks. Implementation risks are in the
 - Change-approval state names in ADR-011 (job statuses are approved).
 - When to schedule the [ADR-009 vault](ADRs/ADR-009-credential-management.md) and
   [ADR-016](ADRs/ADR-016-hybrid-providers.md) adapters, and the
-  [follow-up tasks](implementation/PROD-003-task-plan.md#follow-up-tasks-not-scheduled) FU-1 and FU-2.
+  [follow-up tasks](implementation/PROD-003-task-plan.md#follow-up-tasks-not-scheduled) FU-1, FU-2 and FU-3.
 - How credentialed services outside the AI Client will work. Until proven, keyed OpenAI-compatible
   endpoints, direct keyed media services and keyword data-provider APIs (ADR-019) are unsupported.
 - Legal confirmation that anonymised audit and cost records may be kept after erasure.
-- Decisions D4 to D7 and D9 in the PROD-003 risk register.
+- Decisions D5 to D7 and D9 in the PROD-003 risk register.
 
 ## Change log
 - 2026-12-22: PROD-001 foundation; PROD-002 design draft; corrections after Product Owner review; credential,

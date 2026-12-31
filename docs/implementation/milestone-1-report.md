@@ -6,8 +6,16 @@ Code reported on: `main` at `8594de1`. Tasks: [task plan](PROD-003-task-plan.md)
 
 ## 1. Executive summary
 
-All 30 tasks of Milestone 1 meet their acceptance criteria. The plugin installs safely, registers modules,
-enforces permissions and budgets, and has sent one request to a real provider through its gateway.
+All 30 tasks of Milestone 1 are closed, two of them with a qualification:
+
+- **AIW-803** (real provider) is Done **on the Product Owner's decision, on attestation**. The runbook asks
+  for recorded evidence before it is Done; that evidence was not collected
+  ([section 6](#6-real-provider-verification-aiw-803)).
+- **AIW-903** passed its automated matrix. The 30-second shared-hosting limit (now FU-3) and right-to-left
+  layout (no screens yet) were not tested.
+
+The plugin installs safely, registers modules, enforces permissions and budgets, and has sent one request to
+a real provider through its gateway.
 
 This is a foundation, **not a product and not production ready**. It has no admin screens, no Studio and no
 job that runs AI. The real-provider evidence is one request, reported by the Product Owner.
@@ -40,9 +48,10 @@ settlement; usage records; safe errors; and a manual request through a real prov
 ## 4. Capabilities: how far each is verified
 
 "Automated" means unit or integration tests that run in CI, with a fake provider and no network.
-"Real" means observed in the one AIW-803 run.
+"Real" rests entirely on the Product Owner's report of the one AIW-803 run; some entries are inferred
+from its success (HTTP 200), and no artifacts are stored.
 
-| Capability | Implemented | Automated and CI | Real |
+| Capability | Implemented | Automated and CI | Real (reported) |
 |---|---|---|---|
 | Requirement guard, activation, uninstall | Yes | Yes | Activation only |
 | Module registry and contracts | Yes | Yes (fixture module only) | No |
@@ -51,10 +60,10 @@ settlement; usage records; safe errors; and a manual request through a real prov
 | Job queue, two drivers, leases and recovery | Yes | Yes | No |
 | Redaction, diagnostic and audit storage | Yes | Yes | Leak check (attested) |
 | REST routes | Yes | Yes | Test-request path |
-| Policy, model and price resolution | Yes | Yes | Yes |
+| Policy, model and price resolution | Yes | Yes | Global policy, one priced model only |
 | Budget reservation, execution lock, settlement | Yes | Yes | Success path |
 | Idempotency, interruption recovery, spending lock, reconciliation | Yes | Yes | No |
-| Error classes, retries and fallback | Yes | Yes | No |
+| Error classes, retry hints and fallback (no automatic retry) | Yes | Yes | No |
 | AI Client adapter | Yes | Yes (fake provider) | One text request |
 | Persian catalogue, normalizer, Jalali dates | Yes | Yes | No |
 | Personal data export and erasure | Yes | Yes (single site) | No |
@@ -67,6 +76,9 @@ settlement; usage records; safe errors; and a manual request through a real prov
 | What the 38 cover | Integration on PHP 8.2 to 8.5, WordPress 7.0 and latest, MySQL 8.4, MariaDB 10.11 and 11.4; unit; static checks; PHP 7.4 parse; activation, supported and refused; WooCommerce 10.8.0 and 11.4.0 |
 | `main` after the merge (`8594de1`) | 18 of 18 checks passed (the reduced matrix) |
 | Test counts in those logs | 310 integration tests, 258 unit tests |
+
+The pull request that adds this report also pins the two CI actions to commit ids (R22); its checks are
+the evidence for that change.
 
 The repeated stress runs of AIW-901 (25 repetitions on MySQL 8.4 and MariaDB 10.11) were run locally, not
 in CI.
@@ -85,7 +97,8 @@ are stored in the repository, and the disposable site no longer exists, so none 
 | Leak check (runbook step 11) | Run and passed, by the Product Owner's attestation |
 | Afterwards | Test key revoked; Narra account usage checked |
 
-**Path used** (from the [runbook](AIW-803-manual-test.md)): a disposable WordPress 7.2 built by
+**Path the [runbook](AIW-803-manual-test.md) prescribes** (the installed commit and versions were not
+reported back): a disposable WordPress 7.2 built by
 `tools/aiw803-site.sh`, the third-party add-on "AI Provider for OpenAI Compatible Servers" 1.1.0, the
 platform's `ai-client` adapter, and the key in an environment variable. The Product Owner accepted the
 add-on for the disposable site only.
@@ -93,8 +106,9 @@ add-on for the disposable site only.
 **Not reported:** token counts, the reserved amount, the number of attempts and ledger rows, warnings, the
 installed commit, the replies of steps 9 and 10, and Narra's usage or charge figure.
 
-**What the cost figure is.** The platform calculates it from token counts the provider reports and a price
-entered by hand. The reservation is a separate, higher amount held before the call; it is not the cost.
+**What the cost figure is.** When the cost source is `reported`, the platform calculates it from token
+counts the provider reports and a price entered by hand; when counts are missing it records the reservation
+instead (`estimated`). The cost source and token counts were not recorded for this run. The reservation is a separate, higher amount held before the call; it is not the cost.
 The 3 micro-USD was **not** shown to match what Narra charged: the usage was checked, but no figure was
 recorded.
 
@@ -111,8 +125,8 @@ recorded.
 | Warning acknowledged before content reaches the AI Client | Automated; done in AIW-803 |
 
 The AIW-902 gate, reviewed by Google Antigravity, closed with no High or Critical finding open. Changes
-made later (#39, #40) each had an Antigravity review; the corrections made in response were checked by
-tests but **not reviewed a second time**. There has been no external penetration test.
+made at and after the gate (#38, #39, #40) each had an Antigravity review; the corrections made in
+response were checked by tests but **not reviewed a second time**. There has been no external penetration test.
 
 Since the gate, three faults were found and fixed: a spent idempotency key after a refusal that sent
 nothing and dropped token counts on refused replies (#39), and a provider add-on stretching a call past
@@ -143,7 +157,9 @@ the execution lock's deadline (#40).
 | No retention period is active until ADR-021 is approved | Records are kept |
 | Some validation details are English inside a Persian sentence | Cosmetic |
 | Other plugins can read AI Client prompts and results; Connectors keys in the database are unencrypted | Stated to users; cannot be prevented |
+| The 30 seconds apply to each call: an uncached model list, the generation and each fallback add up in one request | A request can outlast a host limit or the lock deadline (FU-3) |
 | The 30-second limit does not cover DNS lookup before the transfer, or hooks that run later | A call could still outlast it |
+| JSON replies are checked for parsing, not against the task's schema | A wrongly shaped reply counts as success |
 | The redactor may not recognise a key in an unusual format | Adapters' 401 and 403 text is not stored by the pipeline, but a discovery error is logged |
 | The OpenAI-compatible add-on route is for the test only | Keyed OpenAI-compatible endpoints remain unsupported |
 
@@ -157,6 +173,7 @@ the execution lock's deadline (#40).
 | ADR-009 vault and ADR-016 adapters (approved, not built) | Before keyed OpenAI-compatible or native providers are supported |
 | D5 retention periods, D6 name and text domain, D9 legal view | Before any release |
 | D7 credentialed services and short video | Before the Media and Keyword stages |
+| ADR-011 change-approval states (Proposed) | Before any publishing or product write |
 | Persian wording review; right-to-left check of each screen | With the first screens |
 
 ## 11. Milestone 2 dependencies
