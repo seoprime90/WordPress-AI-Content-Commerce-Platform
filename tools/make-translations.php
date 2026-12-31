@@ -41,6 +41,10 @@ file_put_contents(
 	) . ";\n"
 );
 
+foreach ( Translations::script_strings( $aiw_plugin ) as $aiw_script => $aiw_used ) {
+	file_put_contents( "{$aiw_languages}/aiw-platform-fa_IR-aiw-{$aiw_script}.json", Translations::script_catalogue( $aiw_used, $aiw_persian ) );
+}
+
 if ( $aiw_missing ) {
 	echo "Missing in fa_IR.po:\n" . implode( "\n", $aiw_missing ) . "\n";
 	exit( 1 );

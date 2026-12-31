@@ -167,6 +167,11 @@ class I18nTest extends TestCase {
 			$this->assertEqualsCanonicalizing( $expected[0], $actual[0], $message );
 		}
 
+		foreach ( Translations::script_strings( $plugin ) as $script => $messages ) {
+			$this->assertNotEmpty( $messages, $script );
+			$this->assertStringEqualsFile( "$plugin/languages/aiw-platform-fa_IR-aiw-$script.json", Translations::script_catalogue( $messages, $persian ), 'Run tools/make-translations.php.' );
+		}
+
 		$template = (string) file_get_contents( $plugin . '/languages/aiw-platform.pot' );
 
 		foreach ( array_keys( $source ) as $message ) {

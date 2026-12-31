@@ -7,6 +7,7 @@
 
 namespace Aiw;
 
+use Aiw\Contracts\Admin\Screen;
 use Aiw\Contracts\Ai\AiGateway;
 use Aiw\Contracts\Ai\ProviderAdapter;
 use Aiw\Contracts\Ai\TaskRegistry;
@@ -23,6 +24,7 @@ use Aiw\Contracts\Modules\ModuleRegistry;
 use Aiw\Contracts\Permissions\Permissions;
 use Aiw\Contracts\Settings\Settings;
 use Aiw\Contracts\Skills\SkillResolver;
+use Aiw\Core\Admin\AdminScreens;
 use Aiw\Core\Audit\DatabaseAuditLog;
 use Aiw\Core\Container\ServiceContainer;
 use Aiw\Core\Database\CoreTables;
@@ -98,6 +100,13 @@ final class Kernel {
 	 * @var ServiceContainer|null
 	 */
 	private static $container = null;
+
+	/**
+	 * The admin menu, once WordPress asked for it.
+	 *
+	 * @var AdminScreens|null
+	 */
+	private static ?AdminScreens $screens = null;
 
 	/**
 	 * The provider adapters, built on first use.
@@ -325,6 +334,8 @@ final class Kernel {
 		add_action( 'wpmu_delete_user', array( self::class, 'on_wpmu_delete_user' ), 10, 1 );
 		add_action( 'admin_init', array( self::class, 'register_privacy_policy_content' ), 10, 0 );
 		add_action( 'rest_api_init', array( self::class, 'register_routes' ), 10, 0 );
+		add_action( 'admin_menu', array( self::class, 'register_menu' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_screen' ) );
 		add_action( 'admin_notices', array( self::class, 'report_schema_problems' ) );
 		add_action( 'network_admin_notices', array( self::class, 'report_schema_problems' ) );
 	}
@@ -500,6 +511,42 @@ final class Kernel {
 		foreach ( self::ai_routes( $services, $permissions, $logger )->routes() as $route ) {
 			$routes->register( $route );
 		}
+
+		foreach ( self::module_runner()?->routes() ?? array() as $route ) {
+			$routes->register( $route );
+		}
+	}
+
+	/**
+	 * Adds the admin menu.
+	 *
+	 * @return void
+	 */
+	public static function register_menu(): void {
+		$permissions = self::$container?->get( Permissions::class );
+
+		if ( ! $permissions instanceof Permissions ) {
+			return;
+		}
+
+		self::$screens = new AdminScreens(
+			$permissions,
+			static fn(): array => array_merge(
+				array( new Screen( 'overview', __( 'Overview', 'aiw-platform' ), 'aiw_manage', plugins_url( 'assets/overview.js', AIW_PLUGIN_FILE ) ) ),
+				self::module_runner()?->screens() ?? array()
+			)
+		);
+		self::$screens->register_menu();
+	}
+
+	/**
+	 * Loads the current screen's script.
+	 *
+	 * @param mixed $hook The screen's hook.
+	 * @return void
+	 */
+	public static function enqueue_screen( mixed $hook ): void {
+		self::$screens?->enqueue( (string) $hook );
 	}
 
 	/**

@@ -44,6 +44,7 @@ interface Module {
 - The container is deliberately tiny (`bind`, `get`, `has`), not a framework.
 - A module may use core contracts and another module's published `Contracts` namespace, never its internals or tables.
 - Optional `ProvidesData` (personal data handlers, purge targets) is read from every module offered, running or not, because stored data outlives a switch. Optional `ProvidesSkillResolver` is read only from a running module.
+- Optional `ProvidesScreens` and `ProvidesRoutes` are read only from a running module. A screen is a slug, title, capability and script; the platform builds the menu, loads each script on its own screen only, and applies the same route checks as for its own routes. Scripts are plain JavaScript on `wp-element`; `tools/make-translations.php` writes their translation files.
 - `/status` reports the schema state of every component with migrations, modules included.
 
 **AI Gateway and providers.** The gateway is independent of the WordPress AI Client, which is its
