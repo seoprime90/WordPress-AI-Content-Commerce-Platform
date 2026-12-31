@@ -46,9 +46,19 @@ defined( 'ABSPATH' ) || exit;
 final class Pipeline implements AiGateway {
 
 	/**
-	 * The request timeout adapters use; the ledger adds its margin for the lock deadline.
+	 * Seconds for one request, model lookup and fallbacks included. Below a 30-second host limit.
 	 */
-	private const TIMEOUT_SECONDS = 30;
+	private const BUDGET_SECONDS = 22;
+
+	/**
+	 * Seconds kept back to record the outcome.
+	 */
+	private const SETTLE_SECONDS = 2;
+
+	/**
+	 * A call is not started with less than this.
+	 */
+	private const MIN_CALL_SECONDS = 5;
 
 	/**
 	 * Suggested wait after a failure that may pass.
@@ -67,6 +77,7 @@ final class Pipeline implements AiGateway {
 	 * @param Disclosure      $disclosure    Warning.
 	 * @param Logger          $logger        Diagnostics.
 	 * @param Closure|null    $after_reserve Only for tests: runs between reserving and sending, to interrupt there.
+	 * @param Closure|null    $monotonic     Clock in seconds for the time budget; tests only.
 	 */
 	public function __construct(
 		private readonly TaskRegistry $tasks,
@@ -77,7 +88,8 @@ final class Pipeline implements AiGateway {
 		private readonly PeriodClock $clock,
 		private readonly Disclosure $disclosure,
 		private readonly Logger $logger,
-		private readonly ?Closure $after_reserve = null
+		private readonly ?Closure $after_reserve = null,
+		private readonly ?Closure $monotonic = null
 	) {
 	}
 
@@ -89,6 +101,7 @@ final class Pipeline implements AiGateway {
 	 * @throws GatewayError When refused, or when no model could answer.
 	 */
 	public function run( AiRequest $request ): AiResult {
+		$deadline  = $this->seconds() + self::BUDGET_SECONDS;
 		$task      = $this->task_for( $request );
 		$selection = ModelResolver::from_options( $this->adapters )->resolve( $task );
 
@@ -103,7 +116,15 @@ final class Pipeline implements AiGateway {
 		$failure = ErrorClass::Unknown; // A selection always has a model, so this is overwritten.
 
 		foreach ( $selection->models as $index => $model ) {
-			$outcome = $this->attempt( $task, $request, $model, $uuid, $index + 1, $selection->max_cost_micros );
+			$timeout = (int) floor( $deadline - $this->seconds() ) - self::SETTLE_SECONDS;
+
+			if ( $timeout < self::MIN_CALL_SECONDS ) {
+				// With a fallback left, the last failure stands; with none tried yet, this is one.
+				$failure = 0 === $index ? ErrorClass::Timeout : $failure;
+				break;
+			}
+
+			$outcome = $this->attempt( $task, $request, $model, $uuid, $index + 1, $selection->max_cost_micros, $timeout );
 
 			if ( $outcome instanceof AiResult ) {
 				return $outcome;
@@ -179,6 +200,15 @@ final class Pipeline implements AiGateway {
 	}
 
 	/**
+	 * Seconds on a clock that only moves forward.
+	 *
+	 * @return float
+	 */
+	private function seconds(): float {
+		return null === $this->monotonic ? hrtime( true ) / 1000000000 : ( $this->monotonic )();
+	}
+
+	/**
 	 * The adapter of a resolved model.
 	 *
 	 * @param ModelInfo $model Model.
@@ -200,11 +230,12 @@ final class Pipeline implements AiGateway {
 	 * @param string         $uuid     Request id.
 	 * @param int            $number   Attempt number.
 	 * @param int|null       $max_cost Per-request maximum.
+	 * @param int            $timeout  Seconds for the call.
 	 * @return AiResult|ErrorClass The answer, or why there is none.
 	 * @throws GatewayError When the ledger refuses; nothing was sent.
 	 * @throws Throwable    A PHP Error from the adapter.
 	 */
-	private function attempt( TaskDefinition $task, AiRequest $request, ModelInfo $model, string $uuid, int $number, ?int $max_cost ): AiResult|ErrorClass {
+	private function attempt( TaskDefinition $task, AiRequest $request, ModelInfo $model, string $uuid, int $number, ?int $max_cost, int $timeout ): AiResult|ErrorClass {
 		$adapter     = $this->adapter( $model );
 		$reservation = $this->ledger->reserve(
 			new ReservationRequest( $uuid, $number, $task->module, $request, $model, $adapter->incursCost(), $model->price, $max_cost )
@@ -214,7 +245,7 @@ final class Pipeline implements AiGateway {
 			( $this->after_reserve )();
 		}
 
-		$lease = $this->ledger->acquire_and_mark_sent( $reservation, self::TIMEOUT_SECONDS );
+		$lease = $this->ledger->acquire_and_mark_sent( $reservation, $timeout );
 
 		if ( $this->clock->now() > $lease->send_by_timestamp ) {
 			$this->ledger->release_unsent_lease( $lease );
@@ -229,7 +260,7 @@ final class Pipeline implements AiGateway {
 		$started = hrtime( true );
 
 		try {
-			$result = $adapter->execute( $model, $request );
+			$result = $adapter->execute( $model, $request, $timeout );
 		} catch ( ProviderError $failure ) {
 			$error  = $failure->errorClass; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 			$usage  = $failure->usage;

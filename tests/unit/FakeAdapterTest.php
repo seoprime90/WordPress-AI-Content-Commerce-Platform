@@ -138,6 +138,6 @@ final class FakeAdapterTest extends TestCase {
 	 * @param FakeAdapter $fake Adapter.
 	 */
 	private function call( FakeAdapter $fake ): ProviderResult {
-		return $fake->execute( $fake->models()[0], new AiRequest( 'demo.write', 1, '', 'Hi', 10 ) );
+		return $fake->execute( $fake->models()[0], new AiRequest( 'demo.write', 1, '', 'Hi', 10 ), 20 );
 	}
 }

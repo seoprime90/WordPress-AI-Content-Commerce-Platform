@@ -17,6 +17,7 @@ use Aiw\Contracts\Ai\ProviderResult;
 use Aiw\Contracts\Ai\TokenUsage;
 use Aiw\Contracts\Logging\Logger;
 use Aiw\Contracts\Logging\Redactor;
+use Closure;
 use Throwable;
 use WordPress\AiClient\AiClient;
 use WordPress\AiClient\Providers\Http\DTO\RequestOptions;
@@ -51,9 +52,9 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	private const SNAPSHOT = 'aiw_ai_models';
 
 	/**
-	 * Longest one generation call may wait, because the execution lock's deadline counts from it.
+	 * Longest listing every provider's models may take. It runs inside a request's time budget.
 	 */
-	private const TIMEOUT_SECONDS = 30;
+	private const DISCOVERY_SECONDS = 5;
 
 	/**
 	 * Creates the adapter.
@@ -115,7 +116,7 @@ final class WpAiClientAdapter implements ProviderAdapter {
 		$rows = get_transient( self::SNAPSHOT );
 
 		if ( ! is_array( $rows ) ) {
-			$rows = $this->discover();
+			$rows = $this->within( self::DISCOVERY_SECONDS, fn() => $this->discover() );
 
 			// An empty list is kept briefly, so a failing provider is not asked on every request.
 			set_transient( self::SNAPSHOT, $rows, array() === $rows ? 5 * MINUTE_IN_SECONDS : HOUR_IN_SECONDS );
@@ -132,16 +133,31 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	/**
 	 * Sends one request to exactly the named model.
 	 *
-	 * @param ModelInfo $model   Chosen model.
-	 * @param AiRequest $request What to send.
+	 * @param ModelInfo $model          Chosen model.
+	 * @param AiRequest $request        What to send.
+	 * @param int       $timeoutSeconds Seconds for the whole call.
 	 * @return ProviderResult
 	 * @throws ProviderError On any failure.
 	 */
-	public function execute( ModelInfo $model, AiRequest $request ): ProviderResult {
-		// The execution lock is held, so every request made here is held on the wire: a provider
-		// add-on can raise the timeout itself, and each redirect would get its own.
-		$clamp = static function ( array $args ): array {
-			$args['timeout']     = self::TIMEOUT_SECONDS;
+	public function execute( ModelInfo $model, AiRequest $request, int $timeoutSeconds ): ProviderResult { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		return $this->within(
+			$timeoutSeconds, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+			fn() => $this->call( $model, $request, $timeoutSeconds ) // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+		);
+	}
+
+	/**
+	 * Holds every HTTP request made by some work to one shared time, and to no redirects. A provider
+	 * add-on can raise the timeout itself, and each redirect would get its own.
+	 *
+	 * @param int     $seconds Time for all the requests together; a late one still gets a second.
+	 * @param Closure $work    The work.
+	 * @return mixed What the work returns.
+	 */
+	private function within( int $seconds, Closure $work ): mixed {
+		$end   = hrtime( true ) + $seconds * 1000000000;
+		$clamp = static function ( array $args ) use ( $end ): array {
+			$args['timeout']     = max( 1, ( $end - hrtime( true ) ) / 1000000000 );
 			$args['redirection'] = 0;
 
 			return $args;
@@ -149,7 +165,7 @@ final class WpAiClientAdapter implements ProviderAdapter {
 		add_filter( 'http_request_args', $clamp, PHP_INT_MAX );
 
 		try {
-			return $this->call( $model, $request );
+			return $work();
 		} finally {
 			remove_filter( 'http_request_args', $clamp, PHP_INT_MAX );
 		}
@@ -160,14 +176,15 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	 *
 	 * @param ModelInfo $model   Chosen model.
 	 * @param AiRequest $request What to send.
+	 * @param int       $seconds Seconds allowed.
 	 * @return ProviderResult
 	 * @throws ProviderError On any failure.
 	 */
-	private function call( ModelInfo $model, AiRequest $request ): ProviderResult {
+	private function call( ModelInfo $model, AiRequest $request, int $seconds ): ProviderResult {
 		$instance = $this->find( $model );
 
 		try {
-			$builder = $this->builder( $instance, $request );
+			$builder = $this->builder( $instance, $request, $seconds );
 			$this->assert_can_run( $instance, $builder );
 		} catch ( ProviderError $error ) {
 			throw $error;
@@ -318,14 +335,15 @@ final class WpAiClientAdapter implements ProviderAdapter {
 	 *
 	 * @param ModelInterface $instance Model.
 	 * @param AiRequest      $request  What to send.
+	 * @param int            $seconds  Seconds allowed.
 	 * @return WP_AI_Client_Prompt_Builder
 	 */
-	private function builder( ModelInterface $instance, AiRequest $request ): WP_AI_Client_Prompt_Builder {
+	private function builder( ModelInterface $instance, AiRequest $request, int $seconds ): WP_AI_Client_Prompt_Builder {
 		$builder = wp_ai_client_prompt( $request->input )
 			->using_model( $instance )
 			->using_max_tokens( $request->maxOutputTokens ) // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-			// Fixed, because the gateway's execution-lock deadline is counted from it.
-			->using_request_options( RequestOptions::fromArray( array( RequestOptions::KEY_TIMEOUT => self::TIMEOUT_SECONDS ) ) );
+			// The gateway's execution-lock deadline is counted from this, so a site default must not apply.
+			->using_request_options( RequestOptions::fromArray( array( RequestOptions::KEY_TIMEOUT => $seconds ) ) );
 
 		if ( '' !== $request->instructions ) {
 			$builder->using_system_instruction( $request->instructions );

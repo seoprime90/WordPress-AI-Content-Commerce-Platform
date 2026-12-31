@@ -208,6 +208,79 @@ final class PipelineTest extends RealTablesTestCase {
 	}
 
 	/**
+	 * One budget covers the request: each call gets what is left, and the lock deadline counts from
+	 * the same number.
+	 */
+	public function test_each_call_gets_the_time_left() {
+		$now                    = 100.0;
+		$this->fake->costed     = true;
+		$this->fake->on_execute = static function () use ( &$now ) {
+			$now += 8;
+		};
+		$this->fake->will_fail( ErrorClass::RateLimited )->will_return( 'hello' );
+
+		$this->pipeline(
+			null,
+			static function () use ( &$now ) {
+				return $now;
+			}
+		)->run( new AiRequest( 'demo.write', $this->user, 'i', 't', 50 ) );
+
+		$this->assertSame( array( 20, 12 ), $this->fake->timeouts );
+
+		foreach ( $this->rows( 'sent_at, expires_at' ) as $index => list( $sent, $expires ) ) {
+			$this->assertSame( $this->fake->timeouts[ $index ] + 60, strtotime( $expires ) - strtotime( $sent ) );
+		}
+	}
+
+	/**
+	 * A fallback that could not finish in time is not started.
+	 */
+	public function test_no_fallback_without_enough_time() {
+		$now                    = 100.0;
+		$this->fake->on_execute = static function () use ( &$now ) {
+			$now += 16;
+		};
+		$this->fake->will_fail( ErrorClass::RateLimited );
+
+		try {
+			$this->pipeline(
+				null,
+				static function () use ( &$now ) {
+					return $now;
+				}
+			)->run( new AiRequest( 'demo.write', $this->user, 'i', 't', 50 ) );
+			$this->fail( 'Not refused.' );
+		} catch ( GatewayError $error ) {
+			$this->assertSame( GatewayErrorCode::Provider, $error->error );
+		}
+
+		$this->assertCount( 1, $this->rows( 'state' ) );
+	}
+
+	/**
+	 * Time spent before the first call counts; with none left nothing is reserved or sent.
+	 */
+	public function test_nothing_is_reserved_when_the_time_is_gone() {
+		$reads = 0;
+
+		try {
+			$this->pipeline(
+				null,
+				static function () use ( &$reads ) {
+					return 0 === $reads++ ? 0.0 : 30.0;
+				}
+			)->run( new AiRequest( 'demo.write', $this->user, 'i', 't', 50 ) );
+			$this->fail( 'Not refused.' );
+		} catch ( GatewayError $error ) {
+			$this->assertSame( GatewayErrorCode::Provider, $error->error );
+		}
+
+		$this->assertSame( array(), $this->rows( 'state' ) );
+		$this->assertSame( array(), $this->fake->calls );
+	}
+
+	/**
 	 * A reply without usage is charged the reservation, never zero.
 	 */
 	public function test_unknown_usage_is_charged_the_reservation() {
@@ -451,9 +524,10 @@ final class PipelineTest extends RealTablesTestCase {
 	 * A gateway with two demo tasks.
 	 *
 	 * @param Closure|null $after_reserve Interruption hook.
+	 * @param Closure|null $monotonic     Clock in seconds.
 	 * @return Pipeline
 	 */
-	private function pipeline( ?Closure $after_reserve = null ): Pipeline {
+	private function pipeline( ?Closure $after_reserve = null, ?Closure $monotonic = null ): Pipeline {
 		$tasks = new TaskList();
 		$tasks->add( new TaskDefinition( 'demo.write', 'demo', array( 'text_generation' ), OutputKind::Text, 50, false ) );
 		$tasks->add( new TaskDefinition( 'demo.data', 'demo', array( 'text_generation' ), OutputKind::Json, 50, false ) );
@@ -482,7 +556,8 @@ final class PipelineTest extends RealTablesTestCase {
 			new PeriodClock(),
 			$this->disclosure,
 			$logger,
-			$after_reserve
+			$after_reserve,
+			$monotonic
 		);
 	}
 
