@@ -5,7 +5,7 @@
 A standalone commercial WordPress plugin for AI-assisted content, SEO, WooCommerce products,
 media, publishing and analytics. Persian and English, including right-to-left screens.
 
-**Stage:** Milestone 1 (foundation) is built; see the [completion report](docs/implementation/milestone-1-report.md). It has
+**Stage:** Milestone 1 (foundation) is accepted; [Milestone 2](docs/implementation/milestone-2-plan.md) is in progress. See the [completion report](docs/implementation/milestone-1-report.md). It has
 the AI gateway, budgets and REST routes, but no admin screens or Studios, and is not ready for production.
 Still Proposed: ADR-011 (except job statuses), ADR-021 and the keyword provider APIs in ADR-019
 ([decisions](docs/decisions.md)).
@@ -29,6 +29,8 @@ Still Proposed: ADR-011 (except job statuses), ADR-021 and the keyword provider 
 | [Milestone 1 report](docs/implementation/milestone-1-report.md) | What is built, verified and still open |
 | [Technical verification](docs/implementation/PROD-003-technical-verification.md) | What WordPress's AI Client does and does not provide |
 | [Development](docs/development.md) | How to run the tests and checks |
+| [Retention proposal](docs/retention-policy-proposal.md) | Proposed periods, not active |
+| [AGENTS.md](AGENTS.md) | How people and agents work here |
 | [Status](docs/status.md) | Progress, roadmap, risks, change log |
 | [AI Control Center](docs/studios/ai-control-center.md) | AI Gateway, providers, models, costs |
 | [Skills Studio](docs/studios/skills.md) | Skill format, scopes, versions, testing |

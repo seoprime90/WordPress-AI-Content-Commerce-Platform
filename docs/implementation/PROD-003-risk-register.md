@@ -50,6 +50,8 @@
 | D13 | Keep WordPress Connectors for AI Client providers; the plugin cannot add encryption to keys WordPress stores | **Approved**, 30 December 2026 |
 | D14 | Environment and constant secrets need an origin declared on the server | **Approved**, 30 December 2026 |
 | D15 | Our own adapters refuse unpriced models; the AI Client behaviour is unchanged | **Approved**, 30 December 2026 |
+| D16 | Accept Milestone 1 with the qualifications of its [completion report](milestone-1-report.md) | **Approved**, 31 December 2026 |
+| D17 | Authorize planning and execution of [Milestone 2](milestone-2-plan.md), including the ADR-009 vault and ADR-016. Not production deployment; the boundaries of D1 still apply | **Approved**, 31 December 2026 |
 
 The provider API part of ADR-019 stays Proposed. It, the ADR-009 revision and ADR-016 are not part of this
 milestone.

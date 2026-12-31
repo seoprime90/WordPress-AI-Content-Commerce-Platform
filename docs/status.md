@@ -7,9 +7,12 @@ are merged, as is AIW-403 (ledger tables, PR #14, commit `9cb78d9`).
 ADR-011's change-approval states, ADR-021 and the provider API part of ADR-019 remain Proposed. The
 ADR-009 revision and ADR-016 are approved and not yet built.
 
-**Progress (30 tasks):** all 30 done. Milestone 1 is reported in the
-[completion report](implementation/milestone-1-report.md) (AIW-803 closed on attestation) and awaits the Product Owner's acceptance. It is
-not production ready, and Milestone 2 implementation is not authorized.
+**Milestone 1:** accepted by the Product Owner on 31 December 2026, with the qualifications of its
+[completion report](implementation/milestone-1-report.md) (AIW-803 closed on attestation; the 30-second
+limit, right-to-left layout and provider billing unverified). It is not production ready.
+
+**Milestone 2** (AI Control Center and Skills Studio) is authorized and in progress:
+[plan and task status](implementation/milestone-2-plan.md).
 
 ## Roadmap
 1. Foundation (done)
@@ -17,8 +20,8 @@ not production ready, and Milestone 2 implementation is not authorized.
 3. Implementation readiness (done, merged): [blueprint](implementation/PROD-003-implementation-blueprint.md),
    [tasks](implementation/PROD-003-task-plan.md), [risks and decisions](implementation/PROD-003-risk-register.md),
    [verification](implementation/PROD-003-technical-verification.md)
-4. Core skeleton and one real AI request end to end: Milestone 1 (done, awaiting acceptance)
-5. AI Control Center and Skills Studio
+4. Core skeleton and one real AI request end to end: Milestone 1 (done, accepted)
+5. AI Control Center and Skills Studio: [Milestone 2](implementation/milestone-2-plan.md) (in progress)
 6. Content and Keyword Studios
 7. Product Studio
 8. Media and Publishing Studios
@@ -132,3 +135,5 @@ Project-level risks. Implementation risks are in the
   a disposable-site script for AIW-803 (PR #40).
 - 2026-12-31: the Product Owner ran AIW-803 against Narra Router and reported success; AIW-904 wrote the
   [completion report](implementation/milestone-1-report.md). All 30 tasks done.
+- 2026-12-31: the Product Owner accepted Milestone 1 with its qualifications (D16) and authorized Milestone 2
+  under autonomous engineering management (D17). Plan and retention proposal written.
