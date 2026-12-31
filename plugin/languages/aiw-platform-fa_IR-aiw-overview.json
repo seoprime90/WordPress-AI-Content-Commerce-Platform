@@ -1,0 +1,35 @@
+{
+    "locale_data": {
+        "messages": {
+            "": {
+                "domain": "messages",
+                "lang": "fa_IR",
+                "plural-forms": "nplurals=2; plural=(n > 1);"
+            },
+            "Active": [
+                "فعال"
+            ],
+            "Disabled": [
+                "غیرفعال"
+            ],
+            "Unavailable": [
+                "در دسترس نیست"
+            ],
+            "Failed": [
+                "ناموفق"
+            ],
+            "The platform status could not be loaded.": [
+                "وضعیت پلتفرم بارگیری نشد."
+            ],
+            "No modules are installed.": [
+                "هیچ ماژولی نصب نشده است."
+            ],
+            "Module": [
+                "ماژول"
+            ],
+            "State": [
+                "وضعیت"
+            ]
+        }
+    }
+}

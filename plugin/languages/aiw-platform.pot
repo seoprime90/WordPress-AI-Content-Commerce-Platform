@@ -42,6 +42,10 @@ msgstr ""
 msgid "AI Content and Commerce Platform: the database update for \"%s\" failed, so that part is off. Details are in the server error log."
 msgstr ""
 
+#: src/Core/Admin/AdminScreens.php
+msgid "AI Platform"
+msgstr ""
+
 #: src/Core/Privacy/AuditLogPrivacy.php
 msgid "AI Platform Audit Log"
 msgstr ""
@@ -80,6 +84,10 @@ msgstr ""
 
 #: src/Core/Privacy/AuditLogPrivacy.php
 msgid "Action"
+msgstr ""
+
+#: assets/overview.js
+msgid "Active"
 msgstr ""
 
 #: src/Gateway/Budget/BudgetLedger.php
@@ -158,6 +166,10 @@ msgstr ""
 msgid "Diagnostic log entries associated with this user."
 msgstr ""
 
+#: assets/overview.js
+msgid "Disabled"
+msgstr ""
+
 #: src/Modules/Skills/Format/SkillMessages.php
 msgid "Duplicate Skill header field \"%s\"."
 msgstr ""
@@ -176,6 +188,10 @@ msgstr ""
 
 #: src/Core/Jobs/WpCronDriver.php
 msgid "Every %d seconds (AI Platform)"
+msgstr ""
+
+#: assets/overview.js
+msgid "Failed"
 msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
@@ -242,6 +258,10 @@ msgstr ""
 msgid "No allowed model can do this task."
 msgstr ""
 
+#: assets/overview.js
+msgid "No modules are installed."
+msgstr ""
+
 #: src/Core/Privacy/AuditLogPrivacy.php
 msgid "Object ID"
 msgstr ""
@@ -268,6 +288,10 @@ msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Output Tokens"
+msgstr ""
+
+#: src/Kernel.php
+msgid "Overview"
 msgstr ""
 
 #: requirements.php
@@ -430,6 +454,10 @@ msgstr ""
 msgid "The cost of this request was not recorded."
 msgstr ""
 
+#: assets/overview.js
+msgid "The platform status could not be loaded."
+msgstr ""
+
 #: src/Gateway/Budget/BudgetLedger.php
 msgid "The provider reply was received, but billing settlement could not be recorded; further real AI requests are paused until resolved."
 msgstr ""
@@ -484,6 +512,10 @@ msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Type"
+msgstr ""
+
+#: assets/overview.js
+msgid "Unavailable"
 msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php

@@ -48,9 +48,56 @@ final class Translations {
 			}
 		}
 
+		foreach ( self::script_strings( $directory ) as $script => $messages ) {
+			foreach ( $messages as $message ) {
+				$strings[ $message ] ??= "assets/$script.js";
+			}
+		}
+
 		ksort( $strings );
 
 		return $strings;
+	}
+
+	/**
+	 * Literal strings each screen script translates under our text domain.
+	 *
+	 * @param string $directory Plugin directory.
+	 * @return array<string, string[]> Script name without extension to its messages.
+	 */
+	public static function script_strings( string $directory ): array {
+		$strings = array();
+
+		foreach ( (array) glob( $directory . '/assets/*.js' ) as $file ) {
+			preg_match_all( "/\\b__\\(\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*,\\s*'aiw-platform'\\s*\\)/", (string) file_get_contents( $file ), $found );
+
+			$strings[ basename( $file, '.js' ) ] = array_values( array_unique( array_map( 'stripslashes', $found[1] ) ) );
+		}
+
+		return $strings;
+	}
+
+	/**
+	 * The translation file WordPress loads for a script.
+	 *
+	 * @param string[]              $messages Messages of the script.
+	 * @param array<string, string> $persian  Translations.
+	 * @return string JSON.
+	 */
+	public static function script_catalogue( array $messages, array $persian ): string {
+		$data = array(
+			'' => array(
+				'domain'       => 'messages',
+				'lang'         => 'fa_IR',
+				'plural-forms' => 'nplurals=2; plural=(n > 1);',
+			),
+		);
+
+		foreach ( $messages as $message ) {
+			$data[ $message ] = array( $persian[ $message ] ?? '' );
+		}
+
+		return json_encode( array( 'locale_data' => array( 'messages' => $data ) ), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR ) . "\n";
 	}
 
 	/**

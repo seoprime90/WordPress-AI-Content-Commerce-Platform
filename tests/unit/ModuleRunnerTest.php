@@ -7,9 +7,11 @@
 
 namespace Aiw\Tests\Unit;
 
+use Aiw\Contracts\Admin\Screen;
 use Aiw\Contracts\Modules\ModuleState;
 use Aiw\Contracts\Privacy\PersonalDataHandler;
 use Aiw\Contracts\Privacy\PurgeTarget;
+use Aiw\Contracts\Rest\Route;
 use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Contracts\Modules\Requirements;
 use Aiw\Core\Container\ServiceContainer;
@@ -30,6 +32,8 @@ final class ModuleRunnerTest extends TestCase {
 		FixtureModule::$handlers = array();
 		FixtureModule::$targets  = array();
 		FixtureModule::$resolver = null;
+		FixtureModule::$screens  = array();
+		FixtureModule::$routes   = array();
 	}
 
 	/**
@@ -237,5 +241,21 @@ final class ModuleRunnerTest extends TestCase {
 		$on = $this->runner();
 		self::start( $on, new FixtureModule( 'skills' ) );
 		$this->assertSame( FixtureModule::$resolver, $on->skill_resolver() );
+	}
+
+	/**
+	 * A switched-off module has no screens or routes.
+	 */
+	public function test_only_running_modules_have_screens_and_routes(): void {
+		$screen                 = new Screen( 'demo', 'Demo', 'aiw_manage', 'demo.js' );
+		$route                  = new Route( 'GET', '/demo', array(), array( 'aiw_manage' ), static fn(): array => array() );
+		FixtureModule::$screens = array( $screen, 'not a screen' );
+		FixtureModule::$routes  = array( $route );
+		$runner                 = $this->runner( array( 'off' ) );
+
+		self::start( $runner, new FixtureModule( 'on' ), new FixtureModule( 'off' ) );
+
+		$this->assertSame( array( $screen ), $runner->screens() );
+		$this->assertSame( array( $route ), $runner->routes() );
 	}
 }

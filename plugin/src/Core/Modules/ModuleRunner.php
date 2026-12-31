@@ -7,6 +7,7 @@
 
 namespace Aiw\Core\Modules;
 
+use Aiw\Contracts\Admin\Screen;
 use Aiw\Contracts\Container;
 use Aiw\Contracts\Modules\Context;
 use Aiw\Contracts\Modules\Module;
@@ -14,9 +15,12 @@ use Aiw\Contracts\Modules\ModuleRegistry;
 use Aiw\Contracts\Modules\ModuleState;
 use Aiw\Contracts\Modules\ModuleStatus;
 use Aiw\Contracts\Modules\ProvidesData;
+use Aiw\Contracts\Modules\ProvidesRoutes;
+use Aiw\Contracts\Modules\ProvidesScreens;
 use Aiw\Contracts\Modules\ProvidesSkillResolver;
 use Aiw\Contracts\Privacy\PersonalDataHandler;
 use Aiw\Contracts\Privacy\PurgeTarget;
+use Aiw\Contracts\Rest\Route;
 use Aiw\Contracts\Skills\SkillResolver;
 use Closure;
 use Throwable;
@@ -205,7 +209,7 @@ final class ModuleRunner implements ModuleRegistry {
 	 * @return PersonalDataHandler[]
 	 */
 	public function personal_data_handlers(): array {
-		return $this->data_of( 'personal_data_handlers', PersonalDataHandler::class );
+		return $this->collect( $this->modules, ProvidesData::class, 'personal_data_handlers', PersonalDataHandler::class );
 	}
 
 	/**
@@ -214,7 +218,7 @@ final class ModuleRunner implements ModuleRegistry {
 	 * @return PurgeTarget[]
 	 */
 	public function purge_targets(): array {
-		return $this->data_of( 'purge_targets', PurgeTarget::class );
+		return $this->collect( $this->modules, ProvidesData::class, 'purge_targets', PurgeTarget::class );
 	}
 
 	/**
@@ -239,18 +243,55 @@ final class ModuleRunner implements ModuleRegistry {
 	}
 
 	/**
+	 * Admin screens of running modules.
+	 *
+	 * @return Screen[]
+	 */
+	public function screens(): array {
+		return $this->collect( $this->running(), ProvidesScreens::class, 'screens', Screen::class );
+	}
+
+	/**
+	 * REST routes of running modules.
+	 *
+	 * @return Route[]
+	 */
+	public function routes(): array {
+		return $this->collect( $this->running(), ProvidesRoutes::class, 'routes', Route::class );
+	}
+
+	/**
+	 * The modules that started, dependencies first.
+	 *
+	 * @return Module[]
+	 */
+	private function running(): array {
+		$running = array();
+
+		foreach ( $this->order as $id ) {
+			if ( ModuleState::Active === $this->status( $id )->state ) {
+				$running[] = $this->modules[ $id ];
+			}
+		}
+
+		return $running;
+	}
+
+	/**
 	 * What modules hand over, keeping only objects of the expected kind. A module that throws adds
 	 * nothing and does not stop the others.
 	 *
-	 * @param string $method ProvidesData method.
-	 * @param string $type   Expected interface.
+	 * @param Module[] $modules   Modules to ask.
+	 * @param string   $provides  Optional contract that offers the method.
+	 * @param string   $method    Its method.
+	 * @param string   $type      Expected class of each item.
 	 * @return mixed[]
 	 */
-	private function data_of( string $method, string $type ): array {
+	private function collect( array $modules, string $provides, string $method, string $type ): array {
 		$found = array();
 
-		foreach ( $this->modules as $module ) {
-			if ( ! $module instanceof ProvidesData ) {
+		foreach ( $modules as $module ) {
+			if ( ! $module instanceof $provides ) {
 				continue;
 			}
 

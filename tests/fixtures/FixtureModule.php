@@ -11,6 +11,8 @@ use Aiw\Contracts\Container;
 use Aiw\Contracts\Modules\Context;
 use Aiw\Contracts\Modules\Module;
 use Aiw\Contracts\Modules\ProvidesData;
+use Aiw\Contracts\Modules\ProvidesRoutes;
+use Aiw\Contracts\Modules\ProvidesScreens;
 use Aiw\Contracts\Modules\ProvidesSkillResolver;
 use Aiw\Contracts\Modules\Requirements;
 use Aiw\Contracts\Skills\SkillResolver;
@@ -20,7 +22,21 @@ use stdClass;
 /**
  * Configurable fixture module.
  */
-final class FixtureModule implements Module, ProvidesData, ProvidesSkillResolver {
+final class FixtureModule implements Module, ProvidesData, ProvidesSkillResolver, ProvidesScreens, ProvidesRoutes {
+
+	/**
+	 * Admin screens every fixture offers.
+	 *
+	 * @var mixed[]
+	 */
+	public static $screens = array();
+
+	/**
+	 * Routes every fixture offers.
+	 *
+	 * @var mixed[]
+	 */
+	public static $routes = array();
 
 	/**
 	 * Personal data handlers every fixture offers; a test sets and clears them.
@@ -180,6 +196,24 @@ final class FixtureModule implements Module, ProvidesData, ProvidesSkillResolver
 	 */
 	public function skill_resolver(): ?SkillResolver {
 		return self::$resolver;
+	}
+
+	/**
+	 * As set.
+	 *
+	 * @return mixed[]
+	 */
+	public function screens(): array {
+		return self::$screens;
+	}
+
+	/**
+	 * As set.
+	 *
+	 * @return mixed[]
+	 */
+	public function routes(): array {
+		return self::$routes;
 	}
 
 	/**

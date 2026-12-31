@@ -397,3 +397,27 @@ msgstr "متن هشدار تغییر کرده است. پیش از پذیرفتن
 
 msgid "There is no warning for this provider."
 msgstr "برای این ارائه‌دهنده هشداری وجود ندارد."
+
+msgid "AI Platform"
+msgstr "پلتفرم هوش مصنوعی"
+
+msgid "Overview"
+msgstr "نمای کلی"
+
+msgid "The platform status could not be loaded."
+msgstr "وضعیت پلتفرم بارگیری نشد."
+
+msgid "No modules are installed."
+msgstr "هیچ ماژولی نصب نشده است."
+
+msgid "Active"
+msgstr "فعال"
+
+msgid "Disabled"
+msgstr "غیرفعال"
+
+msgid "Unavailable"
+msgstr "در دسترس نیست"
+
+msgid "Failed"
+msgstr "ناموفق"
