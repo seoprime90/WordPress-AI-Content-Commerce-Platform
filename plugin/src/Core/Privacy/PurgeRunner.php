@@ -72,17 +72,18 @@ final class PurgeRunner {
 		$failure    = null;
 
 		foreach ( $this->targets as $target ) {
-			$key  = $target->setting_key();
-			$days = $this->retention->days_for( $key );
-
-			if ( $days <= 0 ) {
-				$deleted[ $key ] = 0;
-				continue;
-			}
-
-			$cutoff = $now - ( $days * self::SECONDS_PER_DAY );
+			$key = '';
 
 			try {
+				$key  = $target->setting_key();
+				$days = $this->retention->days_for( $key );
+
+				if ( $days <= 0 ) {
+					$deleted[ $key ] = 0;
+					continue;
+				}
+
+				$cutoff          = $now - ( $days * self::SECONDS_PER_DAY );
 				$result          = $target->purge_batch( $cutoff, $now, $batch_size );
 				$deleted[ $key ] = $result->deleted;
 

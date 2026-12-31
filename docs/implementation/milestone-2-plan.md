@@ -61,13 +61,13 @@ before merge. "CC" is Claude Code, "AG" Google Antigravity.
 | AIW2-104 | FU-3: prove requests under a 30-second host limit ([evidence](FU-3-host-limit.md)) | CC | 103 | Medium | Done (PR #46) |
 | AIW2-201 | Screen shell: menu, asset loading, module routes and screens | CC | 101 | Medium | Not started |
 | AIW2-202 | Management API gaps: tasks, prices, usage summary, provider status, one compare-and-swap writer for all settings | CC | 001 | Medium | Not started |
-| AIW2-207 | Module host: built-in modules, replaceable Skill resolver, module privacy, purge and schema status | CC | 101 | High | Not started |
+| AIW2-207 | Module host: built-in modules, replaceable Skill resolver, module privacy, purge and schema status | CC | 101 | High | In review |
 | AIW2-208 | Warning and acknowledgement per (adapter, provider) (ADR-016 gap 3) | CC | 101 | High | Not started |
 | AIW2-203 | Screens: overview, models and prices, policies, budgets, warning, test request | CC | 201, 202, 208 | Medium | Not started |
 | AIW2-204 | Screens: usage and cost, 80% warning, resolving blocked requests | CC | 102, 203 | High | Not started |
 | AIW2-205 | Skip a repeatedly failing provider for a few minutes | CC | 103 | Low | Not started |
-| AIW2-301 | Skill format: parser and validator | AG, CC review | 001 | Medium | In review |
-| AIW2-302 | Skill composition and precedence (P1 to P14) | AG, CC review | 301 | Medium | In review |
+| AIW2-301 | Skill format: parser and validator | AG, CC review | 001 | Medium | Done (PR #47) |
+| AIW2-302 | Skill composition and precedence (P1 to P14) | AG, CC review | 301 | Medium | Done (PR #47) |
 | AIW2-303 | Skills module: post type, `skill_versions`, activate and roll back, resolver | CC | 201, 207, 302 | High | Not started |
 | AIW2-304 | Skills REST routes, import and export | CC | 303 | Medium | Not started |
 | AIW2-305 | Skills screens: list, editor, validation, preview, versions | CC | 201, 304 | Medium | Not started |

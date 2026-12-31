@@ -8,6 +8,9 @@
 namespace Aiw\Tests\Unit;
 
 use Aiw\Contracts\Modules\ModuleState;
+use Aiw\Contracts\Privacy\PersonalDataHandler;
+use Aiw\Contracts\Privacy\PurgeTarget;
+use Aiw\Contracts\Skills\SkillResolver;
 use Aiw\Contracts\Modules\Requirements;
 use Aiw\Core\Container\ServiceContainer;
 use Aiw\Core\Modules\ModuleRunner;
@@ -23,7 +26,10 @@ final class ModuleRunnerTest extends TestCase {
 	 * Clears the call log.
 	 */
 	protected function setUp(): void {
-		FixtureModule::$calls = array();
+		FixtureModule::$calls    = array();
+		FixtureModule::$handlers = array();
+		FixtureModule::$targets  = array();
+		FixtureModule::$resolver = null;
 	}
 
 	/**
@@ -199,5 +205,37 @@ final class ModuleRunnerTest extends TestCase {
 
 		$this->assertCount( 2, $runner->rejected() );
 		$this->assertSame( 'Unknown module.', $runner->status( 'core' )->reason );
+	}
+
+	/**
+	 * Stored data outlives a module being switched off or broken, so its handlers are still asked
+	 * for; a module that throws, or hands over something else, adds nothing.
+	 */
+	public function test_data_handlers_of_every_module_are_collected(): void {
+		$handler                 = $this->createStub( PersonalDataHandler::class );
+		$target                  = $this->createStub( PurgeTarget::class );
+		FixtureModule::$handlers = array( $handler, new \stdClass() );
+		FixtureModule::$targets  = array( $target, 'text' );
+		$runner                  = $this->runner( array( 'off' ) );
+
+		self::start( $runner, new FixtureModule( 'off' ), new FixtureModule( 'broken', null, 'data' ) );
+
+		$this->assertSame( array( $handler ), $runner->personal_data_handlers() );
+		$this->assertSame( array( $target ), $runner->purge_targets() );
+	}
+
+	/**
+	 * Only a running module resolves Skills, so switching Skills off takes effect at once.
+	 */
+	public function test_only_a_running_module_resolves_skills(): void {
+		FixtureModule::$resolver = $this->createStub( SkillResolver::class );
+
+		$off = $this->runner( array( 'skills' ) );
+		self::start( $off, new FixtureModule( 'skills' ) );
+		$this->assertNull( $off->skill_resolver() );
+
+		$on = $this->runner();
+		self::start( $on, new FixtureModule( 'skills' ) );
+		$this->assertSame( FixtureModule::$resolver, $on->skill_resolver() );
 	}
 }

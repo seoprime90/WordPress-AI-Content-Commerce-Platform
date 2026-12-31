@@ -110,7 +110,7 @@ class RestTest extends RealTablesTestCase {
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( array( 'modules', 'schema', 'queue', 'providers', 'database', 'spending_lock', 'ai_warning' ), array_keys( $data ) );
-		$this->assertSame( array( 'core', 'gateway' ), array_keys( $data['schema'] ) );
+		$this->assertSame( array( 'core', 'gateway', 'fixture' ), array_keys( $data['schema'] ) );
 		$this->assertSame( 'ai-client', $data['providers'][0]['id'] );
 		$this->assertTrue( $data['spending_lock']['lock_row'] );
 		$this->assertSame( array(), $data['spending_lock']['blocking'] );

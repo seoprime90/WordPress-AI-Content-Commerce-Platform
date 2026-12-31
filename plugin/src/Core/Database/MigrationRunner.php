@@ -148,6 +148,15 @@ final class MigrationRunner implements SchemaStatus {
 	}
 
 	/**
+	 * Every component that has steps registered.
+	 *
+	 * @return string[]
+	 */
+	public function components(): array {
+		return array_keys( $this->components );
+	}
+
+	/**
 	 * Registered components that need the site owner's attention.
 	 *
 	 * @return array<string, SchemaState>
