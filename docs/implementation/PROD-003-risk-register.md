@@ -17,7 +17,7 @@
 | R21 | The database loses a committed lock (crash with relaxed durability, restore from backup) or a provider plugin retries internally | Medium | Warn on the durability setting, check provider usage after a restore, verify provider behaviour. Provider plugin retries not yet tested | AIW-701, AIW-801 |
 | R22 | A third-party CI action or a test dependency is compromised | Medium | Read-only token, no secrets in CI, lock file; pin actions to commit ids before release. **Actions pinned** in AIW-904 | AIW-904 |
 | R9 | Cost figures differ from invoices (estimates, missing usage, changed prices) | Medium | Label estimates, price snapshots, flag unknown usage | AIW-605 |
-| R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks. The 30-second limit is untested | AIW-502, AIW-903, FU-3 (not scheduled) |
+| R10 | A generation exceeds shared-hosting time limits | High | Background jobs with explicit timeout; short interactive tasks. The 30-second limit is untested | AIW-502, AIW-903, FU-3 (AIW2-104) |
 | R11 | Activation or upgrade fails half way | High | Lock, verify, additive steps, disable the component | AIW-401 |
 | R12 | Personal data survives erasure | High | Own exporter and eraser, per-table tests | AIW-505 |
 | R13 | Availability checks are slow or cost money | Medium | Cache, never on page render, test real providers. Official provider plugins not yet tested | AIW-702, AIW-803 |
@@ -25,10 +25,10 @@
 | R15 | Cron is broken or slow | Medium | Status route reports a stalled queue; server cron guidance | AIW-502 |
 | R16 | Core AI Client changes between releases (7.0 and 7.2 already differ) | Medium | Use public calls only, no subclassing; test both | AIW-702 |
 | R17 | V1 media and keyword features lack a supported credential route | High | Outside this milestone; decide before those stages (D7) | none |
-| R24 | Hybrid design: a changed endpoint or reference sends a secret or server variable elsewhere | Critical | Fixed name prefix, origin bound to every secret, permanent provider origin ([ADR-009 revision](../ADRs/ADR-009-credential-management.md)) | not scheduled |
-| R25 | Hybrid design: stored secrets are read by other PHP on the site, or lost with the vault key | High | Cannot be prevented for other code; warn, prefer environment, fail closed, document re-entry | not scheduled |
-| R26 | Code bypasses the Gateway: modules can reach `AdapterRegistry` through the container and `Kernel::container()` today | High | Close before any Studio module or direct adapter ([ADR-016](../ADRs/ADR-016-hybrid-providers.md#gateway-enforcement)) | FU-1 (not scheduled) |
-| R27 | Direct endpoints: DNS rebinding or a private IPv6 address passes core's URL check | Medium | HTTPS, no redirects, administrator-only endpoints; state the limit | not scheduled |
+| R24 | Hybrid design: a changed endpoint or reference sends a secret or server variable elsewhere | Critical | Fixed name prefix, origin bound to every secret, permanent provider origin ([ADR-009 revision](../ADRs/ADR-009-credential-management.md)) | AIW2-401, AIW2-403 |
+| R25 | Hybrid design: stored secrets are read by other PHP on the site, or lost with the vault key | High | Cannot be prevented for other code; warn, prefer environment, fail closed, document re-entry | AIW2-402 |
+| R26 | Code bypasses the Gateway: modules can reach `AdapterRegistry` through the container and `Kernel::container()` today | High | Close before any Studio module or direct adapter ([ADR-016](../ADRs/ADR-016-hybrid-providers.md#gateway-enforcement)) | FU-1 (AIW2-101) |
+| R27 | Direct endpoints: DNS rebinding or a private IPv6 address passes core's URL check | Medium | HTTPS, no redirects, administrator-only endpoints; state the limit | AIW2-403 |
 | R23 | **Closed.** The provisional shapes are settled by approved [ADR-023](../ADRs/ADR-023-settings-contract.md) (settings) and [ADR-024](../ADRs/ADR-024-database-migrations.md) (`SchemaBuilder`) | Medium | AIW-401 replaces the provisional `SchemaBuilder` as ADR-024 describes | AIW-401 |
 
 ## Product Owner decisions
@@ -50,9 +50,11 @@
 | D13 | Keep WordPress Connectors for AI Client providers; the plugin cannot add encryption to keys WordPress stores | **Approved**, 30 December 2026 |
 | D14 | Environment and constant secrets need an origin declared on the server | **Approved**, 30 December 2026 |
 | D15 | Our own adapters refuse unpriced models; the AI Client behaviour is unchanged | **Approved**, 30 December 2026 |
+| D16 | Accept Milestone 1 with the qualifications of its [completion report](milestone-1-report.md) | **Approved**, 31 December 2026 |
+| D17 | Authorize planning and execution of [Milestone 2](milestone-2-plan.md), including the ADR-009 vault and ADR-016. Not production deployment; the boundaries of D1 still apply | **Approved**, 31 December 2026 |
 
-The provider API part of ADR-019 stays Proposed. It, the ADR-009 revision and ADR-016 are not part of this
-milestone.
+The provider API part of ADR-019 stays Proposed. It was not part of Milestone 1; the
+ADR-009 revision and ADR-016 are scheduled by D17.
 
 ## Routine engineering choices (made in the blueprint, no approval needed)
 Directory layout, `Aiw` namespace, small container, start-up order, table columns and indexes,

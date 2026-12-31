@@ -4,6 +4,9 @@ Prepared by Claude Code for the Product Owner (AIW-904), 31 December 2026.
 Code reported on: `main` at `8594de1`. Tasks: [task plan](PROD-003-task-plan.md). Scope and design:
 [blueprint](PROD-003-implementation-blueprint.md).
 
+**Accepted by the Product Owner on 31 December 2026** (decision D16), with the qualifications below. The
+acceptance removes none of them.
+
 ## 1. Executive summary
 
 All 30 tasks of Milestone 1 are closed, two of them with a qualification:
