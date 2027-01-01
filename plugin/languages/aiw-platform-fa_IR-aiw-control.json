@@ -1,0 +1,149 @@
+{
+    "locale_data": {
+        "messages": {
+            "": {
+                "domain": "messages",
+                "lang": "fa_IR",
+                "plural-forms": "nplurals=2; plural=(n > 1);"
+            },
+            "Enter amounts as numbers, for example 2.5.": [
+                "مقدارها را به صورت عدد وارد کنید، مثلاً ۲٫۵."
+            ],
+            "Load again": [
+                "بارگیری دوباره"
+            ],
+            "No models are available. Connect a provider under Settings, Connectors, then load this page again.": [
+                "هیچ مدلی در دسترس نیست. در «تنظیمات، اتصال‌دهنده‌ها» یک ارائه‌دهنده را وصل کنید و این صفحه را دوباره باز کنید."
+            ],
+            "Prices are in US dollars per million tokens. A model without a price is refused while a budget is set, unless you allow unknown prices.": [
+                "قیمت‌ها به دلار آمریکا برای هر یک میلیون توکن است. تا وقتی بودجه تنظیم شده، مدل بدون قیمت پذیرفته نمی‌شود، مگر اینکه قیمت نامعلوم را مجاز کنید."
+            ],
+            "Model": [
+                "مدل"
+            ],
+            "Input price": [
+                "قیمت ورودی"
+            ],
+            "Output price": [
+                "قیمت خروجی"
+            ],
+            "Price date": [
+                "تاریخ قیمت"
+            ],
+            "Input price of %s": [
+                "قیمت ورودی %s"
+            ],
+            "Output price of %s": [
+                "قیمت خروجی %s"
+            ],
+            "Price date of %s": [
+                "تاریخ قیمت %s"
+            ],
+            "Save prices": [
+                "ذخیرهٔ قیمت‌ها"
+            ],
+            "Prices saved.": [
+                "قیمت‌ها ذخیره شد."
+            ],
+            "Model for %s": [
+                "مدل برای %s"
+            ],
+            "Fallback for %s": [
+                "مدل جایگزین برای %s"
+            ],
+            "No fallback": [
+                "بدون جایگزین"
+            ],
+            "All tasks": [
+                "همهٔ کارها"
+            ],
+            "No model": [
+                "بدون مدل"
+            ],
+            "all tasks": [
+                "همهٔ کارها"
+            ],
+            "Highest cost of one request (US dollars)": [
+                "بیشترین هزینهٔ هر درخواست (دلار آمریکا)"
+            ],
+            "Leave empty for no limit per request.": [
+                "برای نداشتن سقف هر درخواست خالی بگذارید."
+            ],
+            "Overrides by task": [
+                "تنظیم جداگانه برای هر کار"
+            ],
+            "Same as all tasks": [
+                "مانند همهٔ کارها"
+            ],
+            "Save policy": [
+                "ذخیرهٔ سیاست"
+            ],
+            "Policy saved.": [
+                "سیاست ذخیره شد."
+            ],
+            "No monthly budget is saved, so paid requests are refused.": [
+                "بودجهٔ ماهانه‌ای ذخیره نشده است، بنابراین درخواست‌های پولی پذیرفته نمی‌شوند."
+            ],
+            "In %1$s: %2$s US dollars spent, %3$s reserved by requests in progress.": [
+                "در %1$s: %2$s دلار آمریکا هزینه شده و %3$s برای درخواست‌های در حال اجرا کنار گذاشته شده است."
+            ],
+            "Monthly budget for the site (US dollars)": [
+                "بودجهٔ ماهانهٔ سایت (دلار آمریکا)"
+            ],
+            "Daily budget for each user (US dollars)": [
+                "بودجهٔ روزانهٔ هر کاربر (دلار آمریکا)"
+            ],
+            "Leave empty for no daily limit.": [
+                "برای نداشتن سقف روزانه خالی بگذارید."
+            ],
+            "Requests per minute for each user": [
+                "تعداد درخواست هر کاربر در دقیقه"
+            ],
+            "Leave empty for no rate limit.": [
+                "برای نداشتن محدودیت تعداد خالی بگذارید."
+            ],
+            "Allow models whose price is unknown. Their cost cannot be counted against the budget.": [
+                "مدل‌هایی که قیمتشان معلوم نیست مجاز باشند. هزینهٔ آن‌ها در بودجه حساب نمی‌شود."
+            ],
+            "Save budget": [
+                "ذخیرهٔ بودجه"
+            ],
+            "Budget saved.": [
+                "بودجه ذخیره شد."
+            ],
+            "A test request is a real request: it is sent to the provider in the policy and may cost money.": [
+                "درخواست آزمایشی یک درخواست واقعی است: برای ارائه‌دهندهٔ تعیین‌شده در سیاست فرستاده می‌شود و ممکن است هزینه داشته باشد."
+            ],
+            "Warning accepted.": [
+                "هشدار پذیرفته شد."
+            ],
+            "I understand": [
+                "متوجه شدم"
+            ],
+            "Text to send": [
+                "متن برای ارسال"
+            ],
+            "Send test request": [
+                "ارسال درخواست آزمایشی"
+            ],
+            "Answered by %1$s. Cost: %2$s US dollars.": [
+                "پاسخ از %1$s. هزینه: %2$s دلار آمریکا."
+            ],
+            "unknown": [
+                "نامعلوم"
+            ],
+            "Models and prices": [
+                "مدل‌ها و قیمت‌ها"
+            ],
+            "Policy": [
+                "سیاست"
+            ],
+            "Budget": [
+                "بودجه"
+            ],
+            "Test request": [
+                "درخواست آزمایشی"
+            ]
+        }
+    }
+}

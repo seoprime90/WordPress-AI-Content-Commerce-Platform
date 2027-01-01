@@ -463,3 +463,141 @@ msgstr "مهارت و نسخه را با هم بدهید، یا هیچ‌کدا�
 
 msgid "The request instructions cannot be read."
 msgstr "دستورهای این درخواست خوانده نمی‌شود."
+
+msgid "AI Control"
+msgstr "کنترل هوش مصنوعی"
+
+msgid "Enter amounts as numbers, for example 2.5."
+msgstr "مقدارها را به صورت عدد وارد کنید، مثلاً ۲٫۵."
+
+msgid "Load again"
+msgstr "بارگیری دوباره"
+
+msgid "No models are available. Connect a provider under Settings, Connectors, then load this page again."
+msgstr "هیچ مدلی در دسترس نیست. در «تنظیمات، اتصال‌دهنده‌ها» یک ارائه‌دهنده را وصل کنید و این صفحه را دوباره باز کنید."
+
+msgid "Prices are in US dollars per million tokens. A model without a price is refused while a budget is set, unless you allow unknown prices."
+msgstr "قیمت‌ها به دلار آمریکا برای هر یک میلیون توکن است. تا وقتی بودجه تنظیم شده، مدل بدون قیمت پذیرفته نمی‌شود، مگر اینکه قیمت نامعلوم را مجاز کنید."
+
+msgid "Input price"
+msgstr "قیمت ورودی"
+
+msgid "Output price"
+msgstr "قیمت خروجی"
+
+msgid "Price date"
+msgstr "تاریخ قیمت"
+
+msgid "Input price of %s"
+msgstr "قیمت ورودی %s"
+
+msgid "Output price of %s"
+msgstr "قیمت خروجی %s"
+
+msgid "Price date of %s"
+msgstr "تاریخ قیمت %s"
+
+msgid "Save prices"
+msgstr "ذخیرهٔ قیمت‌ها"
+
+msgid "Prices saved."
+msgstr "قیمت‌ها ذخیره شد."
+
+msgid "Model for %s"
+msgstr "مدل برای %s"
+
+msgid "Fallback for %s"
+msgstr "مدل جایگزین برای %s"
+
+msgid "No fallback"
+msgstr "بدون جایگزین"
+
+msgid "All tasks"
+msgstr "همهٔ کارها"
+
+msgid "No model"
+msgstr "بدون مدل"
+
+msgid "all tasks"
+msgstr "همهٔ کارها"
+
+msgid "Highest cost of one request (US dollars)"
+msgstr "بیشترین هزینهٔ هر درخواست (دلار آمریکا)"
+
+msgid "Leave empty for no limit per request."
+msgstr "برای نداشتن سقف هر درخواست خالی بگذارید."
+
+msgid "Overrides by task"
+msgstr "تنظیم جداگانه برای هر کار"
+
+msgid "Same as all tasks"
+msgstr "مانند همهٔ کارها"
+
+msgid "Save policy"
+msgstr "ذخیرهٔ سیاست"
+
+msgid "Policy saved."
+msgstr "سیاست ذخیره شد."
+
+msgid "No monthly budget is saved, so paid requests are refused."
+msgstr "بودجهٔ ماهانه‌ای ذخیره نشده است، بنابراین درخواست‌های پولی پذیرفته نمی‌شوند."
+
+msgid "In %1$s: %2$s US dollars spent, %3$s reserved by requests in progress."
+msgstr "در %1$s: %2$s دلار آمریکا هزینه شده و %3$s برای درخواست‌های در حال اجرا کنار گذاشته شده است."
+
+msgid "Monthly budget for the site (US dollars)"
+msgstr "بودجهٔ ماهانهٔ سایت (دلار آمریکا)"
+
+msgid "Daily budget for each user (US dollars)"
+msgstr "بودجهٔ روزانهٔ هر کاربر (دلار آمریکا)"
+
+msgid "Leave empty for no daily limit."
+msgstr "برای نداشتن سقف روزانه خالی بگذارید."
+
+msgid "Requests per minute for each user"
+msgstr "تعداد درخواست هر کاربر در دقیقه"
+
+msgid "Leave empty for no rate limit."
+msgstr "برای نداشتن محدودیت تعداد خالی بگذارید."
+
+msgid "Allow models whose price is unknown. Their cost cannot be counted against the budget."
+msgstr "مدل‌هایی که قیمتشان معلوم نیست مجاز باشند. هزینهٔ آن‌ها در بودجه حساب نمی‌شود."
+
+msgid "Save budget"
+msgstr "ذخیرهٔ بودجه"
+
+msgid "Budget saved."
+msgstr "بودجه ذخیره شد."
+
+msgid "A test request is a real request: it is sent to the provider in the policy and may cost money."
+msgstr "درخواست آزمایشی یک درخواست واقعی است: برای ارائه‌دهندهٔ تعیین‌شده در سیاست فرستاده می‌شود و ممکن است هزینه داشته باشد."
+
+msgid "Warning accepted."
+msgstr "هشدار پذیرفته شد."
+
+msgid "I understand"
+msgstr "متوجه شدم"
+
+msgid "Text to send"
+msgstr "متن برای ارسال"
+
+msgid "Send test request"
+msgstr "ارسال درخواست آزمایشی"
+
+msgid "Answered by %1$s. Cost: %2$s US dollars."
+msgstr "پاسخ از %1$s. هزینه: %2$s دلار آمریکا."
+
+msgid "unknown"
+msgstr "نامعلوم"
+
+msgid "Models and prices"
+msgstr "مدل‌ها و قیمت‌ها"
+
+msgid "Policy"
+msgstr "سیاست"
+
+msgid "Budget"
+msgstr "بودجه"
+
+msgid "Test request"
+msgstr "درخواست آزمایشی"

@@ -43,7 +43,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		FixtureModule::$screens = array();
 		FixtureModule::$routes  = array();
 
-		foreach ( array( 'aiw-overview', 'aiw-demo' ) as $handle ) {
+		foreach ( array( 'aiw-overview', 'aiw-control', 'aiw-demo' ) as $handle ) {
 			wp_dequeue_script( $handle );
 			wp_deregister_script( $handle );
 		}
@@ -74,7 +74,7 @@ final class AdminScreensTest extends WP_UnitTestCase {
 		$GLOBALS['submenu'] = array();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		Kernel::register_menu();
-		$this->assertSame( array( 'aiw-overview', 'aiw-demo' ), array_column( $GLOBALS['submenu']['aiw-overview'], 2 ) );
+		$this->assertSame( array( 'aiw-overview', 'aiw-control', 'aiw-demo' ), array_column( $GLOBALS['submenu']['aiw-overview'], 2 ) );
 
 		Kernel::enqueue_screen( 'index.php' );
 		$this->assertFalse( wp_script_is( 'aiw-overview' ) );
