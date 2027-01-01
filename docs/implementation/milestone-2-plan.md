@@ -63,13 +63,13 @@ before merge. "CC" is Claude Code, "AG" Google Antigravity.
 | AIW2-202 | Management API gaps: tasks, prices, usage summary, provider status, one compare-and-swap writer for all settings | CC | 001 | Medium | Done (PR #51) |
 | AIW2-207 | Module host: built-in modules, replaceable Skill resolver, module privacy, purge and schema status | CC | 101 | High | Done (PR #48) |
 | AIW2-208 | Warning and acknowledgement per (adapter, provider) (ADR-016 gap 3) | CC | 101 | High | Done (PR #49) |
-| AIW2-203 | Screens: overview, models and prices, policies, budgets, warning, test request | CC | 201, 202, 208 | Medium | Not started |
+| AIW2-203 | Screens: overview, models and prices, policies, budgets, warning, test request | CC | 201, 202, 208 | Medium | In review |
 | AIW2-204 | Screens: usage and cost, 80% warning, resolving blocked requests | CC | 102, 203 | High | Not started |
 | AIW2-205 | Skip a repeatedly failing provider for a few minutes | CC | 103 | Low | Not started |
 | AIW2-301 | Skill format: parser and validator | AG, CC review | 001 | Medium | Done (PR #47) |
 | AIW2-302 | Skill composition and precedence (P1 to P14) | AG, CC review | 301 | Medium | Done (PR #47) |
 | AIW2-303 | Skills module: post type, `skill_versions`, activate and roll back, resolver | CC | 201, 207, 302 | High | Done (PR #52) |
-| AIW2-304 | Skills REST routes, import and export | CC | 303 | Medium | In review |
+| AIW2-304 | Skills REST routes, import and export | CC | 303 | Medium | Done (PR #53) |
 | AIW2-305 | Skills screens: list, editor, validation, preview, versions | CC | 201, 304 | Medium | Not started |
 | AIW2-306 | Test cases and test runs through the Gateway, privacy callbacks | CC | 103, 208, 303 | High | Not started |
 | AIW2-401 | CredentialVault: environment and constant secrets bound to an origin | CC, AG review | 101 | Critical | Not started |

@@ -14,6 +14,10 @@ msgstr ""
 msgid "A model is listed twice."
 msgstr ""
 
+#: assets/control.js
+msgid "A test request is a real request: it is sent to the provider in the policy and may cost money."
+msgstr ""
+
 #: src/Gateway/Rest/AiRoutes.php
 msgid "A value is not valid: %s"
 msgstr ""
@@ -40,6 +44,10 @@ msgstr ""
 
 #: src/Kernel.php
 msgid "AI Content and Commerce Platform: the database update for \"%s\" failed, so that part is off. Details are in the server error log."
+msgstr ""
+
+#: src/Kernel.php
+msgid "AI Control"
 msgstr ""
 
 #: src/Core/Admin/AdminScreens.php
@@ -106,12 +114,24 @@ msgstr ""
 msgid "After"
 msgstr ""
 
+#: assets/control.js
+msgid "All tasks"
+msgstr ""
+
+#: assets/control.js
+msgid "Allow models whose price is unknown. Their cost cannot be counted against the budget."
+msgstr ""
+
 #: src/Core/Rest/RestRoutes.php
 msgid "Another AI request is in progress. Try again shortly."
 msgstr ""
 
 #: src/Modules/Skills/SkillRoutes.php
 msgid "Another Skill already uses this id."
+msgstr ""
+
+#: assets/control.js
+msgid "Answered by %1$s. Cost: %2$s US dollars."
 msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
@@ -132,6 +152,14 @@ msgstr ""
 
 #: src/Core/Privacy/AuditLogPrivacy.php
 msgid "Before"
+msgstr ""
+
+#: assets/control.js
+msgid "Budget"
+msgstr ""
+
+#: assets/control.js
+msgid "Budget saved."
 msgstr ""
 
 #: src/Core/Privacy/DiagnosticLogPrivacy.php
@@ -170,6 +198,10 @@ msgstr ""
 msgid "Created (UTC)"
 msgstr ""
 
+#: assets/control.js
+msgid "Daily budget for each user (US dollars)"
+msgstr ""
+
 #: src/Core/Privacy/PrivacyCoordinator.php
 msgid "Data already sent to an external AI provider cannot be erased by this plugin; the provider's own privacy terms apply. Personal data erasure removes user identifiers and personal values while retaining anonymised audit actions and cost totals."
 msgstr ""
@@ -190,6 +222,10 @@ msgstr ""
 msgid "Duplicate section key \"%s\"."
 msgstr ""
 
+#: assets/control.js
+msgid "Enter amounts as numbers, for example 2.5."
+msgstr ""
+
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Error"
 msgstr ""
@@ -204,6 +240,10 @@ msgstr ""
 
 #: assets/overview.js
 msgid "Failed"
+msgstr ""
+
+#: assets/control.js
+msgid "Fallback for %s"
 msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
@@ -226,8 +266,28 @@ msgstr ""
 msgid "Global Skills must have an empty targets list."
 msgstr ""
 
+#: assets/control.js
+msgid "Highest cost of one request (US dollars)"
+msgstr ""
+
+#: assets/control.js
+msgid "I understand"
+msgstr ""
+
+#: assets/control.js
+msgid "In %1$s: %2$s US dollars spent, %3$s reserved by requests in progress."
+msgstr ""
+
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Input Tokens"
+msgstr ""
+
+#: assets/control.js
+msgid "Input price"
+msgstr ""
+
+#: assets/control.js
+msgid "Input price of %s"
 msgstr ""
 
 #: src/Modules/Skills/Format/SkillMessages.php
@@ -242,12 +302,28 @@ msgstr ""
 msgid "Latency (ms)"
 msgstr ""
 
+#: assets/control.js
+msgid "Leave empty for no daily limit."
+msgstr ""
+
+#: assets/control.js
+msgid "Leave empty for no limit per request."
+msgstr ""
+
+#: assets/control.js
+msgid "Leave empty for no rate limit."
+msgstr ""
+
 #: src/Core/Privacy/DiagnosticLogPrivacy.php
 msgid "Level"
 msgstr ""
 
 #: src/Modules/Skills/Format/SkillMessages.php
 msgid "Line %d looks like it contains an API key, token, or password. Remove secrets from Skills."
+msgstr ""
+
+#: assets/control.js
+msgid "Load again"
 msgstr ""
 
 #: src/Core/Privacy/DiagnosticLogPrivacy.php
@@ -258,12 +334,24 @@ msgstr ""
 msgid "Model"
 msgstr ""
 
+#: assets/control.js
+msgid "Model for %s"
+msgstr ""
+
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Model reported by the provider"
 msgstr ""
 
+#: assets/control.js
+msgid "Models and prices"
+msgstr ""
+
 #: src/Core/Privacy/JobsPrivacy.php
 msgid "Module"
+msgstr ""
+
+#: assets/control.js
+msgid "Monthly budget for the site (US dollars)"
 msgstr ""
 
 #: src/Core/Rest/RestRoutes.php
@@ -274,8 +362,24 @@ msgstr ""
 msgid "No allowed model can do this task."
 msgstr ""
 
+#: assets/control.js
+msgid "No fallback"
+msgstr ""
+
+#: assets/control.js
+msgid "No model"
+msgstr ""
+
+#: assets/control.js
+msgid "No models are available. Connect a provider under Settings, Connectors, then load this page again."
+msgstr ""
+
 #: assets/overview.js
 msgid "No modules are installed."
+msgstr ""
+
+#: assets/control.js
+msgid "No monthly budget is saved, so paid requests are refused."
 msgstr ""
 
 #: src/Core/Privacy/AuditLogPrivacy.php
@@ -306,6 +410,18 @@ msgstr ""
 msgid "Output Tokens"
 msgstr ""
 
+#: assets/control.js
+msgid "Output price"
+msgstr ""
+
+#: assets/control.js
+msgid "Output price of %s"
+msgstr ""
+
+#: assets/control.js
+msgid "Overrides by task"
+msgstr ""
+
 #: src/Kernel.php
 msgid "Overview"
 msgstr ""
@@ -330,8 +446,32 @@ msgstr ""
 msgid "Plugin preferences and warning acknowledgements saved for this user."
 msgstr ""
 
+#: assets/control.js
+msgid "Policy"
+msgstr ""
+
+#: assets/control.js
+msgid "Policy saved."
+msgstr ""
+
 #: src/Modules/Skills/Format/SkillMessages.php
 msgid "Precedence conflict on section \"%1$s\" at the same level: Skill \"%2$s\" overrides \"%3$s\"."
+msgstr ""
+
+#: assets/control.js
+msgid "Price date"
+msgstr ""
+
+#: assets/control.js
+msgid "Price date of %s"
+msgstr ""
+
+#: assets/control.js
+msgid "Prices are in US dollars per million tokens. A model without a price is refused while a budget is set, unless you allow unknown prices."
+msgstr ""
+
+#: assets/control.js
+msgid "Prices saved."
 msgstr ""
 
 #: src/Core/Privacy/JobsPrivacy.php
@@ -354,6 +494,10 @@ msgstr ""
 msgid "Request UUID"
 msgstr ""
 
+#: assets/control.js
+msgid "Requests per minute for each user"
+msgstr ""
+
 #: src/Gateway/Privacy/AiCountersPrivacy.php
 msgid "Reserved (micro-USD)"
 msgstr ""
@@ -374,6 +518,22 @@ msgstr ""
 msgid "Resolver identifiers and notes were removed from resolved AI billing records; anonymised billing records were retained."
 msgstr ""
 
+#: assets/control.js
+msgid "Same as all tasks"
+msgstr ""
+
+#: assets/control.js
+msgid "Save budget"
+msgstr ""
+
+#: assets/control.js
+msgid "Save policy"
+msgstr ""
+
+#: assets/control.js
+msgid "Save prices"
+msgstr ""
+
 #: src/Modules/Skills/SkillsPrivacy.php
 msgid "Saved at (UTC)"
 msgstr ""
@@ -388,6 +548,10 @@ msgstr ""
 
 #: src/Modules/Skills/Format/SkillMessages.php
 msgid "Section \"%1$s\" is locked by Skill \"%2$s\" and was not replaced by request instructions."
+msgstr ""
+
+#: assets/control.js
+msgid "Send test request"
 msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
@@ -472,6 +636,14 @@ msgstr ""
 
 #: src/Gateway/Privacy/AiRequestsPrivacy.php
 msgid "Task"
+msgstr ""
+
+#: assets/control.js
+msgid "Test request"
+msgstr ""
+
+#: assets/control.js
+msgid "Text to send"
 msgstr ""
 
 #: src/Core/Rest/RestRoutes.php
@@ -606,10 +778,22 @@ msgstr ""
 msgid "Version"
 msgstr ""
 
+#: assets/control.js
+msgid "Warning accepted."
+msgstr ""
+
 #: requirements.php
 msgid "WordPress %s or newer"
 msgstr ""
 
 #: src/Core/Rest/RestRoutes.php
 msgid "You are not allowed to do this."
+msgstr ""
+
+#: assets/control.js
+msgid "all tasks"
+msgstr ""
+
+#: assets/control.js
+msgid "unknown"
 msgstr ""

@@ -538,7 +538,10 @@ final class Kernel {
 		self::$screens = new AdminScreens(
 			$permissions,
 			static fn(): array => array_merge(
-				array( new Screen( 'overview', __( 'Overview', 'aiw-platform' ), 'aiw_manage', plugins_url( 'assets/overview.js', AIW_PLUGIN_FILE ) ) ),
+				array(
+					new Screen( 'overview', __( 'Overview', 'aiw-platform' ), 'aiw_manage', plugins_url( 'assets/overview.js', AIW_PLUGIN_FILE ) ),
+					new Screen( 'control', __( 'AI Control', 'aiw-platform' ), 'aiw_manage_ai', plugins_url( 'assets/control.js', AIW_PLUGIN_FILE ) ),
+				),
 				self::module_runner()?->screens() ?? array()
 			)
 		);
